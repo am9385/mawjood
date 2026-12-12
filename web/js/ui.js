@@ -1,0 +1,79 @@
+// Small helpers used by all pages.
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+export function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+export function pill(status, text) {
+  return `<span class="pill ${esc(status)}">${esc(text || String(status).replace('_', ' '))}</span>`;
+}
+
+export function when(t) {
+  if (!t) return 'never';
+  const d = new Date(t);
+  return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+export function ago(t) {
+  if (!t) return 'never';
+  const m = Math.round((Date.now() - new Date(t)) / 60000);
+  if (m < 60) return `${m} min ago`;
+  if (m < 48 * 60) return `${Math.round(m / 60)} h ago`;
+  return `${Math.round(m / 1440)} days ago`;
+}
+
+let toastTimer;
+export function toast(msg, isError = false) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'show' + (isError ? ' error' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (t.className = ''), 3800);
+}
+
+export function modal(html) {
+  $('#modal-box').innerHTML = html;
+  $('#modal').classList.remove('hidden');
+  return $('#modal-box');
+}
+export function closeModal() { $('#modal').classList.add('hidden'); }
+document.addEventListener('click', e => {
+  if (e.target.id === 'modal' || e.target.closest('[data-close]')) closeModal();
+});
+
+// runs an async action on a button: disables it, shows backend errors as a red message
+export async function busy(btn, fn) {
+  if (btn) btn.disabled = true;
+  try { return await fn(); } catch (e) { toast(e.message, true); return undefined; } finally { if (btn) btn.disabled = false; }
+}
+
+// form values as an object
+export function values(form) {
+  return Object.fromEntries(new FormData(form).entries());
+}
+
+// reads an image file and makes it smaller (max 900 px) so it can be saved in the database
+export function readImage(file, max = 900) {
+  return new Promise((resolve, reject) => {
+    if (!file) return resolve('');
+    const r = new FileReader();
+    r.onerror = reject;
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.75));
+      };
+      img.onerror = () => reject(new Error('This file is not an image.'));
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+
+export function phoneOk(p) { return /^01[0-9]{9}$/.test(p); }
