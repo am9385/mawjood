@@ -240,9 +240,10 @@ returns jsonb language plpgsql security definer set search_path = public, extens
 declare uid uuid := public._need(p_token, 'patient'); med public.medicines; results jsonb; alts jsonb; ar text;
 begin
   if coalesce(trim(p_query), '') = '' then raise exception 'Please write the medicine name.'; end if;
-  -- 6.1: trade name or active ingredient, Arabic names are saved as part of the trade name
+  -- 6.1: trade name (English or Arabic, name_ar) or active ingredient
   select * into med from public.medicines
    where trade_name ilike trim(p_query) || '%' or active_ingredient ilike trim(p_query) || '%' or trade_name ilike '%' || trim(p_query) || '%'
+      or name_ar like '%' || trim(p_query) || '%'
    order by (trade_name ilike trim(p_query) || '%') desc, trade_name limit 1;
   select area into ar from public.users where id = uid;
   if not found or med.id is null then
@@ -412,7 +413,8 @@ begin                                                                          -
   select trade_name into mname from public.medicines where id = p_medicine;
   for a in select * from public.alerts where medicine_id = p_medicine and active and expires_at > now()
              and public._km(lat, lng, p.lat, p.lng) <= radius_km loop
-    perform public._notify(a.patient_id, mname || ' is available', mname || ' is now available at ' || p.name || ', ' || p.address || '.');
+    perform public._notify(a.patient_id, mname || ' is available', mname || ' is now available at ' || p.name || ', ' || p.address
+      || ' (' || round(public._km(a.lat, a.lng, p.lat, p.lng)::numeric, 1) || ' km from you).');
     update public.alerts set active = false, sent_at = now() where id = a.id;
     n := n + 1;
   end loop;

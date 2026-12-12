@@ -121,5 +121,5 @@ export async function demand(el) {                                           // 
   el.innerHTML = `<h1>Local demand</h1><p class="sub">The 10 medicines most searched and not found within 3 km of your pharmacy in the last 7 days.</p>
     ${list.length ? `<div class="table-wrap"><table><tr><th>#</th><th>Medicine</th><th>Searches not found</th></tr>
       ${list.map((d, i) => `<tr><td>${i + 1}</td><td>${esc(d.medicine)}</td><td><strong>${d.searches}</strong></td></tr>`).join('')}</table></div>`
-      : '<div class="card empty">No missing medicines near you in the last 7 days.</div>'}`;
+      : '<div class="card empty">No searches yet: no missing medicines near you in the last 7 days.</div>'}`;
 }

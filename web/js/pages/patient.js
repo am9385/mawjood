@@ -24,7 +24,7 @@ export async function search(el) {
   <div id="out"></div>`;
 
   call('list_medicines', { p_query: '' }, false).then(list => {
-    $('#meds').innerHTML = list.map(m => `<option value="${esc(m.trade_name)}">${esc(m.active_ingredient)} ${esc(m.strength)}</option>`).join('');
+    $('#meds').innerHTML = list.map(m => `<option value="${esc(m.trade_name)}">${esc(m.name_ar || '')} · ${esc(m.active_ingredient)} ${esc(m.strength)}</option>`).join('');
   });
   call('recent_searches').then(list => {                                      // 6.4
     $('#recent').innerHTML = list.length ? '<span class="muted small">Last searches:</span>' +
@@ -143,7 +143,7 @@ function reportDialog(med, ph) {                                             // 
     e.preventDefault();
     busy(e.submitter, async () => {
       await call('report_wrong_stock', { p_pharmacy: ph.pharmacy_id, p_medicine: med.id, p_note: e.target.note.value });
-      closeModal(); toast('Thank you. The admin will review the report.');
+      closeModal(); toast('Report sent. The admin will review it.');
     });
   };
 }
@@ -173,7 +173,7 @@ export async function alerts(el) {                                           // 
   el.innerHTML = `<h1>My restock alerts</h1><p class="sub">We notify you when a pharmacy near you changes the medicine to Available. Alerts end after 30 days.</p>
     ${list.length ? `<div class="table-wrap"><table><tr><th>Medicine</th><th>Radius</th><th>Status</th><th>Created</th><th>Ends</th><th></th></tr>
     ${list.map(a => `<tr><td>${esc(a.medicine)}</td><td>${a.radius_km} km</td>
-      <td>${a.active ? pill('active') : a.sent_at ? pill('accepted', 'notified') : pill('inactive', 'ended')}</td>
+      <td>${a.active ? pill('active') : a.sent_at ? pill('accepted', 'notified') : new Date(a.expires_at) < new Date() ? pill('expired', 'expired') : pill('cancelled', 'cancelled')}</td>
       <td>${when(a.created_at)}</td><td>${when(a.expires_at)}</td>
       <td>${a.active ? `<button class="small ghost" data-c="${a.id}">Cancel</button>` : ''}</td></tr>`).join('')}</table></div>`
       : '<div class="card empty">No alerts. When a medicine is not found, press "Notify me".</div>'}`;
