@@ -1,0 +1,91 @@
+# Mawjood (موجود)
+
+Mawjood helps patients in Egypt find a scarce medicine in the nearest pharmacy **before** they go out.
+The patient searches by trade name or active ingredient, sees which nearby pharmacies have it (list or map),
+reserves 1 to 3 packs and picks them up with a 4-digit code within 2 hours. Pharmacists keep their stock up to date
+and handle the reservations. The admin verifies pharmacies, manages the medicine catalog and reads the shortage report.
+
+CSE251 Software Engineering project, Alamein International University.
+Student: **Anas Mohamed (22101300)**. I worked on this project alone.
+
+| | Link |
+|---|---|
+| Website | https://am9385.github.io/mawjood/web/ |
+| Clickable prototype | https://am9385.github.io/mawjood/prototype/ |
+| Demo video | (link added after recording) |
+
+## Demo accounts
+
+All demo accounts use the password `Mawjood2026`.
+
+| User type | Phone | What to try |
+|---|---|---|
+| Patient | 01000000001 | Search "Concor" (found) and "Augmentin" (not found, alternatives, notify me), reserve, my reservations |
+| Pharmacist | 01000000002 | Accept / reject the reservation, confirm the pickup code, update stock, upload a stock file, local demand |
+| Admin | 01000000003 | Approve "Nour Pharmacy", edit the catalog, confirm a wrong-stock report, shortage report of last month |
+
+You can also create a new patient account or register a new pharmacy from the home page.
+
+## What each user type can do
+
+| User type | Pages | Requirements (PM1 numbering) |
+|---|---|---|
+| Visitor | Home, Log in, Create account + phone code, Forgot password, Register a pharmacy | 1, 2, 4 |
+| Patient | Search (list and map, outdated label, alternatives, notify me, report wrong stock), My reservations, My alerts, Notifications | 6, 7, 8, 9, 10, 15, 17, 19.1 |
+| Pharmacist | Reservations (accept, reject with reason, confirm pickup), Stock, Upload file (Excel / CSV), Local demand, Notifications | 11, 12, 13, 14, 15, 16 |
+| Admin | Pharmacies (license check), Catalog, Wrong-stock reports, Shortage report (PDF) | 5, 18, 19, 20 |
+
+Each page checks the role: a patient can not open the pharmacist or admin pages, and the backend refuses
+any call from the wrong role (requirement 2.2).
+
+## How it is built
+
+```
+Browser (GitHub Pages)                    Supabase (free plan)
+web/  HTML + CSS + JavaScript   --rpc-->  Postgres functions (backend)  -->  Postgres tables (database)
+      one page per user type              supabase/migrations/002_backend.sql    supabase/migrations/001_schema.sql
+```
+
+* **Frontend** (`web/`): plain HTML, CSS and JavaScript modules, no build step. `js/app.js` is the router,
+  `js/pages/*.js` has the pages of each user type, `js/api.js` calls the backend. The map uses Leaflet and
+  OpenStreetMap, the stock file is read with SheetJS.
+* **Backend** (`supabase/migrations/002_backend.sql`): the business logic is written as Postgres functions
+  (PL/pgSQL) and called with `supabase.rpc()`. Every function checks the session token and the role first.
+  The functions follow the managers of the Level 2 architecture and the class diagram:
+  `reserve` = BookingManager + PrescriptionManager rules (1 to 3 packs, photo for prescription medicines),
+  `decide` = ReservationManager with AcceptDecision / RejectDecision (pickup code or reason),
+  `expire_old` = ExpiryManager (runs every 5 minutes with pg_cron, expires reservations after 2 hours).
+* **Database** (`supabase/migrations/001_schema.sql`): 13 tables. Row level security is on and there are no
+  policies, so the browser can not read or change any table directly. Only the backend functions can.
+  Passwords are hashed with bcrypt (pgcrypto).
+
+### Things that are simulated in this student version
+
+* **SMS Gateway**: the codes and the rejection reason are saved in the `sms_outbox` table and shown in a
+  "Demo SMS inbox" box on the verify and forgot-password pages, because a real SMS provider costs money.
+* **Notification Service**: push notifications are saved in the `notifications` table and shown on the
+  Notifications page of each user.
+* Stock, past searches and one report in `supabase/seed/demo_data.sql` are sample data for the demo.
+
+## Run it yourself
+
+1. Create a free Supabase project and run, in the SQL editor, `001_schema.sql`, `002_backend.sql`,
+   `003_cron.sql` and then `supabase/seed/demo_data.sql`.
+2. Put your project URL and publishable key in `web/js/config.js`.
+3. Serve the folder with any static server, for example `npx serve .`, and open `/web/`.
+
+## Repository structure
+
+```
+web/                 the website (frontend)
+  js/pages/          public.js, patient.js, pharmacist.js, admin.js, common.js
+supabase/migrations/ database schema, backend functions, cron job
+supabase/seed/       demo data
+prototype/           clickable low-fidelity prototype (made before the website)
+docs/diagrams/       architecture, class, DFD and sequence diagrams from the PM2 report
+```
+
+## Branches
+
+`anas-mohamed` is my branch (one branch per team member, I am the only member). Work is done there and
+merged into `main`, which GitHub Pages publishes.
