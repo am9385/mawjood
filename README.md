@@ -66,11 +66,13 @@ web/  HTML + CSS + JavaScript   --rpc-->  Postgres functions (backend)  -->  Pos
 * **Notification Service**: push notifications are saved in the `notifications` table and shown on the
   Notifications page of each user.
 * Stock, past searches and one report in `supabase/seed/demo_data.sql` are sample data for the demo.
+* Because the SMS is shown in the demo inbox, the passwords of the shared demo accounts (01000000001 to 01000000009)
+  can not be reset. Password reset works for any account you create yourself.
 
 ## Run it yourself
 
-1. Create a free Supabase project and run, in the SQL editor, `001_schema.sql`, `002_backend.sql`,
-   `003_cron.sql` and then `supabase/seed/demo_data.sql`.
+1. Create a free Supabase project and run, in the SQL editor, the files of `supabase/migrations/` in order
+   (001 to 005) and then `supabase/seed/demo_data.sql`.
 2. Put your project URL and publishable key in `web/js/config.js`.
 3. Serve the folder with any static server, for example `npx serve .`, and open `/web/`.
 
