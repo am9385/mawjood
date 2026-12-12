@@ -71,8 +71,8 @@ web/  HTML + CSS + JavaScript   --rpc-->  Postgres functions (backend)  -->  Pos
 
 ## Run it yourself
 
-1. Create a free Supabase project and run, in the SQL editor, the files of `supabase/migrations/` in order
-   (001 to 005) and then `supabase/seed/demo_data.sql`.
+1. Create a free Supabase project and run, in the SQL editor, `001_schema.sql`, `002_backend.sql`,
+   `003_cron.sql`, then `supabase/seed/demo_data.sql`, then `004_arabic_names.sql` and `005_demo_safety.sql`.
 2. Put your project URL and publishable key in `web/js/config.js`.
 3. Serve the folder with any static server, for example `npx serve .`, and open `/web/`.
 
