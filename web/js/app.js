@@ -1,12 +1,12 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js';
-import { $, esc, toast } from './ui.js';
-import { icon } from './icons.js';
-import * as publicPages from './pages/public.js';
-import * as patient from './pages/patient.js';
-import * as pharmacist from './pages/pharmacist.js';
-import * as admin from './pages/admin.js';
-import { notifications } from './pages/common.js';  // pharmacist inbox
+import { session, call } from './api.js?v=5';
+import { $, esc, toast } from './ui.js?v=5';
+import { icon } from './icons.js?v=5';
+import * as publicPages from './pages/public.js?v=5';
+import * as patient from './pages/patient.js?v=5';
+import * as pharmacist from './pages/pharmacist.js?v=5';
+import * as admin from './pages/admin.js?v=5';
+import { notifications } from './pages/common.js?v=5';  // pharmacist inbox
 
 const ROUTES = {
   '/': { page: publicPages.home },
