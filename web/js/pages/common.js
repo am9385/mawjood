@@ -31,9 +31,8 @@ export async function loadSms(phone) {
 // small Leaflet map helper
 export function makeMap(id, lat, lng, zoom = 13) {
   const map = L.map(id, { scrollWheelZoom: false }).setView([lat, lng], zoom);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    maxZoom: 19, subdomains: 'abcd',
-    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors',
   }).addTo(map);
   setTimeout(() => map.invalidateSize(), 50);
   return map;
