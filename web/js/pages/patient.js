@@ -1,9 +1,10 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call } from '../api.js?v=6';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=6';
-import { icon } from '../icons.js?v=6';
-import { makeMap, pinIcon, meIcon } from './common.js?v=6';
-import { PLACES, DEFAULT_PLACE, RADII, ALL_CITY_KM } from '../config.js?v=6';
+import { call } from '../api.js?v=7';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=7';
+import { icon } from '../icons.js?v=7';
+import { makeMap, pinIcon, meIcon } from './common.js?v=7';
+import { pack3d, packThumb, makeTurnable } from '../pack.js?v=7';
+import { PLACES, DEFAULT_PLACE, RADII, ALL_CITY_KM } from '../config.js?v=7';
 
 const state = { where: DEFAULT_PLACE, lat: PLACES[DEFAULT_PLACE][0], lng: PLACES[DEFAULT_PLACE][1], radius: ALL_CITY_KM,
   last: null, view: 'list', query: '' };
@@ -52,7 +53,7 @@ export async function search(el, params) {
   let items = [], active = -1;
   const close = () => { box.hidden = true; qi.setAttribute('aria-expanded', 'false'); active = -1; };
   const paint = () => {
-    box.innerHTML = items.map((m, i) => `<li role="option" id="s${i}" data-i="${i}" aria-selected="${i === active}" class="${i === active ? 'on' : ''}">
+    box.innerHTML = items.map((m, i) => `<li role="option" id="s${i}" data-i="${i}" aria-selected="${i === active}" class="${i === active ? 'on' : ''}">${packThumb(m)}
       <div><b>${esc(m.trade_name)}</b> <span>${esc(m.strength)} · ${esc(m.form)}</span>${m.rx_only ? ' <span class="rx-tag">Rx</span>' : ''}
         <div class="sub-line">${esc(m.active_ingredient)}${m.category ? ' · ' + esc(m.category) : ''}</div></div>
       ${m.name_ar ? `<span class="ar" lang="ar">${esc(m.name_ar)}</span>` : ''}</li>`).join('')
@@ -128,7 +129,7 @@ async function startState(catalogReady) {
   const show = c => {
     $$('.cat').forEach(b => b.classList.toggle('on', b.dataset.cat === c));
     $('#catlist').innerHTML = list.filter(m => m.category === c).sort((a, b) => a.trade_name.localeCompare(b.trade_name) || a.id - b.id)
-      .map(m => `<button type="button" class="cat-row" data-id="${m.id}"><span><b>${esc(m.trade_name)}</b> ${esc(m.strength)} · ${esc(m.form)}
+      .map(m => `<button type="button" class="cat-row" data-id="${m.id}">${packThumb(m)}<span><b>${esc(m.trade_name)}</b> ${esc(m.strength)} · ${esc(m.form)}
         ${m.rx_only ? '<span class="rx-tag">Rx</span>' : ''}<span class="sub-line">${esc(m.active_ingredient)}</span></span>
         ${m.name_ar ? `<span class="ar" lang="ar">${esc(m.name_ar)}</span>` : ''}<span class="go">${icon('search', 16)} Find it</span></button>`).join('');
     $$('.cat-row').forEach(r => (r.onclick = () => { const m = list.find(x => x.id == r.dataset.id); window.mawjoodSearch(medLabel(m), m.id); }));
@@ -145,10 +146,16 @@ function draw() {
       Check the spelling, or try the active ingredient instead of the trade name.</div>`;
     return;
   }
-  const head = `<div class="med-head"><h2>${esc(med.trade_name)} ${esc(med.strength)}</h2>
-    <span class="muted">${esc(med.active_ingredient)} · ${esc(med.form)}${med.name_ar ? ` · <span lang="ar">${esc(med.name_ar)}</span>` : ''}</span>
-    ${med.rx_only ? '<span class="pill rx">Prescription needed</span>' : ''}</div>`;
+  const head = `<div class="med-top"><button type="button" class="pack-btn" id="pk" title="See the pack from every side"
+      aria-label="See the ${esc(med.trade_name)} pack from every side">${pack3d(med, 0.55)}</button>
+    <div><div class="med-head"><h2>${esc(med.trade_name)} ${esc(med.strength)}</h2>
+      <span class="muted">${esc(med.active_ingredient)} · ${esc(med.form)}${med.name_ar ? ` · <span lang="ar">${esc(med.name_ar)}</span>` : ''}</span>
+      ${med.rx_only ? '<span class="pill rx">Prescription needed</span>' : ''}</div>
+      ${priceLine(med)}
+      <button type="button" class="text small" id="pk2" style="padding-left:0;color:var(--blue)">See the pack from every side</button></div></div>`;
+  const wirePack = () => { $('#pk').onclick = $('#pk2').onclick = () => packDialog(med); };
   if (!results.length) {                                                     // 8.1 - 8.3, 17.1
+    setTimeout(() => wirePack());
     out.innerHTML = head + `<div class="notfound">
       <div class="panel"><h3>No pharmacy ${state.radius >= ALL_CITY_KM ? 'in Alexandria' : 'within ' + state.radius + ' km'} has it now</h3>
         <p class="muted">Turn on an alert and we will send you a notification when a pharmacy near you has it again. The alert stays on for 30 days.</p>
@@ -171,6 +178,7 @@ function draw() {
     return;
   }
   const where = state.where === 'me' ? 'your location' : state.where;
+  setTimeout(() => wirePack());
   out.innerHTML = head + `<div class="result-meta"><span class="muted"><b style="color:var(--ink)">${results.length}
       ${results.length === 1 ? 'pharmacy has' : 'pharmacies have'} it</b> in ${radiusText(state.radius)}, nearest to ${esc(where)} first.</span>
       <span class="spacer"></span>
@@ -214,14 +222,36 @@ function draw() {
 
 const dirs = r => `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}`;   // 7.3
 
+const egp = n => `${Number(n).toLocaleString('en-EG', { maximumFractionDigits: 2 })} EGP`;
+function priceLine(m) {
+  if (m.price == null) return '<div class="price-line">Official price not listed yet</div>';
+  return `<div class="price-line"><b>${egp(m.price)}</b><span>official price${m.price_pack ? ' for ' + esc(m.price_pack) : ''}${m.price_year ? ', ' + esc(m.price_year) : ''}</span></div>`;
+}
+
+// the pack, big, to turn with the finger or the mouse
+function packDialog(m) {
+  const box = modal(`<h2>${esc(m.trade_name)} ${esc(m.strength)}</h2>
+    <p class="muted" style="margin-top:-6px">Drag the pack to turn it, or pick a side. The design is Mawjood's, not the maker's box.</p>
+    <div class="viewer" id="vw" tabindex="0" aria-label="Medicine pack. Use the arrow keys to turn it.">${pack3d(m, 1.35)}</div>
+    <div class="sides">${['front', 'back', 'left', 'right', 'top'].map(sd => `<button type="button" class="small ghost" data-side="${sd}">${sd[0].toUpperCase() + sd.slice(1)}</button>`).join('')}</div>
+    <div style="margin-top:14px">${priceLine(m)}<div class="muted small">${esc(m.active_ingredient)} · ${esc(m.form)}${m.category ? ' · ' + esc(m.category) : ''}</div></div>
+    <div class="row" style="margin-top:16px"><button type="button" data-close>Close</button></div>`);
+  const turn = makeTurnable($('#vw .pk-stage', box));
+  $$('[data-side]', box).forEach(b => (b.onclick = () => turn(b.dataset.side)));
+}
+
 function reserveDialog(med, ph) {                                            // 9.1, 9.2
   const box = modal(`<h2>Reserve ${esc(med.trade_name)} ${esc(med.strength)}</h2>
     <p class="muted" style="margin-top:-6px">${esc(ph.name)} · ${ph.distance_km} km · ${esc(ph.hours)}</p>
     <form id="rf"><label>How many packs?</label>
       <div class="packs">${[1, 2, 3].map(n => `<label><input type="radio" name="packs" value="${n}" ${n === 1 ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
+      ${med.price != null ? `<p class="price-line" id="tot" style="margin:10px 0 0"></p>` : ''}
     ${med.rx_only ? '<label for="rx">Prescription photo</label><input id="rx" type="file" name="photo" accept="image/*" required><div class="hint">This medicine needs a prescription. Only this pharmacy can see the photo.</div>' : ''}
     <div class="info small" style="margin-top:16px">The pharmacist accepts or rejects your request. If accepted, you get a pickup code and have 2 hours to collect it.</div>
     <div class="row" style="margin-top:18px"><button type="submit">Send reservation</button><button type="button" class="ghost" data-close>Cancel</button></div></form>`);
+  const tot = $('#tot', box);
+  const total = () => { if (tot) { const n = Number($('#rf', box).packs.value); tot.innerHTML = `You pay at the pharmacy: <b>${egp(med.price * n)}</b> for ${n} ${n === 1 ? 'pack' : 'packs'}`; } };
+  $$('[name=packs]', box).forEach(r => (r.onchange = total)); total();
   $('#rf', box).onsubmit = e => {
     e.preventDefault();
     busy(e.submitter, async () => {
@@ -246,8 +276,16 @@ function reportDialog(med, ph) {                                             // 
   };
 }
 
+let resTimer = 0, lastStatus = {};
 export async function reservations(el) {                                     // 9.3, 10.2 - 10.4
+  clearTimeout(resTimer);
   const list = await call('my_reservations');
+  list.forEach(r => {                                                        // tell the patient when the pharmacy answered
+    const was = lastStatus[r.id];
+    if (was === 'waiting' && r.status === 'accepted') toast(`${r.pharmacy} accepted your reservation.`);
+    if (was === 'waiting' && r.status === 'rejected') toast(`${r.pharmacy} rejected your reservation.`, true);
+    lastStatus[r.id] = r.status;
+  });
   const open = list.filter(r => ['waiting', 'accepted'].includes(r.status));
   const past = list.filter(r => !['waiting', 'accepted'].includes(r.status));
   const STEPS = ['Sent', 'Accepted', 'Picked up'];
@@ -259,7 +297,7 @@ export async function reservations(el) {                                     // 
       `<li class="${i < n ? 'done' : ''} ${i === n - 1 ? 'now' : ''}">${i < n ? icon('check', 14) : `<span>${i + 1}</span>`}${t}</li>`).join('')}</ol>`;
   };
   const next = {
-    waiting: `${icon('clock', 17)} Next: the pharmacist accepts or rejects. We will send you a notification.`,
+    waiting: `${icon('clock', 17)} Next: the pharmacist accepts or rejects, usually within a few minutes. This page updates by itself.`,
     rejected: r => `${icon('x', 17)} The pharmacy rejected it: ${esc(r.reason)} <a href="#/patient/search">Find another pharmacy</a>`,
     expired: () => `${icon('clock', 17)} It was not picked up within 2 hours, so it expired.`,
     cancelled: () => `${icon('x', 17)} You cancelled this reservation.`,
@@ -287,6 +325,11 @@ export async function reservations(el) {                                     // 
     if (!confirm('Cancel this reservation?')) return;
     busy(b, async () => { await call('cancel_reservation', { p_id: b.dataset.cancel }); toast('Reservation cancelled.'); reservations(el); });
   }));
+  // while a reservation waits, check again every 10 seconds, so the answer shows up by itself
+  if (list.some(r => r.status === 'waiting') || list.some(r => r.status === 'accepted')) {
+    resTimer = setTimeout(() => { if (location.hash.startsWith('#/patient/reservations') && document.body.contains(el)) reservations(el); },
+      list.some(r => r.status === 'waiting') ? 10000 : 60000);
+  }
 }
 
 // Notifications page of the patient: what the system sent (pushes) and the restock alerts he turned on (17.3 - 17.5)

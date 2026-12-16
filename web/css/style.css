@@ -401,7 +401,7 @@ tr.changed td { background: var(--blue-soft); }
 .cat-row { display: flex; width: 100%; align-items: center; gap: 14px; text-align: left; background: var(--white); color: var(--ink); border: 0;
            border-bottom: 1px solid var(--line); border-radius: 0; padding: 12px 16px; font-weight: 400; white-space: normal; }
 .cat-row:last-child { border-bottom: 0; }
-.cat-row > span:first-child { flex: 1; min-width: 0; }
+.cat-row > span:nth-child(2) { flex: 1; min-width: 0; }
 .cat-row:hover { background: #FAFBFD; }
 .cat-row:active { transform: none; background: var(--blue-soft); }
 .cat-row .go { color: var(--blue); font-weight: 700; font-size: 13.5px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
@@ -429,3 +429,43 @@ tr.changed td { background: var(--blue-soft); }
 .ar { direction: rtl; unicode-bidi: isolate; }
 td .ar { text-align: left; }
 @media (max-width: 760px) { .steps { row-gap: 4px; margin-top: 40px; } .steps li { padding-top: 12px; } }
+
+/* ------------------------------------------------------------- 3D medicine pack */
+.pk-stage { perspective: 900px; display: grid; place-items: center; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.pk-stage:active { cursor: grabbing; }
+.pk-stage:focus-visible { outline: 3px solid var(--yellow); border-radius: 14px; }
+.pk { position: relative; width: 0; height: 0; transform-style: preserve-3d; will-change: transform; }
+.pk.pk-anim { transition: transform .55s cubic-bezier(.22, 1, .36, 1); }
+.pk-face { position: absolute; left: 0; top: 0; overflow: hidden; backface-visibility: hidden; background: #FDFDFB;
+           box-shadow: inset 0 0 0 1px rgba(20, 33, 61, .12); }
+.pk-bottle .pk-face, .pk-tube .pk-face { border-radius: 6px; }
+.pk-inner { transform-origin: 0 0; position: relative; display: flex; flex-direction: column; font-family: var(--body); color: var(--ink); }
+.pk-band { height: 18%; min-height: 8px; flex: none; }
+.pk-body { flex: 1; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pk-name { font-family: var(--display); font-weight: 800; line-height: 1.05; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.pk-str { font-weight: 700; font-size: 12px; }
+.pk-form { font-size: 10px; color: var(--muted); }
+.pk-rx { align-self: flex-start; margin-top: 2px; font-size: 9px; font-weight: 800; color: #fff; background: var(--bad); border-radius: 4px; padding: 0 4px; }
+.pk-brand { position: absolute; right: 7px; bottom: 5px; font-size: 8px; font-weight: 700; color: var(--blue); opacity: .7; }
+.pk-back { font-size: 9.5px; gap: 4px; }
+.pk-ar { font-family: var(--arabic); font-size: 13px; font-weight: 700; color: var(--blue); direction: rtl; text-align: right; }
+.pk-note { color: var(--muted); font-size: 8.5px; margin-top: auto; }
+.pk-side { height: 100%; display: grid; place-items: center; color: #fff; }
+.pk-side span { writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--display); font-weight: 800; font-size: 11px;
+                white-space: nowrap; overflow: hidden; max-height: 92%; }
+.pk-side-light { background: #F1F3F7; color: var(--ink); }
+.pk-cap { width: 100%; height: 100%; }
+.pk-thumb { flex: none; width: 46px; height: 34px; border-radius: 5px; background: #FDFDFB; box-shadow: inset 0 0 0 1px rgba(20, 33, 61, .14),
+            0 2px 4px -2px rgba(20, 33, 61, .3); display: flex; flex-direction: column; overflow: hidden; }
+.pk-thumb .pk-band { height: 7px; min-height: 0; }
+.pk-thumb b { font-family: var(--display); font-size: 8.5px; line-height: 1.1; padding: 2px 4px 0; white-space: nowrap; overflow: hidden; }
+.pk-thumb i { font-style: normal; font-size: 7.5px; color: var(--muted); padding: 0 4px; white-space: nowrap; overflow: hidden; }
+.med-top { display: flex; gap: 16px; align-items: center; margin: 18px 0 10px; }
+.med-top .med-head { margin: 0; }
+.pack-btn { padding: 0; background: none; border: 0; border-radius: 14px; flex: none; }
+.pack-btn:hover { background: var(--white); border: 0; }
+.pack-btn .pk-stage { cursor: pointer; pointer-events: none; }
+.price-line { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+.price-line b { font-family: var(--display); font-size: 20px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.viewer { display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #fff, var(--paper)); border-radius: var(--r-m); padding: 10px 0; }
+.sides { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
