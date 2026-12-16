@@ -7,10 +7,9 @@ import { icon } from '../icons.js';
 export async function notifications(el) {
   const list = await call('my_notifications');
   el.innerHTML = `<div class="page-head"><div><h1>Notifications</h1><p class="sub">Messages the system sent to your phone.</p></div></div>
-    ${list.length ? `<div class="table-wrap">${list.map(n => `<div style="display:flex;gap:14px;padding:16px 18px;border-bottom:1px solid var(--line)">
-      <span style="color:var(--blue);padding-top:2px">${icon('bell', 20)}</span>
-      <div style="flex:1"><div class="row"><strong>${esc(n.title)}</strong><span class="spacer"></span>
-      <span class="muted small" title="${esc(when(n.at))}">${ago(n.at)}</span></div><div class="muted" style="color:var(--ink)">${esc(n.body)}</div></div></div>`).join('')}</div>`
+    ${list.length ? `<div class="table-wrap">${list.map(n => `<div class="msg"><span class="msg-i">${icon('bell', 18)}</span>
+      <div style="flex:1;min-width:0"><div class="row"><strong>${esc(n.title)}</strong><span class="spacer"></span>
+      <span class="muted small" title="${esc(when(n.at))}">${ago(n.at)}</span></div><div>${esc(n.body)}</div></div></div>`).join('')}</div>`
       : `<div class="empty">${icon('bell', 30)}<strong>No notifications yet</strong>Reservation decisions and restock alerts will show up here.</div>`}`;
 }
 

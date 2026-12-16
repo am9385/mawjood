@@ -19,12 +19,11 @@ export async function requests(el) {                                         // 
   const waiting = list.filter(r => r.status === 'waiting');
   const accepted = list.filter(r => r.status === 'accepted');
   const old = p ? (await call('stock_list', { p_query: '' })).filter(x => x.outdated).length : 0;
-  el.innerHTML = `<div class="page-head"><div><h1>Reservations</h1>
-    <p class="sub">${p ? esc(p.name) + ', ' + esc(p.area) + '. ' : ''}Accept or reject new requests. Accepted reservations expire after 2 hours.</p></div>
+  el.innerHTML = `<div class="page-head"><div><h1>Requests</h1>
+    <p class="sub">${p ? esc(p.name) + ', ' + esc(p.area) + '. ' : ''}Accept or reject new reservations, then confirm the pickup when the patient comes. An accepted reservation waits 2 hours.</p></div>
     <button class="ghost" id="ref">${icon('refresh', 17)} Refresh</button></div>${html}
-    <div class="stats"><div class="stat ${waiting.length ? 'alert' : ''}"><b>${waiting.length}</b><span>new requests</span></div>
-      <div class="stat"><b>${accepted.length}</b><span>waiting for pickup</span></div>
-      <div class="stat ${old ? 'alert' : ''}"><b>${old}</b><span>medicines not updated in 48 h</span>${old ? ' <a class="small" href="#/pharmacist/stock">Update</a>' : ''}</div></div>
+    ${old ? `<div class="note" style="margin-bottom:14px">${icon('warn', 17)} ${old === 1 ? '1 medicine was' : old + ' medicines were'} not updated in 48 hours.
+      Patients see a warning on ${old === 1 ? 'it' : 'them'}. <a href="#/pharmacist/stock">Update stock</a></div>` : ''}
     <form class="pickup" id="pk"><strong>Confirm a pickup</strong>
       <input name="code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="4-digit pickup code" autocomplete="off">
       <button type="submit" class="yellow">${icon('check', 18)} Confirm pickup</button><span class="muted small">Enter the code the patient shows you.</span></form>
@@ -74,8 +73,8 @@ export async function stock(el, params) {                                    // 
   const q = params.q || '';
   const list = await call('stock_list', { p_query: q });
   const old = list.filter(s => s.outdated).length;
-  el.innerHTML = `<div class="page-head"><div><h1>Stock</h1><p class="sub">Change the status or the quantity and press Save. Patients see the change at once.</p></div>
-    <a class="btn ghost" href="#/pharmacist/upload">${icon('upload', 17)} Upload a file</a></div>${html}
+  el.innerHTML = `<div class="page-head"><div><h1>Stock</h1><p class="sub">Change the status or the quantity, then press Save on that row. Patients see the change at once.</p></div></div>${html}
+    ${stockTabs('stock')}
     <form class="stock-search" id="sf" role="search"><input name="q" value="${esc(q)}" placeholder="Find a medicine in your stock" aria-label="Find a medicine">
       <button type="submit" class="ghost">${icon('search', 17)} Find</button></form>
     ${old ? `<div class="note" style="margin-bottom:14px">${icon('warn', 17)} ${old === 1 ? '1 medicine was' : old + ' medicines were'} not updated in the last 48 hours. Patients see a warning on these. They are marked in the table.</div>` : ''}
@@ -84,9 +83,14 @@ export async function stock(el, params) {                                    // 
       <td><select data-st="${s.medicine_id}" aria-label="Status of ${esc(s.trade_name)}" style="min-width:150px">${['available', 'low', 'out'].map(x => `<option value="${x}" ${x === s.status ? 'selected' : ''}>${x === 'out' ? 'Out of stock' : x === 'low' ? 'Low (few left)' : 'Available'}</option>`).join('')}</select></td>
       <td><input type="number" min="0" value="${s.quantity}" data-qty="${s.medicine_id}" aria-label="Quantity of ${esc(s.trade_name)}" style="width:96px"></td>
       <td>${s.updated_at ? ago(s.updated_at) : 'never'} ${s.outdated ? `<div class="warn-text">${icon('warn', 14)}Not updated in 48 h</div>` : ''}</td>
-      <td><button class="small" data-save="${s.medicine_id}" ${p?.status === 'approved' ? '' : 'disabled'}>Save</button></td></tr>`).join('')}
+      <td><button class="small" data-save="${s.medicine_id}" disabled ${p?.status === 'approved' ? '' : 'data-locked'}>Save</button></td></tr>`).join('')}
     </table></div>`;
   $('#sf').onsubmit = e => { e.preventDefault(); location.hash = `#/pharmacist/stock?q=${encodeURIComponent(e.target.q.value)}`; };
+  // Save turns on only for a row that was changed, so it is clear what is not saved yet
+  $$('[data-st], [data-qty]').forEach(inp => (inp.oninput = () => {
+    const id = inp.dataset.st || inp.dataset.qty; const b = $(`[data-save="${id}"]`);
+    if (!b.hasAttribute('data-locked')) { b.disabled = false; b.closest('tr').classList.add('changed'); }
+  }));
   $$('[data-save]').forEach(b => (b.onclick = () => busy(b, async () => {
     const id = b.dataset.save;
     const r = await call('set_stock', { p_medicine: Number(id), p_status: $(`[data-st="${id}"]`).value, p_quantity: Number($(`[data-qty="${id}"]`).value) });
@@ -96,11 +100,16 @@ export async function stock(el, params) {                                    // 
 }
 
 const COLUMNS = ['trade_name', 'strength', 'status', 'quantity'];
+// Stock and Upload are two ways to do the same job, so they share one menu item with two tabs
+const stockTabs = on => `<div class="tabs" role="tablist">
+  <a href="#/pharmacist/stock" role="tab" class="${on === 'stock' ? 'on' : ''}" aria-selected="${on === 'stock'}">${icon('box', 17)} Edit one by one</a>
+  <a href="#/pharmacist/upload" role="tab" class="${on === 'upload' ? 'on' : ''}" aria-selected="${on === 'upload'}">${icon('upload', 17)} Upload a file</a></div>`;
 
 export async function upload(el) {                                           // 14.1 - 14.4
   const { html } = await pharmacyBanner();
-  el.innerHTML = `<div class="page-head"><div><h1>Update the whole stock from a file</h1>
-    <p class="sub">Upload an Excel (.xlsx) or CSV file that follows the template. Every row that matches a medicine in your stock is updated.</p></div></div>${html}
+  el.innerHTML = `<div class="page-head"><div><h1>Stock</h1>
+    <p class="sub">Update the whole stock at once from an Excel (.xlsx) or CSV file. Every row that matches a medicine in your stock is updated.</p></div></div>${html}
+    ${stockTabs('upload')}
     <div class="grid" style="align-items:start">
       <div class="panel"><h3>1. Get the template</h3><p class="muted">It already has your medicines and their current status.
         Columns: ${COLUMNS.join(', ')}. Status is Available, Low or Out of stock.</p>

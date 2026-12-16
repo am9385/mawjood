@@ -66,6 +66,12 @@ export async function search(el, params) {
   }
   if (params?.q) { $('#q').value = params.q; history.replaceState(null, '', '#/patient/search'); run(); }
   else if (state.last) { $('#q').value = state.query; draw(); }
+  else {
+    $('#out').innerHTML = `<div class="start">${icon('pill', 30)}<div><strong>Type a medicine name, then press Search.</strong>
+      <span class="muted">You will see every pharmacy that has it, nearest first, on a list and a map. Try one:</span>
+      <div class="chips" style="padding:0">${['Concor', 'Panadol', 'Augmentin', 'كونكور'].map(q => `<button type="button" class="chip" data-try="${q}">${q}</button>`).join('')}</div></div></div>`;
+    $$('[data-try]').forEach(c => (c.onclick = () => { $('#q').value = c.dataset.try; run(); }));
+  }
 }
 
 function draw() {
@@ -94,7 +100,7 @@ function draw() {
           : '<p class="muted">There is no other medicine with the same active ingredient and strength.</p>'}</div></div>`;
     $('#notify').onclick = e => busy(e.currentTarget, async () => {
       await call('create_alert', { p_medicine: med.id, p_lat: state.lat, p_lng: state.lng, p_radius_km: state.radius });
-      toast('Alert saved. We will notify you.');
+      toast('Alert on. You will find it under Notifications.');
     });
     const w = $('#widen');
     if (w) w.onclick = () => $(`.seg [data-r="${ALL_CITY_KM}"]`).click();
@@ -181,19 +187,35 @@ export async function reservations(el) {                                     // 
   const list = await call('my_reservations');
   const open = list.filter(r => ['waiting', 'accepted'].includes(r.status));
   const past = list.filter(r => !['waiting', 'accepted'].includes(r.status));
+  const STEPS = ['Sent', 'Accepted', 'Picked up'];
+  const reached = { waiting: 1, accepted: 2, picked_up: 3 };
+  const steps = r => {
+    const n = reached[r.status];
+    if (!n) return '';
+    return `<ol class="steps-mini" aria-label="Reservation progress">${STEPS.map((t, i) =>
+      `<li class="${i < n ? 'done' : ''} ${i === n - 1 ? 'now' : ''}">${i < n ? icon('check', 14) : `<span>${i + 1}</span>`}${t}</li>`).join('')}</ol>`;
+  };
+  const next = {
+    waiting: `${icon('clock', 17)} Next: the pharmacist accepts or rejects. We will send you a notification.`,
+    rejected: r => `${icon('x', 17)} The pharmacy rejected it: ${esc(r.reason)} <a href="#/patient/search">Find another pharmacy</a>`,
+    expired: () => `${icon('clock', 17)} It was not picked up within 2 hours, so it expired.`,
+    cancelled: () => `${icon('x', 17)} You cancelled this reservation.`,
+  };
   const card = r => `<div class="res"><div class="res-top"><span class="med">${esc(r.medicine)}</span><span class="muted">× ${r.packs}</span>
       ${pill(r.status, r.status === 'picked_up' ? 'picked up' : r.status)}<span class="spacer"></span><span class="muted small">${when(r.created_at)}</span></div>
     <div class="where">${icon('pin', 15)}${esc(r.pharmacy)}, ${esc(r.address)}</div>
+    ${['waiting', 'accepted'].includes(r.status) ? steps(r) : ''}
     ${r.status === 'accepted' ? `<div class="ticket"><div class="code-side"><div class="label">Pickup code</div><div class="code">${esc(r.pickup_code)}</div></div>
       <div class="time-side"><b>${r.minutes_left} minutes left to pick it up</b><div class="bar"><i style="width:${Math.max(3, Math.min(100, r.minutes_left / 120 * 100))}%"></i></div>
-      <span class="small">Show this code at the pharmacy.</span></div></div>` : ''}
-    ${r.status === 'waiting' ? `<div class="state">${icon('clock', 17)} Waiting for the pharmacist to accept or reject.</div>` : ''}
-    ${r.status === 'rejected' ? `<div class="state">${icon('x', 17)} Reason: ${esc(r.reason)}</div>` : ''}
-    ${['waiting', 'accepted'].includes(r.status) ? `<div style="margin-top:12px"><button class="small text" data-cancel="${r.id}">Cancel reservation</button></div>` : ''}
+      <span class="small">Go to the pharmacy and show this code.</span></div></div>` : ''}
+    ${r.status === 'waiting' ? `<div class="state">${next.waiting}</div>` : ''}
+    ${['rejected', 'expired', 'cancelled'].includes(r.status) ? `<div class="state">${next[r.status](r)}</div>` : ''}
+    ${['waiting', 'accepted'].includes(r.status) ? `<div style="margin-top:10px"><button class="small text" data-cancel="${r.id}">Cancel reservation</button></div>` : ''}
   </div>`;
   el.innerHTML = `<div class="page-head"><div><h1>My reservations</h1><p class="sub">The status changes when the pharmacist decides.</p></div>
     <button class="ghost" id="ref">${icon('refresh', 17)} Refresh</button></div>
-    ${list.length ? `${open.length ? open.map(card).join('') : ''}
+    ${list.length ? `${open.length ? open.map(card).join('') : `<div class="start">${icon('ticket', 28)}<div><strong>No open reservations.</strong>
+        <span class="muted">Your earlier reservations are below.</span> <a href="#/patient/search">Find a medicine</a></div></div>`}
       ${past.length ? `<h2>Earlier</h2>${past.map(card).join('')}` : ''}`
       : `<div class="empty">${icon('ticket', 30)}<strong>No reservations yet</strong>Search for a medicine and press Reserve.<br><br>
         <a class="btn" href="#/patient/search">Find a medicine</a></div>`}`;
@@ -204,16 +226,26 @@ export async function reservations(el) {                                     // 
   }));
 }
 
-export async function alerts(el) {                                           // 17.3 - 17.5
-  const list = await call('my_alerts');
-  el.innerHTML = `<div class="page-head"><div><h1>Restock alerts</h1><p class="sub">We notify you when a pharmacy in your search area changes the medicine to Available. Alerts end after 30 days.</p></div></div>
-    ${list.length ? `<div class="table-wrap"><table><tr><th>Medicine</th><th>Area</th><th>Status</th><th>Created</th><th>Ends</th><th></th></tr>
+// Notifications page of the patient: what the system sent (pushes) and the restock alerts he turned on (17.3 - 17.5)
+export async function inbox(el) {
+  const [msgs, list] = await Promise.all([call('my_notifications'), call('my_alerts')]);
+  const active = list.filter(a => a.active);
+  const alertState = a => (a.active ? pill('active', 'waiting') : a.sent_at ? pill('accepted', 'notified')
+    : new Date(a.expires_at) < new Date() ? pill('expired', 'ended') : pill('cancelled', 'cancelled'));
+  el.innerHTML = `<div class="page-head"><div><h1>Notifications</h1><p class="sub">Reservation decisions and restock messages arrive here.</p></div></div>
+    <h2 style="margin-top:0">Restock alerts <span class="count">${active.length}</span></h2>
+    ${list.length ? `<div class="table-wrap"><table><tr><th>Medicine</th><th>Area</th><th>Status</th><th>Ends</th><th></th></tr>
     ${list.map(a => `<tr><td><strong>${esc(a.medicine)}</strong></td><td>${Number(a.radius_km) >= ALL_CITY_KM ? 'All Alexandria' : a.radius_km + ' km'}</td>
-      <td>${a.active ? pill('active') : a.sent_at ? pill('accepted', 'notified') : new Date(a.expires_at) < new Date() ? pill('expired', 'expired') : pill('cancelled', 'cancelled')}</td>
-      <td>${when(a.created_at)}</td><td>${when(a.expires_at)}</td>
-      <td>${a.active ? `<button class="small text" data-c="${a.id}">Cancel</button>` : ''}</td></tr>`).join('')}</table></div>`
-      : `<div class="empty">${icon('alarm', 30)}<strong>No alerts</strong>When a medicine is not found, press "Notify me when it is available".</div>`}`;
+      <td>${alertState(a)}</td><td>${a.active ? when(a.expires_at) : '-'}</td>
+      <td>${a.active ? `<button class="small text" data-c="${a.id}">Turn off</button>` : ''}</td></tr>`).join('')}</table></div>`
+      : `<div class="start">${icon('alarm', 26)}<div><strong>No alerts.</strong><span class="muted">When a search finds nothing, press
+        "Notify me when it is available" and we will tell you here when a pharmacy has it.</span></div></div>`}
+    <h2>Messages</h2>
+    ${msgs.length ? `<div class="table-wrap">${msgs.map(n => `<div class="msg"><span class="msg-i">${icon('bell', 18)}</span>
+      <div style="flex:1;min-width:0"><div class="row"><strong>${esc(n.title)}</strong><span class="spacer"></span>
+      <span class="muted small" title="${esc(when(n.at))}">${ago(n.at)}</span></div><div>${esc(n.body)}</div></div></div>`).join('')}</div>`
+      : `<div class="start">${icon('bell', 26)}<div><strong>No messages yet.</strong><span class="muted">When a pharmacist accepts or rejects your reservation, you get a message here.</span></div></div>`}`;
   $$('[data-c]').forEach(b => (b.onclick = () => busy(b, async () => {
-    await call('cancel_alert', { p_id: Number(b.dataset.c) }); toast('Alert cancelled.'); alerts(el);
+    await call('cancel_alert', { p_id: Number(b.dataset.c) }); toast('Alert turned off.'); inbox(el);
   })));
 }

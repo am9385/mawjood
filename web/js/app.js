@@ -6,7 +6,7 @@ import * as publicPages from './pages/public.js';
 import * as patient from './pages/patient.js';
 import * as pharmacist from './pages/pharmacist.js';
 import * as admin from './pages/admin.js';
-import { notifications } from './pages/common.js';
+import { notifications } from './pages/common.js';  // pharmacist inbox
 
 const ROUTES = {
   '/': { page: publicPages.home },
@@ -18,8 +18,8 @@ const ROUTES = {
 
   '/patient/search': { role: 'patient', page: patient.search },
   '/patient/reservations': { role: 'patient', page: patient.reservations },
-  '/patient/alerts': { role: 'patient', page: patient.alerts },
-  '/patient/notifications': { role: 'patient', page: notifications },
+  '/patient/alerts': { role: 'patient', page: patient.inbox },             // alerts now live on the Notifications page
+  '/patient/notifications': { role: 'patient', page: patient.inbox },
 
   '/pharmacist/requests': { role: 'pharmacist', page: pharmacist.requests },
   '/pharmacist/stock': { role: 'pharmacist', page: pharmacist.stock },
@@ -33,15 +33,37 @@ const ROUTES = {
   '/admin/shortage': { role: 'admin', page: admin.shortage },
 };
 
+// Few, clear places per user type. Each item: [path, label, icon, other paths that belong to it]
 const MENUS = {
   guest: [['/', 'Home', 'pin'], ['/register-pharmacy', 'For pharmacies', 'store'], ['/register', 'Create account', 'user'], ['/login', 'Log in', 'logout']],
-  patient: [['/patient/search', 'Search', 'search'], ['/patient/reservations', 'Reservations', 'ticket'], ['/patient/alerts', 'Alerts', 'alarm'],
-            ['/patient/notifications', 'Notifications', 'bell']],
-  pharmacist: [['/pharmacist/requests', 'Reservations', 'inbox'], ['/pharmacist/stock', 'Stock', 'box'], ['/pharmacist/upload', 'Upload', 'upload'],
-               ['/pharmacist/demand', 'Demand', 'chart'], ['/pharmacist/notifications', 'Notifications', 'bell']],
+  patient: [['/patient/search', 'Find medicine', 'search'], ['/patient/reservations', 'My reservations', 'ticket'],
+            ['/patient/notifications', 'Notifications', 'bell', ['/patient/alerts']]],
+  pharmacist: [['/pharmacist/requests', 'Requests', 'inbox'], ['/pharmacist/stock', 'Stock', 'box', ['/pharmacist/upload']],
+               ['/pharmacist/demand', 'Local demand', 'chart'], ['/pharmacist/notifications', 'Notifications', 'bell']],
   admin: [['/admin/pharmacies', 'Pharmacies', 'store'], ['/admin/catalog', 'Catalog', 'pill'], ['/admin/reports', 'Reports', 'flag'],
           ['/admin/shortage', 'Shortage', 'file']],
 };
+
+// small numbers on the menu, so the user sees where something is waiting
+const BADGES = {
+  patient: async () => ({ '/patient/reservations': (await call('my_reservations')).filter(r => ['waiting', 'accepted'].includes(r.status)).length }),
+  pharmacist: async () => ({ '/pharmacist/requests': (await call('pending_requests')).filter(r => r.status === 'waiting').length }),
+  admin: async () => {
+    const [p, r] = await Promise.all([call('pending_pharmacies'), call('open_reports')]);
+    return { '/admin/pharmacies': p.length, '/admin/reports': r.length };
+  },
+};
+async function drawBadges(role) {
+  if (!BADGES[role]) return;
+  try {
+    const counts = await BADGES[role]();
+    document.querySelectorAll('#nav a, #tabbar a').forEach(a => {
+      const n = counts[a.getAttribute('href').slice(1)];
+      a.querySelector('.badge')?.remove();
+      if (n) a.insertAdjacentHTML('beforeend', `<span class="badge" aria-label="${n} waiting">${n}</span>`);
+    });
+  } catch { /* badges are optional */ }
+}
 
 export const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
 
@@ -56,8 +78,9 @@ function drawHeader(path) {
   const role = s?.role || 'guest';
   const menu = MENUS[role];
   document.body.classList.toggle('logged', !!s);
-  const link = ([p, t, ic], withIcon) => `<a href="#${p}" class="${p === path ? 'active' : ''} ${p === '/login' ? 'cta' : ''}"
-    ${p === path ? 'aria-current="page"' : ''}>${withIcon ? icon(ic, 22) : ''}<span>${t}</span></a>`;
+  const on = (p, extra) => p === path || (extra || []).includes(path);
+  const link = ([p, t, ic, extra], withIcon) => `<a href="#${p}" class="${on(p, extra) ? 'active' : ''} ${p === '/login' ? 'cta' : ''}"
+    ${on(p, extra) ? 'aria-current="page"' : ''}>${withIcon ? icon(ic, 22) : ''}<span>${t}</span></a>`;
   $('#nav').innerHTML = menu.map(m => link(m, false)).join('');
   $('#tabbar').innerHTML = s ? menu.map(m => link(m, true)).join('') : '';
   $('#userbox').innerHTML = s
@@ -85,7 +108,7 @@ async function render() {
   drawHeader(path);
   const el = $('#app');
   el.innerHTML = '<div class="skel h1"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>';
-  try { await route.page(el, params); } catch (e) { el.innerHTML = `<div class="empty">${icon('warn', 30)}<strong>This page could not load</strong>${esc(e.message)}</div>`; }
+  try { await route.page(el, params); drawBadges(s?.role); } catch (e) { el.innerHTML = `<div class="empty">${icon('warn', 30)}<strong>This page could not load</strong>${esc(e.message)}</div>`; }
   window.scrollTo(0, 0);
 }
 
