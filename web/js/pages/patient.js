@@ -225,7 +225,8 @@ const dirs = r => `https://www.google.com/maps/dir/?api=1&destination=${r.lat},$
 const egp = n => `${Number(n).toLocaleString('en-EG', { maximumFractionDigits: 2 })} EGP`;
 function priceLine(m) {
   if (m.price == null) return '<div class="price-line">Official price not listed yet</div>';
-  return `<div class="price-line"><b>${egp(m.price)}</b><span>official price${m.price_pack ? ' for ' + esc(m.price_pack) : ''}${m.price_year ? ', ' + esc(m.price_year) : ''}</span></div>`;
+  return `<div class="price-line"><b>${egp(m.price)}</b><span>official price${m.price_pack ? ' for ' + esc(m.price_pack) : ''}${m.price_year ? ', last update ' + esc(m.price_year) : ''}${
+    m.price_source ? ` · <a href="${esc(m.price_source)}" target="_blank" rel="noopener">source</a>` : ''}</span></div>`;
 }
 
 // the pack, big, to turn with the finger or the mouse
