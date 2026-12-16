@@ -73,7 +73,7 @@ const D = {
   'Form': 'الشكل', 'Pack': 'العلبة', 'Sold by the strip': 'بيتباع بالشريط', 'No, whole pack only': 'لأ، العلبة كاملة بس',
   'Official price in Egypt': 'السعر الرسمي في مصر', 'The official price of this medicine is not listed yet.': 'السعر الرسمي للدوا ده لسه مش متسجل.',
   'Open the photo': 'افتح الصورة', 'Previous': 'السابقة', 'Next': 'التالية', 'Close': 'إغلاق', 'List': 'قائمة', 'Map': 'خريطة', 'View': 'العرض',
-  'km away': 'كم', 'Available': 'موجود', 'Few left': 'فاضل قليل', 'Stock may be outdated': 'المخزن ممكن يكون مش محدّث', 'Directions': 'الاتجاهات',
+  'km away': 'كم', 'km': 'كم', 'Available': 'موجود', 'Few left': 'فاضل قليل', 'Stock may be outdated': 'المخزن ممكن يكون مش محدّث', 'Directions': 'الاتجاهات',
   'Report wrong stock': 'بلّغ إن المخزن غلط', 'No pharmacy in Alexandria has it now': 'مفيش صيدلية في إسكندرية عندها الدوا دلوقتي',
   'Turn on an alert and we will send you a notification when a pharmacy near you has it again. The alert stays on for 30 days.':
     'شغّل التنبيه وهنبعتلك إشعار أول ما صيدلية قريبة منك يبقى عندها الدوا. التنبيه شغال 30 يوم.',
@@ -195,6 +195,40 @@ const D = {
   'You logged out.': 'خرجت.', 'Your browser can not give the location.': 'المتصفح مش قادر يحدد مكانك.', 'This page could not load': 'الصفحة مافتحتش',
   'Stock saved.': 'المخزن اتحفظ.', 'Choose pack or strip.': 'اختار علبة أو شريط.',
 
+
+  // prescription
+  'Have a prescription?': 'معاك روشتة؟',
+  'Take a photo of it. We list the medicines and find the nearest pharmacy that has all of them.': 'صوّرها، وإحنا نطلّع الأدوية اللي فيها ونلاقيلك أقرب صيدلية عندها كله.',
+  'Order a prescription': 'اطلب روشتة', 'Steps': 'الخطوات', 'Photo': 'الصورة', 'Check the list': 'راجع الليستة',
+  'Take a photo of the prescription. We list the medicines on it, then find the nearest pharmacy that has all of them.':
+    'صوّر الروشتة، وإحنا نطلّع الأدوية اللي فيها، وبعدين نلاقيلك أقرب صيدلية عندها كله.',
+  'Choose or take a photo': 'اختار صورة أو صوّر', 'The writing must be clear. The photo is only used to read the medicines.': 'لازم الكتابة تكون واضحة. الصورة بتستخدم بس عشان نقرا الأدوية.',
+  'Read the prescription': 'اقرا الروشتة', 'Add the medicines by hand': 'ضيف الأدوية بنفسك', 'Reading the prescription…': 'بنقرا الروشتة…',
+  'Reading takes up to a minute. You check the list before anything is sent to a pharmacy.': 'القراية بتاخد لحد دقيقة. هتراجع الليستة قبل ما أي حاجة توصل لصيدلية.',
+  'This photo does not look like a prescription. Try a clearer photo, or add the medicines by hand.': 'الصورة دي مش شكلها روشتة. جرب صورة أوضح، أو ضيف الأدوية بنفسك.',
+  'No medicine was found on the photo. Add them by hand.': 'مالقيناش أدوية في الصورة. ضيفها بنفسك.',
+  'Medicines on the prescription': 'الأدوية اللي في الروشتة', 'Your prescription': 'الروشتة بتاعتك',
+  'Check each line against the paper before you continue. You can change the amount, or remove a line.': 'راجع كل سطر على الورقة قبل ما تكمل. تقدر تغير الكمية أو تشيل سطر.',
+  'No medicines yet. Add them below.': 'مفيش أدوية لسه. ضيفها تحت.', 'Add a medicine, e.g. Concor': 'ضيف دوا، مثلاً Concor',
+  'Not in our list': 'مش في قايمتنا', 'On the prescription:': 'في الروشتة:', 'Check this one: the handwriting was not clear.': 'راجع ده: الخط مكانش واضح.',
+  'Search our list for the right medicine': 'دور في القايمة على الدوا الصح', 'Pack': 'علبة', 'Strip': 'شريط',
+  'Find the pharmacies': 'لاقيلي الصيدليات', 'Use another photo': 'استخدم صورة تانية', 'Add a photo of the prescription': 'ضيف صورة الروشتة',
+  'This medicine is already on the list.': 'الدوا ده موجود في الليستة بالفعل.', 'Other pharmacies with everything': 'صيدليات تانية عندها كله',
+  'No single pharmacy has all of them. You can get them from': 'مفيش صيدلية واحدة عندها كله. تقدر تجيبهم من',
+  'Not found': 'مش موجود', 'Not on the market now': 'مش موجود في السوق دلوقتي', 'Same active ingredient and strength:': 'نفس المادة الفعالة والتركيز:',
+  'Nearest:': 'الأقرب:', 'Use this instead': 'استخدم ده بداله', 'Ask your doctor or pharmacist before you change the medicine.': 'اسأل دكتورك أو الصيدلي قبل ما تغير الدوا.',
+  'Change the list': 'عدّل الليستة', 'Nothing to show.': 'مفيش حاجة.', 'Total at the pharmacy:': 'الإجمالي في الصيدلية:', 'Reserve it here': 'احجزه هنا',
+  'Some of these medicines need a prescription. Add a photo of the prescription first.': 'فيه أدوية هنا محتاجة روشتة. ضيف صورة الروشتة الأول.',
+  'Changed. Here are the pharmacies again.': 'اتغير. دي الصيدليات تاني.', 'No connection. Check the internet and try again.': 'مفيش نت. اتأكد من الاتصال وجرب تاني.',
+  'You can read up to 20 prescriptions a day. Add the medicines by hand instead.': 'تقدر تقرا لحد 20 روشتة في اليوم. ضيف الأدوية بنفسك.',
+  'Add at least one medicine.': 'ضيف دوا واحد على الأقل.', 'A prescription can have up to 15 medicines.': 'الروشتة ممكن يكون فيها لحد 15 دوا بس.',
+  'The prescription reader is busy right now. Try again in a minute, or add the medicines by hand.': 'قارئ الروشتات مشغول دلوقتي. جرب كمان دقيقة، أو ضيف الأدوية بنفسك.',
+  'The prescription reader is not set up yet. Add the medicines by hand.': 'قارئ الروشتات لسه مش متظبط. ضيف الأدوية بنفسك.',
+  'The photo is too big.': 'الصورة كبيرة أوي.', 'The prescription could not be read.': 'مقدرناش نقرا الروشتة.',
+  // exact location
+  'You are here:': 'إنت هنا:', 'See it on the map': 'شوفه على الخريطة', 'Your location': 'مكانك',
+  'If the pin is not exactly where you are, drag it to the right place.': 'لو الدبوس مش في مكانك بالظبط، اسحبه للمكان الصح.', 'Use this place': 'استخدم المكان ده',
+
   // data: forms, categories, statuses, districts
   'Tablets': 'أقراص', 'Capsules': 'كبسولات', 'Effervescent': 'فوار', 'Syrup': 'شراب', 'Suspension': 'معلق', 'Drops': 'نقط', 'Sachet': 'أكياس',
   'Vial': 'فيال', 'Ampoule': 'أمبول', 'Syringe': 'سرنجة', 'Pen': 'قلم', 'Inhaler': 'بخاخة', 'Nebuliser': 'جلسات', 'Nasal spray': 'بخاخ أنف',
@@ -233,7 +267,7 @@ const P = [
   [/^(\d+) (min|h|days) ago$/, m => agoFull(m[0])],
   [/^(\d+) minutes left to pick it up$/, m => `فاضل ${m[1]} دقيقة على الاستلام`],
   [/^(\d+) min$/, m => `${m[1]} دقيقة`],
-  [/^Reserve (.+)$/, m => `احجز ${m[1]}`],
+  [/^Reserve (?!all \d+ here$)(.+)$/, m => `احجز ${m[1]}`],
   [/^Status of (.+)$/, m => `حالة ${m[1]}`], [/^Quantity of (.+)$/, m => `كمية ${m[1]}`],
   [/^Photo (\d+) of (\d+)$/, m => `صورة ${m[1]} من ${m[2]}`],
   [/^(\d+) of (\d+) · Photo: (.+)$/, m => `${m[1]} من ${m[2]} · الصورة: ${m[3] === 'uploaded by the admin' ? 'رفعها الأدمن' : m[3]}`],
@@ -282,6 +316,14 @@ const P = [
     m => `الأدوية اللي الناس دورت عليها ومالقيتهاش، لكل منطقة في إسكندرية، من البحث المتسجل. عمله موجود يوم ${m[1]}.`],
   [/^Pharmacist: (.+)$/, m => `الصيدلي: ${m[1]}`], [/^Phone (.+)$/, m => `تليفون ${m[1]}`],
   [/^Searching from (.+)$/, m => `بندور من ${tr(m[1])}`],
+  [/^has all (\d+) medicines? you can get now, ([\d.]+) km from (.+)\.$/, m => `عندها الـ ${m[1]} أدوية اللي ممكن تتلاقي دلوقتي، على بعد ${m[2]} كم من ${m[3] === 'you' ? 'مكانك' : tr(m[3])}.`],
+  [/^(\d+) pharmacies$/, m => `${m[1]} صيدليات`],
+  [/^Not found \((\d+)\)$/, m => `مش موجود (${m[1]})`],
+  [/^Reserve all (\d+) here$/, m => `احجز الـ ${m[1]} هنا`],
+  [/^(\d+) reservations sent\. Waiting for the pharmacist\.$/, m => `اتبعت ${m[1]} حجوزات. مستنيين الصيدلي.`],
+  [/^, ([\d.]+) km$/, m => `، ${m[1]} كم`],
+  [/^\(within (\d+) m\)$/, m => `(في حدود ${m[1]} متر)`],
+  [/^([^:·]{2,40}): (.+)$/, m => { const r = translate(m[2]); return r == null ? null : `${m[1]}: ${r}`; }],
   [/^Location saved: (.+)$/, m => `المكان اتحفظ: ${m[1]}`],
 ];
 

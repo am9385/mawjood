@@ -1,13 +1,14 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js?v=10';
-import { $, esc, toast, passwordToggles } from './ui.js?v=10';
-import { icon } from './icons.js?v=10';
-import * as publicPages from './pages/public.js?v=10';
-import * as patient from './pages/patient.js?v=10';
-import * as pharmacist from './pages/pharmacist.js?v=10';
-import * as admin from './pages/admin.js?v=10';
-import { notifications } from './pages/common.js?v=10';  // pharmacist inbox
-import { getLang, setLang, startI18n } from './i18n.js?v=10';
+import { session, call } from './api.js?v=11';
+import { $, esc, toast, passwordToggles } from './ui.js?v=11';
+import { icon } from './icons.js?v=11';
+import * as publicPages from './pages/public.js?v=11';
+import * as patient from './pages/patient.js?v=11';
+import { prescription } from './pages/prescription.js?v=11';
+import * as pharmacist from './pages/pharmacist.js?v=11';
+import * as admin from './pages/admin.js?v=11';
+import { notifications } from './pages/common.js?v=11';  // pharmacist inbox
+import { getLang, setLang, startI18n } from './i18n.js?v=11';
 
 const ROUTES = {
   '/': { page: publicPages.home },
@@ -19,6 +20,7 @@ const ROUTES = {
   '/phone': { page: publicPages.phone },                                     // demo stand-in for the SMS Gateway
 
   '/patient/search': { role: 'patient', page: patient.search },
+  '/patient/prescription': { role: 'patient', page: prescription },
   '/patient/reservations': { role: 'patient', page: patient.reservations },
   '/patient/alerts': { role: 'patient', page: patient.inbox },             // alerts now live on the Notifications page
   '/patient/notifications': { role: 'patient', page: patient.inbox },
@@ -38,7 +40,7 @@ const ROUTES = {
 // Few, clear places per user type. Each item: [path, label, icon, other paths that belong to it]
 const MENUS = {
   guest: [['/', 'Home', 'pin'], ['/register-pharmacy', 'For pharmacies', 'store'], ['/register', 'Create account', 'user'], ['/login', 'Log in', 'logout']],
-  patient: [['/patient/search', 'Find medicine', 'search'], ['/patient/reservations', 'My reservations', 'ticket'],
+  patient: [['/patient/search', 'Find medicine', 'search', ['/patient/prescription']], ['/patient/reservations', 'My reservations', 'ticket'],
             ['/patient/notifications', 'Notifications', 'bell', ['/patient/alerts']]],
   pharmacist: [['/pharmacist/requests', 'Requests', 'inbox'], ['/pharmacist/stock', 'Stock', 'box', ['/pharmacist/upload']],
                ['/pharmacist/demand', 'Local demand', 'chart'], ['/pharmacist/notifications', 'Notifications', 'bell']],

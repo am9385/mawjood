@@ -1,13 +1,14 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call } from '../api.js?v=10';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=10';
-import { icon } from '../icons.js?v=10';
-import { makeMap, pinIcon, meIcon } from './common.js?v=10';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=10';
-import { PLACES, DEFAULT_PLACE, RADII, ALL_CITY_KM } from '../config.js?v=10';
+import { call } from '../api.js?v=11';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=11';
+import { icon } from '../icons.js?v=11';
+import { makeMap, pinIcon, meIcon } from './common.js?v=11';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=11';
+import { RADII, ALL_CITY_KM } from '../config.js?v=11';
+import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=11';
 
-const state = { where: DEFAULT_PLACE, lat: PLACES[DEFAULT_PLACE][0], lng: PLACES[DEFAULT_PLACE][1], radius: ALL_CITY_KM,
-  last: null, view: 'list', query: '' };
+const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
+  get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
 const radiusText = r => (r >= ALL_CITY_KM ? 'all Alexandria' : `${r} km`);
 
 let CATALOG = null;                                                           // the medicine list, loaded once
@@ -40,13 +41,14 @@ export async function search(el, params) {
       <ul id="sugg" class="suggest" role="listbox" hidden></ul></div>
       <button type="submit">Search</button></div>
     <div class="filters">
-      <label class="where" for="where" style="margin:0;font-weight:500">${icon('pin', 17)} Near
-        <select id="where">${Object.keys(PLACES).map(p => `<option ${p === state.where ? 'selected' : ''}>${p}</option>`).join('')}
-          <option value="me" ${state.where === 'me' ? 'selected' : ''}>My current location</option></select></label>
+      ${whereField()}
       <div class="seg" role="group" aria-label="Search distance">
         ${RADII.map(([r, t]) => `<button type="button" data-r="${r}" class="${r === state.radius ? 'on' : ''}" aria-pressed="${r === state.radius}">${t}</button>`).join('')}</div>
     </div>
+    ${whereLineBox()}
   </form>
+  <a class="rx-cta" href="#/patient/prescription">${icon('camera', 22)}<span><b>Have a prescription?</b>
+    <span>Take a photo of it. We list the medicines and find the nearest pharmacy that has all of them.</span></span>${icon('chev', 18)}</a>
   <div id="out"></div>`;
 
   const qi = $('#q'), box = $('#sugg');
@@ -79,16 +81,7 @@ export async function search(el, params) {
 
   const catalogReady = (CATALOG ? Promise.resolve(CATALOG) : call('list_medicines', { p_query: '' }, false)).then(l => (CATALOG = l));
 
-  $('#where').onchange = async e => {
-    state.where = e.target.value;
-    if (state.where === 'me') {
-      if (!navigator.geolocation) return toast('Your browser can not give the location.', true);
-      navigator.geolocation.getCurrentPosition(
-        p => { state.lat = p.coords.latitude; state.lng = p.coords.longitude; toast('Using your current location.'); if (state.query) run(); },
-        () => { toast(`Location is blocked. Using ${DEFAULT_PLACE}.`, true); state.where = DEFAULT_PLACE; e.target.value = DEFAULT_PLACE;
-                [state.lat, state.lng] = PLACES[DEFAULT_PLACE]; });
-    } else { [state.lat, state.lng] = PLACES[state.where]; if (state.query) run(); }
-  };
+  wireWhere(() => { if (state.query) run(); });
   $$('.seg [data-r]').forEach(b => (b.onclick = () => {                      // 7.2
     state.radius = Number(b.dataset.r);
     $$('.seg [data-r]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
@@ -198,7 +191,7 @@ function draw() {
     $$('[data-alt]').forEach(b => (b.onclick = () => window.mawjoodSearch(b.dataset.name, Number(b.dataset.alt))));
     return;
   }
-  const where = state.where === 'me' ? 'your location' : state.where;
+  const where = whereName();
   setTimeout(() => wirePack());
   out.innerHTML = head + `<div class="result-meta"><span class="muted"><b style="color:var(--ink)">${results.length}
       ${results.length === 1 ? 'pharmacy has' : 'pharmacies have'} it</b> in ${radiusText(state.radius)}, nearest to ${esc(where)} first.</span>
@@ -244,7 +237,7 @@ function draw() {
 const dirs = r => `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}`;   // 7.3
 
 export const unitText = (n, u = 'pack') => `${n} ${u === 'strip' ? (n === 1 ? 'strip' : 'strips') : (n === 1 ? 'pack' : 'packs')}`;
-const egp = n => `${Number(n).toLocaleString('en-EG', { maximumFractionDigits: 2 })} EGP`;
+export const egp = n => `${Number(n).toLocaleString('en-EG', { maximumFractionDigits: 2 })} EGP`;
 function priceBox(m) {
   if (m.price == null) return '<div class="price-box none">The official price of this medicine is not listed yet.</div>';
   const checked = m.price_checked ? new Date(m.price_checked).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : null;

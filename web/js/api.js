@@ -1,5 +1,5 @@
 // Client side of the backend. Every call goes to a Postgres function with supabase.rpc().
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=10';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=11';
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 const KEY = 'mawjood.session';
@@ -24,3 +24,18 @@ export async function call(name, args = {}, withToken = true) {
 }
 
 export const pub = (name, args) => call(name, args, false);
+
+// The prescription photo goes to the edge function read-prescription, which reads it with AI.
+export async function readPrescription(image) {
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/read-prescription`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ token: session.get()?.token || '', image }),
+  }).catch(() => null);
+  if (!r) throw new Error('No connection. Check the internet and try again.');
+  const data = await r.json().catch(() => ({ error: 'The prescription reader is busy right now. Try again in a minute, or add the medicines by hand.' }));
+  if (data.error) {
+    if (/log in again/i.test(data.error)) { session.clear(); location.hash = '#/login'; }
+    throw new Error(data.error);
+  }
+  return data;
+}
