@@ -1,10 +1,10 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call } from '../api.js?v=9';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=9';
-import { icon } from '../icons.js?v=9';
-import { makeMap, pinIcon, meIcon } from './common.js?v=9';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=9';
-import { PLACES, DEFAULT_PLACE, RADII, ALL_CITY_KM } from '../config.js?v=9';
+import { call } from '../api.js?v=10';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=10';
+import { icon } from '../icons.js?v=10';
+import { makeMap, pinIcon, meIcon } from './common.js?v=10';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=10';
+import { PLACES, DEFAULT_PLACE, RADII, ALL_CITY_KM } from '../config.js?v=10';
 
 const state = { where: DEFAULT_PLACE, lat: PLACES[DEFAULT_PLACE][0], lng: PLACES[DEFAULT_PLACE][1], radius: ALL_CITY_KM,
   last: null, view: 'list', query: '' };
@@ -171,7 +171,8 @@ function draw() {
         <h2>${esc(med.trade_name)} ${esc(med.strength)}</h2>
         ${med.name_ar ? `<div class="ar mcb-ar" lang="ar">${esc(med.name_ar)}</div>` : ''}
         <dl class="facts-list"><div><dt>Active ingredient</dt><dd>${esc(med.active_ingredient)}</dd></div>
-          <div><dt>Form</dt><dd>${esc(med.form)}</dd></div>${med.price_pack ? `<div><dt>Pack</dt><dd>${esc(med.price_pack)}</dd></div>` : ''}</dl>
+          <div><dt>Form</dt><dd>${esc(med.form)}</dd></div>${med.price_pack ? `<div><dt>Pack</dt><dd>${esc(med.price_pack)}</dd></div>` : ''}
+          <div><dt>Sold by the strip</dt><dd>${med.strips_per_pack ? `Yes, ${med.strips_per_pack} strips in a pack` : 'No, whole pack only'}</dd></div></dl>
         ${priceBox(med)}</div></article>`;
   const wirePack = () => wireGallery($('.med-card-big'), med);
   if (!results.length) {                                                     // 8.1 - 8.3, 17.1
@@ -242,6 +243,7 @@ function draw() {
 
 const dirs = r => `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}`;   // 7.3
 
+export const unitText = (n, u = 'pack') => `${n} ${u === 'strip' ? (n === 1 ? 'strip' : 'strips') : (n === 1 ? 'pack' : 'packs')}`;
 const egp = n => `${Number(n).toLocaleString('en-EG', { maximumFractionDigits: 2 })} EGP`;
 function priceBox(m) {
   if (m.price == null) return '<div class="price-box none">The official price of this medicine is not listed yet.</div>';
@@ -257,20 +259,38 @@ function reserveDialog(med, ph) {                                            // 
   const box = modal(`<div class="row" style="gap:14px;flex-wrap:nowrap;align-items:center;margin-bottom:6px">${medPhoto(med, true)}
     <div><h2 style="margin:0">Reserve ${esc(med.trade_name)} ${esc(med.strength)}</h2>
     <p class="muted" style="margin:2px 0 0">${esc(ph.name)} · ${ph.distance_km} km · ${esc(ph.hours)}</p></div></div>
-    <form id="rf"><label>How many packs?</label>
+    <form id="rf">
+      ${med.strips_per_pack ? `<label>Buy a whole pack or strips?</label>
+        <div class="seg unit-seg" role="group" aria-label="Pack or strip">
+          <button type="button" data-u="pack" class="on" aria-pressed="true">Whole pack</button>
+          <button type="button" data-u="strip" aria-pressed="false">Strips</button></div>
+        <div class="hint">One pack has ${med.strips_per_pack} strips.</div>` : ''}
+      <label id="qlabel">How many packs?</label>
       <div class="packs">${[1, 2, 3].map(n => `<label><input type="radio" name="packs" value="${n}" ${n === 1 ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
       ${med.price != null ? `<p class="price-line" id="tot" style="margin:10px 0 0"></p>` : ''}
     ${med.rx_only ? '<label for="rx">Prescription photo</label><input id="rx" type="file" name="photo" accept="image/*" required><div class="hint">This medicine needs a prescription. Only this pharmacy can see the photo.</div>' : ''}
     <div class="info small" style="margin-top:16px">The pharmacist accepts or rejects your request. If accepted, you get a pickup code and have 2 hours to collect it.</div>
     <div class="row" style="margin-top:18px"><button type="submit">Send reservation</button><button type="button" class="ghost" data-close>Cancel</button></div></form>`);
+  let unit = 'pack';
   const tot = $('#tot', box);
-  const total = () => { if (tot) { const n = Number($('#rf', box).packs.value); tot.innerHTML = `You pay at the pharmacy: <b>${egp(med.price * n)}</b> for ${n} ${n === 1 ? 'pack' : 'packs'}`; } };
+  const total = () => {
+    $('#qlabel', box).textContent = unit === 'strip' ? 'How many strips?' : 'How many packs?';
+    if (!tot) return;
+    const n = Number($('#rf', box).packs.value);
+    const each = unit === 'strip' ? med.price / med.strips_per_pack : Number(med.price);
+    tot.innerHTML = `You pay at the pharmacy: <b>${egp(each * n)}</b> for ${unitText(n, unit)}${unit === 'strip' ? ' (about ' + egp(each) + ' a strip)' : ''}`;
+  };
+  $$('[data-u]', box).forEach(b => (b.onclick = () => {
+    unit = b.dataset.u;
+    $$('[data-u]', box).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+    total();
+  }));
   $$('[name=packs]', box).forEach(r => (r.onchange = total)); total();
   $('#rf', box).onsubmit = e => {
     e.preventDefault();
     busy(e.submitter, async () => {
       const photo = med.rx_only ? await readImage(e.target.photo.files[0]) : '';
-      await call('reserve', { p_pharmacy: ph.pharmacy_id, p_medicine: med.id, p_packs: Number(e.target.packs.value), p_photo: photo });
+      await call('reserve', { p_pharmacy: ph.pharmacy_id, p_medicine: med.id, p_packs: Number(e.target.packs.value), p_photo: photo, p_unit: unit });
       closeModal(); toast('Reservation sent. Waiting for the pharmacist.');
       location.hash = '#/patient/reservations';
     });
@@ -316,7 +336,7 @@ export async function reservations(el) {                                     // 
     expired: () => `${icon('clock', 17)} It was not picked up within 2 hours, so it expired.`,
     cancelled: () => `${icon('x', 17)} You cancelled this reservation.`,
   };
-  const card = r => `<div class="res"><div class="res-top"><span class="med">${esc(r.medicine)}</span><span class="muted">× ${r.packs}</span>
+  const card = r => `<div class="res"><div class="res-top"><span class="med">${esc(r.medicine)}</span><span class="muted">${unitText(r.packs, r.unit)}</span>
       ${pill(r.status, r.status === 'picked_up' ? 'picked up' : r.status)}<span class="spacer"></span><span class="muted small">${when(r.created_at)}</span></div>
     <div class="where">${icon('pin', 15)}${esc(r.pharmacy)}, ${esc(r.address)}</div>
     ${['waiting', 'accepted'].includes(r.status) ? steps(r) : ''}

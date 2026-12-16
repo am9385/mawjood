@@ -1,8 +1,8 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call } from '../api.js?v=9';
-import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal } from '../ui.js?v=9';
-import { icon } from '../icons.js?v=9';
-import { medPhoto } from '../photo.js?v=9';
+import { call } from '../api.js?v=10';
+import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal } from '../ui.js?v=10';
+import { icon } from '../icons.js?v=10';
+import { medPhoto } from '../photo.js?v=10';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
@@ -29,15 +29,15 @@ export async function requests(el) {                                         // 
       <input name="code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="4-digit pickup code" autocomplete="off">
       <button type="submit" class="yellow">${icon('check', 18)} Confirm pickup</button><span class="muted small">Enter the code the patient shows you.</span></form>
     <h2>New requests <span class="count">${waiting.length}</span></h2>
-    ${waiting.length ? waiting.map(r => `<div class="req"><div class="row"><strong style="font-size:16px">${esc(r.medicine)}</strong><span class="muted">× ${r.packs}</span>
+    ${waiting.length ? waiting.map(r => `<div class="req"><div class="row"><strong style="font-size:16px">${esc(r.medicine)}</strong><span class="muted">${r.packs} ${r.unit === 'strip' ? (r.packs === 1 ? 'strip' : 'strips') : (r.packs === 1 ? 'pack' : 'packs')}</span>
         ${r.rx_only ? '<span class="pill rx">Prescription</span>' : ''}<span class="spacer"></span><span class="muted small">${ago(r.created_at)}</span></div>
       <div class="muted small" style="margin-top:2px">${esc(r.patient)} · ${esc(r.patient_phone)}</div>
       <div class="row" style="margin-top:12px">${r.photo ? `<button class="small ghost" data-photo="${r.id}">View prescription</button>` : ''}
         <button class="small" data-acc="${r.id}">${icon('check', 16)} Accept</button><button class="small ghost" data-rej="${r.id}">Reject</button></div></div>`).join('')
       : `<div class="empty">${icon('inbox', 30)}<strong>No new requests</strong>New reservations appear here. Press Refresh to check again.</div>`}
     <h2>Waiting for pickup <span class="count">${accepted.length}</span></h2>
-    ${accepted.length ? `<div class="table-wrap"><table><tr><th>Medicine</th><th>Packs</th><th>Patient</th><th>Time left</th></tr>
-      ${accepted.map(r => `<tr><td><strong>${esc(r.medicine)}</strong></td><td>${r.packs}</td><td>${esc(r.patient)}</td>
+    ${accepted.length ? `<div class="table-wrap"><table><tr><th>Medicine</th><th>Amount</th><th>Patient</th><th>Time left</th></tr>
+      ${accepted.map(r => `<tr><td><strong>${esc(r.medicine)}</strong></td><td>${r.packs} ${r.unit === 'strip' ? (r.packs === 1 ? 'strip' : 'strips') : (r.packs === 1 ? 'pack' : 'packs')}</td><td>${esc(r.patient)}</td>
         <td><div class="barcell"><div class="bar"><i style="width:${Math.max(3, Math.min(100, r.minutes_left / 120 * 100))}%"></i></div>${r.minutes_left} min</div></td></tr>`).join('')}</table></div>`
       : `<div class="empty">${icon('ticket', 30)}<strong>Nothing waiting for pickup</strong>Accepted reservations stay here until the patient comes or 2 hours pass.</div>`}`;
   $('#ref').onclick = () => requests(el);

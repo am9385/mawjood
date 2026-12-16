@@ -1,12 +1,13 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js?v=9';
-import { $, esc, toast, passwordToggles } from './ui.js?v=9';
-import { icon } from './icons.js?v=9';
-import * as publicPages from './pages/public.js?v=9';
-import * as patient from './pages/patient.js?v=9';
-import * as pharmacist from './pages/pharmacist.js?v=9';
-import * as admin from './pages/admin.js?v=9';
-import { notifications } from './pages/common.js?v=9';  // pharmacist inbox
+import { session, call } from './api.js?v=10';
+import { $, esc, toast, passwordToggles } from './ui.js?v=10';
+import { icon } from './icons.js?v=10';
+import * as publicPages from './pages/public.js?v=10';
+import * as patient from './pages/patient.js?v=10';
+import * as pharmacist from './pages/pharmacist.js?v=10';
+import * as admin from './pages/admin.js?v=10';
+import { notifications } from './pages/common.js?v=10';  // pharmacist inbox
+import { getLang, setLang, startI18n } from './i18n.js?v=10';
 
 const ROUTES = {
   '/': { page: publicPages.home },
@@ -89,6 +90,10 @@ function drawHeader(path) {
         <span class="who-text"><b>${esc(s.name)}</b><span>${esc(s.role)}</span></span></div>
        <button class="ghost small" id="logout" title="Log out">${icon('logout', 17)}<span class="hide-sm">Log out</span></button>`
     : '';
+  const ar = getLang() === 'ar';                              // language switch, for everyone
+  $('#userbox').insertAdjacentHTML('beforeend', `<button class="ghost small lang-btn" id="lang" data-noi18n
+    lang="${ar ? 'en' : 'ar'}" title="${ar ? 'English' : 'عربي'}">${ar ? 'English' : 'عربي'}</button>`);
+  $('#lang').onclick = () => { setLang(ar ? 'en' : 'ar'); location.reload(); };
   const lo = $('#logout');
   if (lo) lo.onclick = async () => {
     try { await call('logout'); } catch { /* already logged out */ }
@@ -113,5 +118,6 @@ async function render() {
   window.scrollTo(0, 0);
 }
 
+startI18n();
 window.addEventListener('hashchange', render);
 render();

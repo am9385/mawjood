@@ -1,9 +1,9 @@
 // Admin pages: verify pharmacies (5), medicine catalog (18), wrong-stock reports (19), shortage report (20).
-import { call } from '../api.js?v=9';
-import { $, $$, esc, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=9';
-import { makeMap, pinIcon } from './common.js?v=9';
-import { icon } from '../icons.js?v=9';
-import { medPhoto } from '../photo.js?v=9';
+import { call } from '../api.js?v=10';
+import { $, $$, esc, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=10';
+import { makeMap, pinIcon } from './common.js?v=10';
+import { icon } from '../icons.js?v=10';
+import { medPhoto } from '../photo.js?v=10';
 
 export async function pharmacies(el) {                                       // 5.1 - 5.3
   const list = await call('pending_pharmacies');
@@ -74,6 +74,7 @@ function editDialog(m, el, params, cats) {
     <div class="grid" style="gap:0 14px;grid-template-columns:1fr 1fr">
       <div><label for="mp">Official price (EGP)</label><input id="mp" name="price" type="number" min="0" step="0.25" value="${m?.price ?? ''}"></div>
       <div><label for="mk">Pack</label><input id="mk" name="pack" value="${esc(m?.price_pack)}" placeholder="30 tablets"></div></div>
+    <label for="ms2">Strips in one pack</label><input id="ms2" name="strips" type="number" min="2" max="20" value="${m?.strips_per_pack ?? ''}" placeholder="Empty if it is sold as a whole pack only">
     <label>Photos of the pack (front first, up to 6)</label>
     <div id="phs" class="g-thumbs"></div>
     <div class="row" style="margin-top:8px"><input type="url" id="purl" placeholder="Paste a photo link (https://...)" style="flex:1">
@@ -105,7 +106,7 @@ function editDialog(m, el, params, cats) {
     busy(e.submitter, async () => {
       await call('save_medicine', { p_id: m?.id ?? null, p_trade: f.trade.value, p_active: f.active.value, p_strength: f.strength.value,
         p_form: f.form.value, p_rx: f.rx.checked, p_category: f.cat.value, p_name_ar: f.ar.value, p_images: photos,
-        p_price: f.price.value === '' ? null : Number(f.price.value), p_price_pack: f.pack.value });
+        p_price: f.price.value === '' ? null : Number(f.price.value), p_price_pack: f.pack.value, p_strips: f.strips.value === '' ? null : Number(f.strips.value) });
       closeModal(); toast('Saved.'); catalog(el, params);
     });
   };

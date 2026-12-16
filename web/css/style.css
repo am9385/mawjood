@@ -512,3 +512,35 @@ td .ar { text-align: left; }
 }
 @media (max-width: 760px) { .med-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .mcb-info h2 { font-size: 22px; } }
 .ph-edit { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
+
+/* ---------- Arabic (right to left) ---------- */
+.lang-btn { font-family: var(--arabic); font-weight: 700; min-width: 64px; }
+[dir="rtl"] body, [dir="rtl"] h1, [dir="rtl"] h2, [dir="rtl"] h3, [dir="rtl"] .brand-name, [dir="rtl"] #nav a,
+[dir="rtl"] button, [dir="rtl"] input, [dir="rtl"] select, [dir="rtl"] textarea { font-family: var(--arabic), var(--body); letter-spacing: 0; }
+[dir="rtl"] .lang-btn { font-family: var(--body); }
+[dir="rtl"] h1 { line-height: 1.35; }
+[dir="rtl"] .brand-ar { display: none; }
+[dir="rtl"] th, [dir="rtl"] td, [dir="rtl"] .cat-row, [dir="rtl"] .med-card, [dir="rtl"] .suggest li, [dir="rtl"] .suggest button { text-align: right; }
+[dir="rtl"] td .ar, [dir="rtl"] .mcb-ar, [dir="rtl"] .mc-body .ar { text-align: right; }
+[dir="rtl"] .count { margin-left: 0; margin-right: 6px; }
+[dir="rtl"] #nav a .badge { margin-left: 0; margin-right: 2px; }
+[dir="rtl"] input[type=checkbox] { margin-right: 0; margin-left: 6px; }
+[dir="rtl"] .hero-search input { padding-left: 14px; padding-right: 16px; }
+[dir="rtl"] .searchbar .q .field .i { left: auto; right: 14px; }
+[dir="rtl"] .searchbar .q input { padding: 14px 44px 14px 14px; }
+[dir="rtl"] .pw input { padding-right: 14px; padding-left: 48px; }
+[dir="rtl"] .pw-eye { right: auto; left: 5px; }
+[dir="rtl"] .steps li { padding: 18px 0 0 22px; }
+[dir="rtl"] .steps-mini li + li::before { margin: 0 8px 0 6px; }
+[dir="rtl"] .ticket .code-side { border-right: 0; border-left: 2px dashed rgba(18, 40, 95, .35); }
+[dir="rtl"] input[type=tel], [dir="rtl"] input[inputmode=numeric], [dir="rtl"] .code { direction: ltr; }
+[dir="rtl"] input[type=tel] { text-align: right; }
+@media (max-width: 760px) {
+  [dir="rtl"] #userbox { margin-left: 0; margin-right: auto; }
+  [dir="rtl"] .ticket .code-side { border-left: 0; }
+  [dir="rtl"] #tabbar .badge { left: auto; right: 55%; }
+  [dir="rtl"] .steps-mini li + li::before { margin: 0 4px; }
+}
+.ltr { direction: ltr; unicode-bidi: isolate; }
+[dir="rtl"] input:not([type=checkbox]):not([type=radio]), [dir="rtl"] textarea { unicode-bidi: plaintext; text-align: right; }
+[dir="rtl"] .pickup input { text-align: center; }
