@@ -30,7 +30,8 @@ async function lookUp() {
     const r = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=${lang}&lat=${loc.lat}&lon=${loc.lng}`);
     const j = await r.json(); const a = j.address || {};
     const street = [a.house_number, a.road || a.pedestrian || a.footway].filter(Boolean).join(' ');
-    const area = a.suburb || a.neighbourhood || a.quarter || a.city_district || a.residential || '';
+    const near = nearestPlace(loc.lat, loc.lng);
+    const area = a.suburb || a.neighbourhood || a.quarter || a.city_district || a.residential || (lang === 'ar' ? translate(near) ?? near : near);
     loc.label = [street, area].filter(Boolean).join(', ') || j.display_name?.split(',').slice(0, 2).join(',') || '';
   } catch { loc.label = ''; }
   if (!loc.label) { const p = nearestPlace(loc.lat, loc.lng); loc.label = getLang() === 'ar' ? `قريب من ${translate(p) ?? p}` : `near ${p}`; }
