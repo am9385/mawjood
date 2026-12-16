@@ -28,8 +28,8 @@ const D = {
   'Patients': 'المرضى', 'Search, reserve, get a message when a missing medicine comes back, and report wrong stock.':
     'دور واحجز، وجالك إشعار لما الدواء الناقص يرجع، وبلّغ لو المخزن غلط.',
   'Create an account': 'اعمل حساب',
-  'Keep your stock up to date, upload it from Excel, accept reservations and see what people near you can not find.':
-    'حدّث مخزنك أو ارفعه من Excel، واقبل الحجوزات، واعرف الناس اللي حواليك مش لاقيين إيه.',
+  'Keep your stock up to date, upload it from Excel, handle pickup and delivery orders and see what people near you can not find.':
+    'حدّث مخزنك أو ارفعه من Excel، وجهّز طلبات الاستلام والتوصيل، واعرف الناس اللي حواليك مش لاقيين إيه.',
   'Checks every pharmacy license, keeps the medicine list, reviews reports and reads the monthly shortage report.':
     'بيراجع رخصة كل صيدلية، ويظبط قائمة الأدوية، ويراجع البلاغات، ويقرا تقرير النقص كل شهر.',
   'Try the demo.': 'جرّب الديمو.', 'for patient': 'للمريض', ', pharmacist': '، الصيدلي', 'and admin': 'والأدمن',

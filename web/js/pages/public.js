@@ -65,7 +65,7 @@ export function home(el) {
   <section class="audience">
     <div>${icon('user', 26)}<h3>Patients</h3><p>Search, reserve, get a message when a missing medicine comes back, and report wrong stock.</p>
       <a href="#/register">Create an account</a></div>
-    <div>${icon('store', 26)}<h3>Pharmacies</h3><p>Keep your stock up to date, upload it from Excel, accept reservations and see what people near you can not find.</p>
+    <div>${icon('store', 26)}<h3>Pharmacies</h3><p>Keep your stock up to date, upload it from Excel, handle pickup and delivery orders and see what people near you can not find.</p>
       <a href="#/register-pharmacy">Register your pharmacy</a></div>
     <div>${icon('shield', 26)}<h3>Admin</h3><p>Checks every pharmacy license, keeps the medicine list, reviews reports and reads the monthly shortage report.</p></div>
   </section>
