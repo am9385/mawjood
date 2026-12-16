@@ -371,7 +371,7 @@ const P = [
   [/^\(within (\d+) m\)$/, m => `(في حدود ${m[1]} متر)`],
   [/^([^:·]{2,40}): (.+)$/, m => { const r = translate(m[2]); return r == null ? null : `${m[1]}: ${r}`; }],
   [/^Directions to (.+)$/, m => `الطريق لـ ${m[1]}`],
-  [/^([\d.]+) km · about (\d+) min by car$/, m => `${m[1]} كم · حوالي ${m[2]} دقيقة بالعربية`],
+  [/^([\d.]+) km · about (\d+) min by car$/, m => { const n = Number(m[2]); return `${m[1]} كم · حوالي ${n === 1 ? 'دقيقة' : n === 2 ? 'دقيقتين' : n <= 10 ? n + ' دقايق' : n + ' دقيقة'} بالعربية`; }],
   [/^Delivery fee (.+) for ([\d.]+) km\. Pay cash at the door\.$/, m => `مصاريف التوصيل ${m[1].replace(' EGP', ' جنيه')} لمسافة ${m[2]} كم. الدفع كاش عند الباب.`],
   [/^Delivery fee (.+)\. Pay cash at the door\.$/, m => `مصاريف التوصيل ${m[1].replace(' EGP', ' جنيه')}. الدفع كاش عند الباب.`],
   [/^Delivery fee$/, () => 'مصاريف التوصيل'],

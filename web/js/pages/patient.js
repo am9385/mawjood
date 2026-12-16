@@ -1,11 +1,11 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call } from '../api.js?v=20';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=20';
-import { icon } from '../icons.js?v=20';
-import { makeMap, pinIcon, meIcon } from './common.js?v=20';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=20';
-import { RADII, ALL_CITY_KM } from '../config.js?v=20';
-import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=20';
+import { call } from '../api.js?v=21';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=21';
+import { icon } from '../icons.js?v=21';
+import { makeMap, pinIcon, meIcon } from './common.js?v=21';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=21';
+import { RADII, ALL_CITY_KM } from '../config.js?v=21';
+import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=21';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
