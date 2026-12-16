@@ -1,11 +1,11 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call } from '../api.js?v=19';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=19';
-import { icon } from '../icons.js?v=19';
-import { makeMap, pinIcon, meIcon } from './common.js?v=19';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=19';
-import { RADII, ALL_CITY_KM } from '../config.js?v=19';
-import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=19';
+import { call } from '../api.js?v=20';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=20';
+import { icon } from '../icons.js?v=20';
+import { makeMap, pinIcon, meIcon } from './common.js?v=20';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=20';
+import { RADII, ALL_CITY_KM } from '../config.js?v=20';
+import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=20';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
@@ -308,7 +308,7 @@ export function orderDialog(med, ph, done) {
       <div id="addr-box" hidden><label for="addr">Delivery address</label>
         <textarea id="addr" name="addr" rows="2" placeholder="Street, building, floor, flat, a landmark">${esc(lastAddress() || (loc.where === 'me' && loc.label ? loc.label + ', ' : ''))}</textarea>
         <div class="hint">The delivery person calls your phone number when they arrive.</div></div>
-      ${med.rx_only ? '<label for="rx">Prescription photo</label>${filePick({ id: 'rx', name: 'photo', label: 'Choose the prescription photo' })}<div class="hint">This medicine needs a prescription. Only this pharmacy can see the photo. Keep the paper prescription: the pharmacist checks it before giving you the medicine.</div>' : ''}
+      ${med.rx_only ? `<label for="rx">Prescription photo</label>${filePick({ id: 'rx', name: 'photo', label: 'Choose the prescription photo' })}<div class="hint">This medicine needs a prescription. Only this pharmacy can see the photo. Keep the paper prescription: the pharmacist checks it before giving you the medicine.</div>` : ''}
       ${med.price != null ? `<div class="order-total" id="tot"></div>` : ''}
       <div class="row" style="margin-top:16px"><button type="submit" id="go">${icon('check', 18)} Confirm order</button><button type="button" class="ghost" data-close>Cancel</button></div>
       <p class="hint" style="margin-top:10px">Your order is confirmed at once and you get a code. No waiting for the pharmacist.</p></form>`);
