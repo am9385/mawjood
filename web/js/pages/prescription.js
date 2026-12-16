@@ -1,11 +1,11 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription } from '../api.js?v=11';
-import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=11';
-import { icon } from '../icons.js?v=11';
-import { medPhoto } from '../photo.js?v=11';
-import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=11';
-import { egp, unitText } from './patient.js?v=11';
+import { call, session, readPrescription } from '../api.js?v=12';
+import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=12';
+import { icon } from '../icons.js?v=12';
+import { medPhoto } from '../photo.js?v=12';
+import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=12';
+import { egp, unitText } from './patient.js?v=12';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null };          // kept while the patient moves between pages
@@ -58,6 +58,12 @@ function drawList() {
   step(2);
   const rows = rx.items.map((it, i) => {
     const m = it.medicine_id ? byId(it.medicine_id) : null;
+    if (it.medicine_id && !m) {                                   // in our catalog but not on the market now
+      return `<li class="rx-item warn"><span class="ph-none sm">${icon('warn', 18)}</span><div class="rx-main">
+        <b data-noi18n>${esc([it.name, it.strength].filter(Boolean).join(' '))}</b> <span class="pill-no">Not on the market now</span>
+        <div class="small muted">We will show you medicines with the same active ingredient and strength.</div></div>
+        <button class="ghost icon-btn" data-del="${i}" title="Remove" aria-label="Remove">${icon('x', 18)}</button></li>`;
+    }
     return `<li class="rx-item ${!m ? 'bad' : !it.sure ? 'warn' : ''}">
       ${m ? medPhoto(m, true) : `<span class="ph-none sm">${icon('warn', 18)}</span>`}
       <div class="rx-main">

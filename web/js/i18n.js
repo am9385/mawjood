@@ -215,7 +215,7 @@ const D = {
   'Find the pharmacies': 'لاقيلي الصيدليات', 'Use another photo': 'استخدم صورة تانية', 'Add a photo of the prescription': 'ضيف صورة الروشتة',
   'This medicine is already on the list.': 'الدوا ده موجود في الليستة بالفعل.', 'Other pharmacies with everything': 'صيدليات تانية عندها كله',
   'No single pharmacy has all of them. You can get them from': 'مفيش صيدلية واحدة عندها كله. تقدر تجيبهم من',
-  'Not found': 'مش موجود', 'Not on the market now': 'مش موجود في السوق دلوقتي', 'Same active ingredient and strength:': 'نفس المادة الفعالة والتركيز:',
+  'Not found': 'مش موجود', 'We will show you medicines with the same active ingredient and strength.': 'هنوريك أدوية بنفس المادة الفعالة والتركيز.', 'Not on the market now': 'مش موجود في السوق دلوقتي', 'Same active ingredient and strength:': 'نفس المادة الفعالة والتركيز:',
   'Nearest:': 'الأقرب:', 'Use this instead': 'استخدم ده بداله', 'Ask your doctor or pharmacist before you change the medicine.': 'اسأل دكتورك أو الصيدلي قبل ما تغير الدوا.',
   'Change the list': 'عدّل الليستة', 'Nothing to show.': 'مفيش حاجة.', 'Total at the pharmacy:': 'الإجمالي في الصيدلية:', 'Reserve it here': 'احجزه هنا',
   'Some of these medicines need a prescription. Add a photo of the prescription first.': 'فيه أدوية هنا محتاجة روشتة. ضيف صورة الروشتة الأول.',
