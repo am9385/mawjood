@@ -659,3 +659,6 @@ td .ar { text-align: left; }
 .pill.delivered { background: #E3F4EA; color: #14532D; }
 @media (max-width: 760px) { .fulfil { grid-template-columns: 1fr; } }
 .hereline .here-addr { font-weight: 700; }
+.res-links { white-space: nowrap; margin-inline-start: 6px; }
+.linkish { white-space: nowrap; }
+@media (max-width: 760px) { .res .where { flex-wrap: wrap; } .res-links { display: block; width: 100%; margin: 4px 0 0 22px; } [dir="rtl"] .res-links { margin: 4px 22px 0 0; } }

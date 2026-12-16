@@ -1,11 +1,11 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call } from '../api.js?v=15';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=15';
-import { icon } from '../icons.js?v=15';
-import { makeMap, pinIcon, meIcon } from './common.js?v=15';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=15';
-import { RADII, ALL_CITY_KM } from '../config.js?v=15';
-import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=15';
+import { call } from '../api.js?v=16';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=16';
+import { icon } from '../icons.js?v=16';
+import { makeMap, pinIcon, meIcon } from './common.js?v=16';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=16';
+import { RADII, ALL_CITY_KM } from '../config.js?v=16';
+import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=16';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
@@ -411,7 +411,7 @@ export async function reservations(el) {                                     // 
       <span class="fulfil-tag">${r.fulfil === 'delivery' ? `${icon('truck', 14)} Delivery` : `${icon('store', 14)} Pickup`}</span>
       <span class="spacer"></span><span class="muted small">${when(r.created_at)}</span></div>
     <div class="where">${icon('pin', 15)}${esc(r.pharmacy)}, ${esc(r.address)}
-      ${OPEN.includes(r.status) ? `<button type="button" class="linkish" data-route="${r.id}">Directions</button> · <a class="linkish" href="tel:${esc(r.pharmacy_phone || '')}">Call the pharmacy</a>` : ''}</div>
+      ${OPEN.includes(r.status) ? `<span class="res-links"><button type="button" class="linkish" data-route="${r.id}">Directions</button> · <a class="linkish" href="tel:${esc(r.pharmacy_phone || '')}">Call the pharmacy</a></span>` : ''}</div>
     ${steps(r)}
     ${['accepted', 'on_the_way'].includes(r.status) ? ticket(r) : ''}
     ${r.status === 'waiting' ? `<div class="state">${icon('clock', 17)} The pharmacy is confirming your order. This page updates by itself.</div>` : ''}
