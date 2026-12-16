@@ -66,8 +66,14 @@ web/  HTML + CSS + JavaScript   --rpc-->  Postgres functions (backend)  -->  Pos
 The edge function `supabase/functions/read-prescription` sends the prescription photo to Google Gemini with our
 catalog and gets back the medicines and their catalog ids. The photo is not stored. The patient checks the list,
 then `prescription_plan` (migration `017_prescription.sql`) finds the nearest pharmacy that has everything, or the
-fewest pharmacies that together have it, and for missing medicines the same active ingredient and strength.
+fewest pharmacies that together have it (and, when that pharmacy is far, the nearest pharmacy for each medicine),
+and for missing medicines the same active ingredient and strength.
 The Gemini key is an Edge Function secret (`GEMINI_API_KEY`), never in the browser. A patient can read 20 photos a day.
+
+### Load test (NFR-1)
+
+500 searches sent at the same time to the live backend: 0 failed, p95 about 1 second (100% under 2 s) when the
+server is warm; the first burst after the free server sleeps had p95 2.5 s. In the database a search takes about 5 ms.
 
 ### Things that are simulated in this student version
 
@@ -88,7 +94,7 @@ The Gemini key is an Edge Function secret (`GEMINI_API_KEY`), never in the brows
    with Arabic names, stocked in every sample pharmacy) `009_catalog_admin.sql` (category and Arabic name in the admin catalog), `010`-`013` (sample pharmacies answer by themselves,
    prices and photos columns) and `014_photos_prices_more.sql` (217 medicines on the Egyptian market with their official price,
    checked on 16 Dec 2026 at dwaprices.com, and real pack photos from dwaprices.com and chefaa.com), `015`, `016_strips.sql` (single strips)
-   and `017_prescription.sql`. Deploy `supabase/functions/read-prescription` and add the `GEMINI_API_KEY` secret.
+   `017_prescription.sql` and `018_closer_and_indexes.sql`. Deploy `supabase/functions/read-prescription` and add the `GEMINI_API_KEY` secret.
 2. Put your project URL and publishable key in `web/js/config.js`.
 3. Serve the folder with any static server, for example `npx serve .`, and open `/web/`.
 

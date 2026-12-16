@@ -1,11 +1,11 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription } from '../api.js?v=13';
-import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=13';
-import { icon } from '../icons.js?v=13';
-import { medPhoto } from '../photo.js?v=13';
-import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=13';
-import { egp, unitText } from './patient.js?v=13';
+import { call, session, readPrescription } from '../api.js?v=14';
+import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=14';
+import { icon } from '../icons.js?v=14';
+import { medPhoto } from '../photo.js?v=14';
+import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=14';
+import { egp, unitText } from './patient.js?v=14';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null };          // kept while the patient moves between pages
@@ -37,7 +37,9 @@ function drawPhoto() {
         <input id="rxf" type="file" accept="image/*" hidden></label>
       <div class="row" style="margin-top:14px"><button id="read" ${rx.photo ? '' : 'disabled'}>${icon('search', 18)} Read the prescription</button>
         <button class="ghost" id="hand">Add the medicines by hand</button></div>
-      <p class="hint" style="margin-top:12px">Reading takes up to a minute. You check the list before anything is sent to a pharmacy.</p></div>`;
+      <p class="hint" style="margin-top:12px">Reading takes up to a minute. You check the list before anything is sent to a pharmacy.</p>
+      <p class="hint rx-privacy">${icon('lock', 15)} The photo is sent to Google Gemini only to read the medicines, and Mawjood does not save it.
+        You can cover your name on the paper before you take the photo.</p></div>`;
   $('#rxf').onchange = async e => {
     try { rx.photo = await readImage(e.target.files[0], 1600); drawPhoto(); } catch (err) { toast(err.message, true); }
   };
@@ -150,6 +152,13 @@ function drawPlan() {
   if (p.all_in_one.length) {
     html += `<div class="rx-banner ok">${icon('check', 20)}<span><b>${esc(p.all_in_one[0].name)}</b> has all ${found} medicines you can get now, ${Number(p.all_in_one[0].distance_km).toFixed(1)} km from ${loc.where === 'me' ? 'you' : esc(loc.where)}.</span></div>`;
     html += groupCard(p.all_in_one[0], p.all_in_one[0].medicine_ids, true);
+    // the pharmacy with everything can be far; if the nearest pharmacy for each medicine is clearly closer, offer that too
+    const far = Number(p.all_in_one[0].distance_km), near = Math.max(...(p.closer || []).map(c => Number(c.distance_km)));
+    if ((p.closer || []).length > 1 && near + 2 < far) {
+      html += `<h3 class="rx-sub">Or closer, from ${p.closer.length} pharmacies</h3>
+        <p class="hint" style="margin-top:-4px">Each medicine from the pharmacy nearest to you, all within ${near.toFixed(1)} km.</p>`
+        + p.closer.map(ph => groupCard(ph, ph.medicine_ids)).join('');
+    }
     if (p.all_in_one.length > 1) html += `<h3 class="rx-sub">Other pharmacies with everything</h3>` + p.all_in_one.slice(1).map(ph => groupCard(ph, ph.medicine_ids)).join('');
   } else if (p.split.length) {
     html += `<div class="rx-banner warn">${icon('warn', 20)}<span>No single pharmacy has all of them. You can get them from <b>${p.split.length} pharmacies</b>:</span></div>`;
@@ -198,10 +207,16 @@ async function reserveAll(btn) {
         done.push(m);
       } catch (e) { failed.push(`${m.trade_name}: ${e.message}`); }
     }
-    if (done.length) toast(`${done.length} reservations sent. Waiting for the pharmacist.`);
+    if (done.length) toast(`${done.length} reservation${done.length > 1 ? "s" : ""} sent. Waiting for the pharmacist.`);
     if (failed.length) toast(failed.join(' · '), true);
-    if (done.length) { rx.items = rx.items.filter(i => !done.some(m => m.medicine_id === i.medicine_id)); rx.plan = null;
-      if (!rx.items.length) rx.photo = ''; location.hash = '#/patient/reservations'; }
+    if (!done.length) return;
+    rx.items = rx.items.filter(i => !done.some(m => m.medicine_id === i.medicine_id));
+    const left = rx.items.filter(i => i.medicine_id);
+    // medicines are left (the patient chose a group from several pharmacies): show the plan for the rest, otherwise go to the reservations
+    if (left.length && rx.plan.items.some(m => m.found && left.some(i => i.medicine_id === m.medicine_id))) {
+      rx.plan = await call('prescription_plan', { p_items: left.map(i => ({ medicine_id: i.medicine_id, qty: i.qty, unit: i.unit })), p_lat: loc.lat, p_lng: loc.lng });
+      toast(`${done.length} reservation${done.length > 1 ? "s" : ""} sent. Now reserve the rest.`); drawPlan(); scrollTo(0, 0);
+    } else { rx.plan = null; rx.items = []; rx.photo = ''; location.hash = '#/patient/reservations'; }
   });
 }
 

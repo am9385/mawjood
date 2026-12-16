@@ -1,8 +1,8 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call } from '../api.js?v=13';
-import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal } from '../ui.js?v=13';
-import { icon } from '../icons.js?v=13';
-import { medPhoto } from '../photo.js?v=13';
+import { call } from '../api.js?v=14';
+import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal } from '../ui.js?v=14';
+import { icon } from '../icons.js?v=14';
+import { medPhoto } from '../photo.js?v=14';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');

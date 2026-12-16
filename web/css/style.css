@@ -624,3 +624,4 @@ td .ar { text-align: left; }
   .rx-qty { width: 100%; padding-inline-start: 52px; }
 }
 .rx-ph .ltr { white-space: nowrap; }
+.rx-privacy { display: flex; gap: 6px; align-items: flex-start; justify-content: center; }
