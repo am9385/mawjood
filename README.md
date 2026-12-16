@@ -61,6 +61,18 @@ web/  HTML + CSS + JavaScript   --rpc-->  Postgres functions (backend)  -->  Pos
   policies, so the browser can not read or change any table directly. Only the backend functions can.
   Passwords are hashed with bcrypt (pgcrypto).
 
+### Orders: instant, pickup or delivery
+
+`place_order` (migration 019) confirms an order at once and gives the patient a 4-digit code; nobody waits for the pharmacist.
+The patient types the amount (up to 10 packs or 30 strips, and never more than the pharmacy has) and chooses:
+* **Pick up**: show the code at the pharmacy within 2 hours.
+* **Delivery**: the pharmacy's fee is added (each pharmacy delivers within its own distance, 7 km by default), the patient pays
+  cash at the door and gives the code to the delivery person.
+
+The pharmacist sees deliveries and pickups, sends a delivery out (`send_out`), can cancel an order with a reason
+(`cancel_order`), and closes each order with the patient's code (`confirm_pickup`). Prescription medicines still need the
+photo, and the pharmacist checks the paper prescription before giving the medicine.
+
 ### Prescription reading
 
 The edge function `supabase/functions/read-prescription` sends the prescription photo to Google Gemini with our
@@ -94,7 +106,7 @@ server is warm; the first burst after the free server sleeps had p95 2.5 s. In t
    with Arabic names, stocked in every sample pharmacy) `009_catalog_admin.sql` (category and Arabic name in the admin catalog), `010`-`013` (sample pharmacies answer by themselves,
    prices and photos columns) and `014_photos_prices_more.sql` (217 medicines on the Egyptian market with their official price,
    checked on 16 Dec 2026 at dwaprices.com, and real pack photos from dwaprices.com and chefaa.com), `015`, `016_strips.sql` (single strips)
-   `017_prescription.sql` and `018_closer_and_indexes.sql`. Deploy `supabase/functions/read-prescription` and add the `GEMINI_API_KEY` secret.
+   `017_prescription.sql`, `018_closer_and_indexes.sql` and `019`-`022` (instant orders with pickup or delivery). Deploy `supabase/functions/read-prescription` and add the `GEMINI_API_KEY` secret.
 2. Put your project URL and publishable key in `web/js/config.js`.
 3. Serve the folder with any static server, for example `npx serve .`, and open `/web/`.
 

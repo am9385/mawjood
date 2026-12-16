@@ -1,9 +1,9 @@
 // Admin pages: verify pharmacies (5), medicine catalog (18), wrong-stock reports (19), shortage report (20).
-import { call } from '../api.js?v=14';
-import { $, $$, esc, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=14';
-import { makeMap, pinIcon } from './common.js?v=14';
-import { icon } from '../icons.js?v=14';
-import { medPhoto } from '../photo.js?v=14';
+import { call } from '../api.js?v=15';
+import { $, $$, esc, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=15';
+import { makeMap, pinIcon } from './common.js?v=15';
+import { icon } from '../icons.js?v=15';
+import { medPhoto } from '../photo.js?v=15';
 
 export async function pharmacies(el) {                                       // 5.1 - 5.3
   const list = await call('pending_pharmacies');

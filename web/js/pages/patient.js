@@ -1,11 +1,11 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call } from '../api.js?v=14';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=14';
-import { icon } from '../icons.js?v=14';
-import { makeMap, pinIcon, meIcon } from './common.js?v=14';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=14';
-import { RADII, ALL_CITY_KM } from '../config.js?v=14';
-import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=14';
+import { call } from '../api.js?v=15';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=15';
+import { icon } from '../icons.js?v=15';
+import { makeMap, pinIcon, meIcon } from './common.js?v=15';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=15';
+import { RADII, ALL_CITY_KM } from '../config.js?v=15';
+import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=15';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
@@ -208,7 +208,7 @@ function draw() {
           <div class="facts"><span>Stock updated ${ago(r.updated_at)}</span>
             ${r.outdated ? `<span class="warn-text">${icon('warn', 15)}Stock may be outdated</span>` : ''}</div>
           <div class="actions"><button class="small" data-res="${i}">${icon('ticket', 16)} Reserve</button>
-            <a class="btn ghost small" target="_blank" rel="noopener" href="${dirs(r)}">${icon('route', 16)} Directions</a>
+            <button class="ghost small" data-dir="${i}">${icon('route', 16)} Directions</button>
             <button class="small text" data-rep="${i}">Report wrong stock</button></div></div></article>`).join('')}</div>
       <div class="map-col"><div id="map"></div></div></div>`;
   $$('.view-toggle button').forEach(b => (b.onclick = () => {
@@ -224,7 +224,7 @@ function draw() {
     pts.push([r.lat, r.lng]);
     const m = L.marker([r.lat, r.lng], { icon: pinIcon(r.status) }).addTo(map).bindPopup(`<strong>${esc(r.name)}</strong><br>${r.distance_km} km ·
       ${r.status === 'low' ? 'few left' : esc(r.status)}<br>${esc(r.hours)} · ${esc(r.phone)}<br>Stock updated ${ago(r.updated_at)}
-      ${r.outdated ? '<br><b>Stock may be outdated</b>' : ''}<br><a target="_blank" rel="noopener" href="${dirs(r)}">Directions</a>`);
+      ${r.outdated ? '<br><b>Stock may be outdated</b>' : ''}`);
     m.on('click', () => { $$('.result').forEach(x => x.classList.remove('hl')); const c = $('#r' + i); c.classList.add('hl'); c.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); });
     return m;
   });
@@ -232,9 +232,33 @@ function draw() {
   $$('.result').forEach((c, i) => (c.onmouseenter = () => markers[i].openPopup()));
   $$('[data-res]').forEach(b => (b.onclick = () => reserveDialog(med, results[b.dataset.res])));
   $$('[data-rep]').forEach(b => (b.onclick = () => reportDialog(med, results[b.dataset.rep])));
+  $$('[data-dir]').forEach(b => (b.onclick = () => routeDialog(results[b.dataset.dir])));
 }
 
-const dirs = r => `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}`;   // 7.3
+// 7.3 directions: the route is drawn on our own map from where the patient is to the exact pin of the pharmacy,
+// so it can not jump to a different shop with a similar address. Google Maps opens with the same two points.
+export const gmaps = (r, from) => `https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lng}&destination=${r.lat},${r.lng}&travelmode=driving`;
+export function routeDialog(r) {
+  const from = { lat: loc.lat, lng: loc.lng };
+  modal(`<h2 style="margin-top:0">Directions to ${esc(r.name)}</h2>
+    <p class="muted small" style="margin-top:-6px">${icon('pin', 14)} ${esc(r.address)}</p>
+    <div id="route-map" style="height:340px;border-radius:14px;overflow:hidden"></div>
+    <p id="route-info" class="route-info muted">Finding the route…</p>
+    <div class="row" style="margin-top:6px"><a class="btn" target="_blank" rel="noopener" href="${gmaps(r, from)}">${icon('route', 17)} Open in Google Maps</a>
+      <button class="ghost" data-close>Close</button></div>`);
+  const map = makeMap('route-map', r.lat, r.lng, 14);
+  L.marker([from.lat, from.lng], { icon: meIcon() }).addTo(map).bindPopup(loc.where === 'me' ? 'You are here' : `Searching from ${esc(loc.where)}`);
+  L.marker([r.lat, r.lng], { icon: pinIcon('available') }).addTo(map).bindPopup(`<strong>${esc(r.name)}</strong>`).openPopup();
+  map.fitBounds([[from.lat, from.lng], [r.lat, r.lng]], { padding: [40, 40], maxZoom: 16 });
+  setTimeout(() => map.invalidateSize(), 150);
+  fetch(`https://router.project-osrm.org/route/v1/driving/${from.lng},${from.lat};${r.lng},${r.lat}?overview=full&geometries=geojson`)
+    .then(x => x.json()).then(j => {
+      const rt = j.routes?.[0]; const info = $('#route-info'); if (!rt || !info) throw 0;
+      const line = L.geoJSON(rt.geometry, { style: { color: '#1B3A8C', weight: 5, opacity: 0.85 } }).addTo(map);
+      map.fitBounds(line.getBounds(), { padding: [40, 40] });
+      info.innerHTML = `<b>${(rt.distance / 1000).toFixed(1)} km</b> · about <b>${Math.max(1, Math.round(rt.duration / 60))} min</b> by car`;
+    }).catch(() => { const info = $('#route-info'); if (info) info.textContent = 'The route could not be drawn. The pin shows where the pharmacy is.'; });
+}
 
 export const unitText = (n, u = 'pack') => `${n} ${u === 'strip' ? (n === 1 ? 'strip' : 'strips') : (n === 1 ? 'pack' : 'packs')}`;
 export const egp = n => `${Number(n).toLocaleString('en-EG', { maximumFractionDigits: 2 })} EGP`;
@@ -248,47 +272,90 @@ function priceBox(m) {
 }
 const srcName = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return 'source'; } };
 
-function reserveDialog(med, ph) {                                            // 9.1, 9.2
+// last delivery address, kept for the account on this device
+const ADDR = 'mawjood.address';
+const lastAddress = () => { try { return localStorage.getItem(ADDR) || ''; } catch { return ''; } };
+const keepAddress = a => { try { localStorage.setItem(ADDR, a); } catch { /* private mode */ } };
+
+// 9.1, 9.2 order: the patient types the amount, picks pickup or delivery, and the order is confirmed at once
+export function orderDialog(med, ph, done) {
+  const most = u => { const cap = u === 'strip' ? 30 : 10; const q = Number(ph.quantity) || 0;
+    return q > 0 ? Math.min(cap, u === 'strip' ? q * med.strips_per_pack : q) : cap; };
+  const canDeliver = ph.delivers !== false && (ph.delivery_km == null || Number(ph.distance_km) <= Number(ph.delivery_km));
   const box = modal(`<div class="row" style="gap:14px;flex-wrap:nowrap;align-items:center;margin-bottom:6px">${medPhoto(med, true)}
     <div><h2 style="margin:0">Reserve ${esc(med.trade_name)} ${esc(med.strength)}</h2>
-    <p class="muted" style="margin:2px 0 0">${esc(ph.name)} · ${ph.distance_km} km · ${esc(ph.hours)}</p></div></div>
-    <form id="rf">
+    <p class="muted" style="margin:2px 0 0">${esc(ph.name)} · ${Number(ph.distance_km).toFixed(1)} km · <span class="ltr">${esc(ph.hours || '')}</span></p></div></div>
+    <form id="rf" novalidate>
       ${med.strips_per_pack ? `<label>Buy a whole pack or strips?</label>
         <div class="seg unit-seg" role="group" aria-label="Pack or strip">
           <button type="button" data-u="pack" class="on" aria-pressed="true">Whole pack</button>
           <button type="button" data-u="strip" aria-pressed="false">Strips</button></div>
         <div class="hint">One pack has ${med.strips_per_pack} strips.</div>` : ''}
-      <label id="qlabel">How many packs?</label>
-      <div class="packs">${[1, 2, 3].map(n => `<label><input type="radio" name="packs" value="${n}" ${n === 1 ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
-      ${med.price != null ? `<p class="price-line" id="tot" style="margin:10px 0 0"></p>` : ''}
-    ${med.rx_only ? '<label for="rx">Prescription photo</label><input id="rx" type="file" name="photo" accept="image/*" required><div class="hint">This medicine needs a prescription. Only this pharmacy can see the photo.</div>' : ''}
-    <div class="info small" style="margin-top:16px">The pharmacist accepts or rejects your request. If accepted, you get a pickup code and have 2 hours to collect it.</div>
-    <div class="row" style="margin-top:18px"><button type="submit">Send reservation</button><button type="button" class="ghost" data-close>Cancel</button></div></form>`);
+      <label for="qty" id="qlabel">How many packs?</label>
+      <div class="stepper"><button type="button" class="ghost" data-step="-1" aria-label="Less">${icon('minus', 18)}</button>
+        <input id="qty" name="qty" type="number" inputmode="numeric" min="1" value="1" aria-describedby="qmax">
+        <button type="button" class="ghost" data-step="1" aria-label="More">${icon('plus', 18)}</button></div>
+      <div class="hint" id="qmax"></div>
+      <label>How do you want to get it?</label>
+      <div class="fulfil">
+        <label class="opt"><input type="radio" name="how" value="pickup" checked><span>${icon('store', 20)}<b>Pick up</b><small>Show your code at the pharmacy within 2 hours.</small></span></label>
+        <label class="opt ${canDeliver ? '' : 'off'}"><input type="radio" name="how" value="delivery" ${canDeliver ? '' : 'disabled'}><span>${icon('truck', 20)}<b>Delivery</b>
+          <small>${ph.delivers === false ? 'This pharmacy does not deliver.' : canDeliver ? `Delivery fee ${egp(ph.delivery_fee ?? 20)}. Pay cash at the door.` : `This pharmacy delivers within ${Number(ph.delivery_km)} km only.`}</small></span></label>
+      </div>
+      <div id="addr-box" hidden><label for="addr">Delivery address</label>
+        <textarea id="addr" name="addr" rows="2" placeholder="Street, building, floor, flat, a landmark">${esc(lastAddress() || (loc.where === 'me' && loc.label ? loc.label + ', ' : ''))}</textarea>
+        <div class="hint">The delivery person calls your phone number when they arrive.</div></div>
+      ${med.rx_only ? '<label for="rx">Prescription photo</label><input id="rx" type="file" name="photo" accept="image/*"><div class="hint">This medicine needs a prescription. Only this pharmacy can see the photo. Keep the paper prescription: the pharmacist checks it before giving you the medicine.</div>' : ''}
+      ${med.price != null ? `<div class="order-total" id="tot"></div>` : ''}
+      <div class="row" style="margin-top:16px"><button type="submit" id="go">${icon('check', 18)} Confirm order</button><button type="button" class="ghost" data-close>Cancel</button></div>
+      <p class="hint" style="margin-top:10px">Your order is confirmed at once and you get a code. No waiting for the pharmacist.</p></form>`);
   let unit = 'pack';
-  const tot = $('#tot', box);
+  const q = $('#qty', box), form = $('#rf', box);
+  const how = () => form.how.value;
+  const fix = () => { const m = most(unit); let n = Math.round(Number(q.value)); if (!Number.isFinite(n) || n < 1) n = 1; if (n > m) n = m; return n; };
   const total = () => {
+    const m = most(unit);
+    q.max = m;
     $('#qlabel', box).textContent = unit === 'strip' ? 'How many strips?' : 'How many packs?';
-    if (!tot) return;
-    const n = Number($('#rf', box).packs.value);
+    $('#qmax', box).textContent = `You can order up to ${unitText(m, unit)} here.`;
+    $('#addr-box', box).hidden = how() !== 'delivery';
+    const tot = $('#tot', box); if (!tot) return;
+    const n = Number(q.value) >= 1 ? Math.min(Math.round(Number(q.value)), m) : 0;
     const each = unit === 'strip' ? med.price / med.strips_per_pack : Number(med.price);
-    tot.innerHTML = `You pay at the pharmacy: <b>${egp(each * n)}</b> for ${unitText(n, unit)}${unit === 'strip' ? ' (about ' + egp(each) + ' a strip)' : ''}`;
+    const fee = how() === 'delivery' ? Number(ph.delivery_fee ?? 20) : 0;
+    tot.innerHTML = n ? `<div><span>${unitText(n, unit)} × <span>${egp(each)}</span></span><b>${egp(each * n)}</b></div>
+      ${fee ? `<div><span>Delivery</span><b>${egp(fee)}</b></div>` : ''}
+      <div class="sum"><span>Total</span><b>${egp(each * n + fee)}</b></div>` : '<div class="muted">Write how many you need.</div>';
   };
   $$('[data-u]', box).forEach(b => (b.onclick = () => {
     unit = b.dataset.u;
     $$('[data-u]', box).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
-    total();
+    q.value = fix(); total();
   }));
-  $$('[name=packs]', box).forEach(r => (r.onchange = total)); total();
-  $('#rf', box).onsubmit = e => {
+  $$('[data-step]', box).forEach(b => (b.onclick = () => { q.value = Math.min(most(unit), Math.max(1, fix() + Number(b.dataset.step))); total(); }));
+  q.oninput = total; q.onblur = () => { q.value = fix(); total(); };
+  $$('[name=how]', box).forEach(r => (r.onchange = () => { total(); if (how() === 'delivery') $('#addr', box).focus(); }));
+  total();
+  form.onsubmit = e => {
     e.preventDefault();
-    busy(e.submitter, async () => {
-      const photo = med.rx_only ? await readImage(e.target.photo.files[0]) : '';
-      await call('reserve', { p_pharmacy: ph.pharmacy_id, p_medicine: med.id, p_packs: Number(e.target.packs.value), p_photo: photo, p_unit: unit });
-      closeModal(); toast('Reservation sent. Waiting for the pharmacist.');
-      location.hash = '#/patient/reservations';
+    busy($('#go', box), async () => {
+      const n = Number(q.value);
+      if (!Number.isInteger(n) || n < 1) throw new Error('Write how many you need.');
+      if (n > most(unit)) throw new Error(`You can order up to ${unitText(most(unit), unit)} here.`);
+      const address = how() === 'delivery' ? form.addr.value.trim() : '';
+      if (how() === 'delivery' && !address) throw new Error('Write the delivery address.');
+      if (med.rx_only && !form.photo.files[0]) throw new Error('This medicine needs a prescription photo.');
+      const photo = med.rx_only ? await readImage(form.photo.files[0]) : '';
+      const r = await call('place_order', { p_pharmacy: ph.pharmacy_id, p_medicine: med.id, p_qty: n, p_photo: photo, p_unit: unit,
+        p_fulfil: how(), p_address: address || null, p_lat: loc.lat, p_lng: loc.lng });
+      if (address) keepAddress(address);
+      closeModal();
+      toast(how() === 'delivery' ? `Order confirmed. Give the code ${r.code} to the delivery person.` : `Order confirmed. Your pickup code is ${r.code}.`);
+      if (done) done(r); else location.hash = '#/patient/reservations';
     });
   };
 }
+const reserveDialog = (med, ph) => orderDialog(med, ph);
 
 function reportDialog(med, ph) {                                             // 19.1
   const box = modal(`<h2>Report wrong stock</h2><p class="muted" style="margin-top:-6px">${esc(ph.name)} · ${esc(med.trade_name)}</p>
@@ -304,58 +371,73 @@ function reportDialog(med, ph) {                                             // 
 }
 
 let resTimer = 0, lastStatus = {};
+const OPEN = ['waiting', 'accepted', 'on_the_way'];
 export async function reservations(el) {                                     // 9.3, 10.2 - 10.4
   clearTimeout(resTimer);
   const list = await call('my_reservations');
-  list.forEach(r => {                                                        // tell the patient when the pharmacy answered
+  list.forEach(r => {                                                        // tell the patient when something changed
     const was = lastStatus[r.id];
-    if (was === 'waiting' && r.status === 'accepted') toast(`${r.pharmacy} accepted your reservation.`);
-    if (was === 'waiting' && r.status === 'rejected') toast(`${r.pharmacy} rejected your reservation.`, true);
+    if (was && was !== r.status) {
+      if (r.status === 'on_the_way') toast(`Your order from ${r.pharmacy} is on the way.`);
+      if (r.status === 'delivered') toast('Your order was delivered.');
+      if (r.status === 'accepted' && was === 'waiting') toast(`${r.pharmacy} accepted your reservation.`);
+      if (r.status === 'rejected') toast(`${r.pharmacy} cancelled your order.`, true);
+    }
     lastStatus[r.id] = r.status;
   });
-  const open = list.filter(r => ['waiting', 'accepted'].includes(r.status));
-  const past = list.filter(r => !['waiting', 'accepted'].includes(r.status));
-  const STEPS = ['Sent', 'Accepted', 'Picked up'];
-  const reached = { waiting: 1, accepted: 2, picked_up: 3 };
+  const open = list.filter(r => OPEN.includes(r.status));
+  const past = list.filter(r => !OPEN.includes(r.status));
+  const flow = r => r.fulfil === 'delivery'
+    ? { steps: ['Confirmed', 'On the way', 'Delivered'], at: { accepted: 1, on_the_way: 2, delivered: 3 } }
+    : { steps: ['Confirmed', 'Picked up'], at: { waiting: 0, accepted: 1, picked_up: 2 } };
   const steps = r => {
-    const n = reached[r.status];
-    if (!n) return '';
-    return `<ol class="steps-mini" aria-label="Reservation progress">${STEPS.map((t, i) =>
+    const f = flow(r), n = f.at[r.status];
+    if (n == null) return '';
+    return `<ol class="steps-mini" aria-label="Order progress">${f.steps.map((t, i) =>
       `<li class="${i < n ? 'done' : ''} ${i === n - 1 ? 'now' : ''}">${i < n ? icon('check', 14) : `<span>${i + 1}</span>`}${t}</li>`).join('')}</ol>`;
   };
-  const next = {
-    waiting: `${icon('clock', 17)} Next: the pharmacist accepts or rejects, usually within a few minutes. This page updates by itself.`,
-    rejected: r => `${icon('x', 17)} The pharmacy rejected it: ${esc(r.reason)} <a href="#/patient/search">Find another pharmacy</a>`,
-    expired: () => `${icon('clock', 17)} It was not picked up within 2 hours, so it expired.`,
-    cancelled: () => `${icon('x', 17)} You cancelled this reservation.`,
-  };
-  const card = r => `<div class="res"><div class="res-top"><span class="med">${esc(r.medicine)}</span><span class="muted">${unitText(r.packs, r.unit)}</span>
-      ${pill(r.status, r.status === 'picked_up' ? 'picked up' : r.status)}<span class="spacer"></span><span class="muted small">${when(r.created_at)}</span></div>
-    <div class="where">${icon('pin', 15)}${esc(r.pharmacy)}, ${esc(r.address)}</div>
-    ${['waiting', 'accepted'].includes(r.status) ? steps(r) : ''}
-    ${r.status === 'accepted' ? `<div class="ticket"><div class="code-side"><div class="label">Pickup code</div><div class="code">${esc(r.pickup_code)}</div></div>
+  const label = s => ({ picked_up: 'picked up', on_the_way: 'on the way', accepted: 'confirmed', rejected: 'cancelled by the pharmacy' }[s] || s);
+  const ticket = r => {
+    if (r.fulfil === 'delivery') return `<div class="ticket"><div class="code-side"><div class="label">Delivery code</div><div class="code">${esc(r.pickup_code)}</div></div>
+      <div class="time-side"><b>${r.status === 'on_the_way' ? 'On the way to you' : 'The pharmacy is preparing your order'}</b>
+      <span class="small">${icon('pin', 14)} <bdi data-noi18n>${esc(r.delivery_address || '')}</bdi></span>
+      <span class="small">Give this code to the delivery person when you get the medicine.${r.total != null ? ` Pay <b>${egp(r.total)}</b> cash, delivery included.` : ''}</span></div></div>`;
+    return `<div class="ticket"><div class="code-side"><div class="label">Pickup code</div><div class="code">${esc(r.pickup_code)}</div></div>
       <div class="time-side"><b>${r.minutes_left} minutes left to pick it up</b><div class="bar"><i style="width:${Math.max(3, Math.min(100, r.minutes_left / 120 * 100))}%"></i></div>
-      <span class="small">Go to the pharmacy and show this code.</span></div></div>` : ''}
-    ${r.status === 'waiting' ? `<div class="state">${next.waiting}</div>` : ''}
-    ${['rejected', 'expired', 'cancelled'].includes(r.status) ? `<div class="state">${next[r.status](r)}</div>` : ''}
-    ${['waiting', 'accepted'].includes(r.status) ? `<div style="margin-top:10px"><button class="small text" data-cancel="${r.id}">Cancel reservation</button></div>` : ''}
+      <span class="small">Go to the pharmacy and show this code.${r.total != null ? ` Pay <b>${egp(r.total)}</b> at the pharmacy.` : ''}</span></div></div>`;
+  };
+  const card = r => `<div class="res"><div class="res-top">${medPhoto({ ...r, trade_name: r.medicine, strength: '' }, true)}<span class="med">${esc(r.medicine)}</span><span class="muted">${unitText(r.packs, r.unit)}</span>
+      ${pill(r.status, label(r.status))}
+      <span class="fulfil-tag">${r.fulfil === 'delivery' ? `${icon('truck', 14)} Delivery` : `${icon('store', 14)} Pickup`}</span>
+      <span class="spacer"></span><span class="muted small">${when(r.created_at)}</span></div>
+    <div class="where">${icon('pin', 15)}${esc(r.pharmacy)}, ${esc(r.address)}
+      ${OPEN.includes(r.status) ? `<button type="button" class="linkish" data-route="${r.id}">Directions</button> · <a class="linkish" href="tel:${esc(r.pharmacy_phone || '')}">Call the pharmacy</a>` : ''}</div>
+    ${steps(r)}
+    ${['accepted', 'on_the_way'].includes(r.status) ? ticket(r) : ''}
+    ${r.status === 'waiting' ? `<div class="state">${icon('clock', 17)} The pharmacy is confirming your order. This page updates by itself.</div>` : ''}
+    ${r.status === 'rejected' ? `<div class="state">${icon('x', 17)} The pharmacy cancelled it: ${esc(r.reason)} <a href="#/patient/search">Find another pharmacy</a></div>` : ''}
+    ${r.status === 'expired' ? `<div class="state">${icon('clock', 17)} It was not picked up within 2 hours, so it expired.</div>` : ''}
+    ${r.status === 'cancelled' ? `<div class="state">${icon('x', 17)} You cancelled this order.</div>` : ''}
+    ${['waiting', 'accepted'].includes(r.status) ? `<div style="margin-top:10px"><button class="small text" data-cancel="${r.id}">Cancel order</button></div>` : ''}
   </div>`;
-  el.innerHTML = `<div class="page-head"><div><h1>My reservations</h1><p class="sub">The status changes when the pharmacist decides.</p></div>
+  el.innerHTML = `<div class="page-head"><div><h1>My reservations</h1><p class="sub">Your orders, their codes and where they are now.</p></div>
     <button class="ghost" id="ref">${icon('refresh', 17)} Refresh</button></div>
-    ${list.length ? `${open.length ? open.map(card).join('') : `<div class="start">${icon('ticket', 28)}<div><strong>No open reservations.</strong>
-        <span class="muted">Your earlier reservations are below.</span> <a href="#/patient/search">Find a medicine</a></div></div>`}
+    ${list.length ? `${open.length ? open.map(card).join('') : `<div class="start">${icon('ticket', 28)}<div><strong>No open orders.</strong>
+        <span class="muted">Your earlier orders are below.</span> <a href="#/patient/search">Find a medicine</a></div></div>`}
       ${past.length ? `<h2>Earlier</h2>${past.map(card).join('')}` : ''}`
       : `<div class="empty">${icon('ticket', 30)}<strong>No reservations yet</strong>Search for a medicine and press Reserve.<br><br>
         <a class="btn" href="#/patient/search">Find a medicine</a></div>`}`;
   $('#ref').onclick = () => reservations(el);
+  $$('[data-route]').forEach(b => (b.onclick = () => { const r = list.find(x => x.id === b.dataset.route);
+    routeDialog({ name: r.pharmacy, address: r.address, lat: r.lat, lng: r.lng }); }));
   $$('[data-cancel]').forEach(b => (b.onclick = () => {
-    if (!confirm('Cancel this reservation?')) return;
-    busy(b, async () => { await call('cancel_reservation', { p_id: b.dataset.cancel }); toast('Reservation cancelled.'); reservations(el); });
+    if (!confirm('Cancel this order?')) return;
+    busy(b, async () => { await call('cancel_reservation', { p_id: b.dataset.cancel }); toast('Order cancelled.'); reservations(el); });
   }));
-  // while a reservation waits, check again every 10 seconds, so the answer shows up by itself
-  if (list.some(r => r.status === 'waiting') || list.some(r => r.status === 'accepted')) {
+  // while an order is open, check again so a change shows up by itself (every 15 seconds for deliveries)
+  if (open.length) {
     resTimer = setTimeout(() => { if (location.hash.startsWith('#/patient/reservations') && document.body.contains(el)) reservations(el); },
-      list.some(r => r.status === 'waiting') ? 10000 : 60000);
+      open.some(r => r.status === 'waiting' || r.fulfil === 'delivery') ? 15000 : 60000);
   }
 }
 

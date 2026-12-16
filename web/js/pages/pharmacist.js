@@ -1,8 +1,8 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call } from '../api.js?v=14';
-import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal } from '../ui.js?v=14';
-import { icon } from '../icons.js?v=14';
-import { medPhoto } from '../photo.js?v=14';
+import { call } from '../api.js?v=15';
+import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal } from '../ui.js?v=15';
+import { icon } from '../icons.js?v=15';
+import { medPhoto } from '../photo.js?v=15';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
@@ -14,57 +14,74 @@ async function pharmacyBanner() {
   return { p, html: `<div class="note" style="margin-bottom:18px"><div class="row"><strong>${esc(p.name)}</strong> ${pill(p.status)}</div>${msg}</div>` };
 }
 
+const amount = r => `${r.packs} ${r.unit === 'strip' ? (r.packs === 1 ? 'strip' : 'strips') : (r.packs === 1 ? 'pack' : 'packs')}`;
+
+// Orders: they come in confirmed. The pharmacist prepares them, sends deliveries out, can cancel one with a reason,
+// and closes each one with the code the patient (or the delivery person) gives.
 export async function requests(el) {                                         // 11.1 - 11.3, 12.1
   const { p, html } = await pharmacyBanner();
   const list = p ? await call('pending_requests') : [];
   const waiting = list.filter(r => r.status === 'waiting');
-  const accepted = list.filter(r => r.status === 'accepted');
+  const deliveries = list.filter(r => r.fulfil === 'delivery' && r.status !== 'waiting');
+  const pickups = list.filter(r => r.fulfil !== 'delivery' && r.status === 'accepted');
   const old = p ? (await call('stock_list', { p_query: '' })).filter(x => x.outdated).length : 0;
-  el.innerHTML = `<div class="page-head"><div><h1>Requests</h1>
-    <p class="sub">${p ? esc(p.name) + ', ' + esc(p.area) + '. ' : ''}Accept or reject new reservations, then confirm the pickup when the patient comes. An accepted reservation waits 2 hours.</p></div>
+  const orderCard = r => `<div class="req"><div class="row">${medPhoto({ ...r, trade_name: r.medicine, strength: '' }, true)}
+      <strong style="font-size:16px">${esc(r.medicine)}</strong><span class="muted">${amount(r)}</span>
+      ${r.rx_only ? '<span class="pill rx">Prescription</span>' : ''}
+      ${r.status === 'on_the_way' ? pill('on_the_way', 'on the way') : ''}<span class="spacer"></span><span class="muted small">${ago(r.created_at)}</span></div>
+    <div class="muted small" style="margin-top:4px">${esc(r.patient)} · <a href="tel:${esc(r.patient_phone)}">${esc(r.patient_phone)}</a></div>
+    ${r.fulfil === 'delivery' ? `<div class="small" style="margin-top:4px">${icon('pin', 14)} <bdi data-noi18n>${esc(r.delivery_address || '')}</bdi></div>` : ''}
+    <div class="row" style="margin-top:12px">${r.photo ? `<button class="small ghost" data-photo="${r.id}">View prescription</button>` : ''}
+      ${r.fulfil === 'delivery' && r.status === 'accepted' ? `<button class="small" data-out="${r.id}">${icon('truck', 16)} Send out for delivery</button>` : ''}
+      ${r.status === 'waiting' ? `<button class="small" data-acc="${r.id}">${icon('check', 16)} Confirm</button>` : ''}
+      <button class="small ghost" data-rej="${r.id}">Cancel order</button></div></div>`;
+  el.innerHTML = `<div class="page-head"><div><h1>Orders</h1>
+    <p class="sub">${p ? esc(p.name) + ', ' + esc(p.area) + '. ' : ''}Orders come in confirmed. Prepare them, send deliveries out, and enter the patient's code when they get the medicine.</p></div>
     <button class="ghost" id="ref">${icon('refresh', 17)} Refresh</button></div>${html}
     ${old ? `<div class="note" style="margin-bottom:14px">${icon('warn', 17)} ${old === 1 ? '1 medicine was' : old + ' medicines were'} not updated in 48 hours.
       Patients see a warning on ${old === 1 ? 'it' : 'them'}. <a href="#/pharmacist/stock">Update stock</a></div>` : ''}
-    <form class="pickup" id="pk"><strong>Confirm a pickup</strong>
-      <input name="code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="4-digit pickup code" autocomplete="off">
-      <button type="submit" class="yellow">${icon('check', 18)} Confirm pickup</button><span class="muted small">Enter the code the patient shows you.</span></form>
-    <h2>New requests <span class="count">${waiting.length}</span></h2>
-    ${waiting.length ? waiting.map(r => `<div class="req"><div class="row"><strong style="font-size:16px">${esc(r.medicine)}</strong><span class="muted">${r.packs} ${r.unit === 'strip' ? (r.packs === 1 ? 'strip' : 'strips') : (r.packs === 1 ? 'pack' : 'packs')}</span>
-        ${r.rx_only ? '<span class="pill rx">Prescription</span>' : ''}<span class="spacer"></span><span class="muted small">${ago(r.created_at)}</span></div>
-      <div class="muted small" style="margin-top:2px">${esc(r.patient)} · ${esc(r.patient_phone)}</div>
-      <div class="row" style="margin-top:12px">${r.photo ? `<button class="small ghost" data-photo="${r.id}">View prescription</button>` : ''}
-        <button class="small" data-acc="${r.id}">${icon('check', 16)} Accept</button><button class="small ghost" data-rej="${r.id}">Reject</button></div></div>`).join('')
-      : `<div class="empty">${icon('inbox', 30)}<strong>No new requests</strong>New reservations appear here. Press Refresh to check again.</div>`}
-    <h2>Waiting for pickup <span class="count">${accepted.length}</span></h2>
-    ${accepted.length ? `<div class="table-wrap"><table><tr><th>Medicine</th><th>Amount</th><th>Patient</th><th>Time left</th></tr>
-      ${accepted.map(r => `<tr><td><strong>${esc(r.medicine)}</strong></td><td>${r.packs} ${r.unit === 'strip' ? (r.packs === 1 ? 'strip' : 'strips') : (r.packs === 1 ? 'pack' : 'packs')}</td><td>${esc(r.patient)}</td>
-        <td><div class="barcell"><div class="bar"><i style="width:${Math.max(3, Math.min(100, r.minutes_left / 120 * 100))}%"></i></div>${r.minutes_left} min</div></td></tr>`).join('')}</table></div>`
-      : `<div class="empty">${icon('ticket', 30)}<strong>Nothing waiting for pickup</strong>Accepted reservations stay here until the patient comes or 2 hours pass.</div>`}`;
+    <form class="pickup" id="pk"><strong>Enter the code</strong>
+      <input name="code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="4-digit code" autocomplete="off">
+      <button type="submit" class="yellow">${icon('check', 18)} Confirm</button><span class="muted small">The code the patient shows you at the counter or gives the delivery person.</span></form>
+    ${waiting.length ? `<h2>Older requests <span class="count">${waiting.length}</span></h2>${waiting.map(orderCard).join('')}` : ''}
+    <h2>${icon('truck', 20)} Deliveries <span class="count">${deliveries.length}</span></h2>
+    ${deliveries.length ? deliveries.map(orderCard).join('')
+      : `<div class="empty">${icon('truck', 30)}<strong>No deliveries now</strong>Delivery orders appear here with the address.</div>`}
+    <h2>${icon('store', 20)} Pickups <span class="count">${pickups.length}</span></h2>
+    ${pickups.length ? `<div class="table-wrap"><table><tr><th>Medicine</th><th>Amount</th><th>Patient</th><th>Time left</th><th></th></tr>
+      ${pickups.map(r => `<tr><td><strong>${esc(r.medicine)}</strong>${r.rx_only ? ' <span class="pill rx">Rx</span>' : ''}</td><td>${amount(r)}</td><td>${esc(r.patient)}</td>
+        <td><div class="barcell"><div class="bar"><i style="width:${Math.max(3, Math.min(100, r.minutes_left / 120 * 100))}%"></i></div>${r.minutes_left} min</div></td>
+        <td>${r.photo ? `<button class="small text" data-photo="${r.id}">Prescription</button>` : ''}<button class="small text" data-rej="${r.id}">Cancel</button></td></tr>`).join('')}</table></div>`
+      : `<div class="empty">${icon('ticket', 30)}<strong>Nothing waiting for pickup</strong>Pickup orders stay here until the patient comes or 2 hours pass.</div>`}`;
   $('#ref').onclick = () => requests(el);
   const byId = id => list.find(r => r.id === id);
   $$('[data-photo]').forEach(b => (b.onclick = () => modal(`<h2>Prescription photo</h2>
     <img class="photo" src="${esc(byId(b.dataset.photo).photo)}" alt="Prescription photo"><div style="margin-top:12px"><button data-close>Close</button></div>`)));
   $$('[data-acc]').forEach(b => (b.onclick = () => busy(b, async () => {
     await call('decide', { p_id: b.dataset.acc, p_accept: true, p_reason: null });
-    toast('Accepted. The patient got a pickup code.'); requests(el);
+    toast('Confirmed. The patient got a code.'); requests(el);
+  })));
+  $$('[data-out]').forEach(b => (b.onclick = () => busy(b, async () => {
+    await call('send_out', { p_id: b.dataset.out });
+    toast('Sent out. The patient was told it is on the way.'); requests(el);
   })));
   $$('[data-rej]').forEach(b => (b.onclick = () => {
-    const box = modal(`<h2>Reject reservation</h2><form id="rj"><label>Reason (sent to the patient)</label>
+    const box = modal(`<h2>Cancel order</h2><form id="rj"><label>Reason (sent to the patient)</label>
       <input name="reason" required placeholder="e.g. the last pack was sold"><div class="row" style="margin-top:12px">
-      <button type="submit" class="danger">Reject</button><button type="button" class="ghost" data-close>Cancel</button></div></form>`);
+      <button type="submit" class="danger">Cancel order</button><button type="button" class="ghost" data-close>Back</button></div></form>`);
     $('#rj', box).onsubmit = e => {
       e.preventDefault();
       busy(e.submitter, async () => {
-        await call('decide', { p_id: b.dataset.rej, p_accept: false, p_reason: e.target.reason.value });
-        closeModal(); toast('Rejected. The patient was notified.'); requests(el);
+        await call('cancel_order', { p_id: b.dataset.rej, p_reason: e.target.reason.value });
+        closeModal(); toast('Order cancelled. The patient was notified.'); requests(el);
       });
     };
   }));
   $('#pk').onsubmit = e => {
     e.preventDefault();
     busy(e.submitter, async () => {
-      await call('confirm_pickup', { p_code: e.target.code.value });
-      toast('Pickup confirmed.'); requests(el);
+      const r = await call('confirm_pickup', { p_code: e.target.code.value });
+      toast(r.fulfil === 'delivery' ? 'Delivery confirmed.' : 'Pickup confirmed.'); requests(el);
     });
   };
 }

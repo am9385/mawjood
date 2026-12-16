@@ -625,3 +625,37 @@ td .ar { text-align: left; }
 }
 .rx-ph .ltr { white-space: nowrap; }
 .rx-privacy { display: flex; gap: 6px; align-items: flex-start; justify-content: center; }
+
+/* ---------- order dialog: typed amount, pickup or delivery ---------- */
+.stepper { display: inline-flex; align-items: stretch; border: 1.5px solid var(--line); border-radius: 14px; overflow: hidden; background: #fff; }
+.stepper button { border: 0; border-radius: 0; padding: 0 14px; min-width: 46px; }
+.stepper input { width: 84px; border: 0; border-inline: 1.5px solid var(--line); border-radius: 0; text-align: center !important;
+                 font-family: var(--display); font-size: 20px; font-weight: 700; padding: 10px 4px; -moz-appearance: textfield; }
+.stepper input::-webkit-outer-spin-button, .stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.stepper input:focus { outline: 2px solid var(--blue); outline-offset: -2px; }
+.stepper.mini button { padding: 0 8px; min-width: 32px; }
+.stepper.mini input { width: 52px; font-size: 16px; padding: 6px 2px; }
+.fulfil { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fulfil .opt { margin: 0; cursor: pointer; }
+.fulfil .opt input { position: absolute; opacity: 0; pointer-events: none; }
+.fulfil .opt > span { display: grid; gap: 3px; height: 100%; padding: 12px 14px; border: 1.5px solid var(--line); border-radius: 14px; background: #fff; font-weight: 400; }
+.fulfil .opt > span .i { color: var(--blue); }
+.fulfil .opt small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.fulfil .opt input:checked + span { border-color: var(--blue); background: var(--blue-soft); box-shadow: inset 0 0 0 1px var(--blue); }
+.fulfil .opt input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: 2px; }
+.fulfil .opt.off { cursor: not-allowed; opacity: .55; }
+.order-total { margin-top: 16px; padding: 12px 14px; border-radius: 14px; background: var(--paper); display: grid; gap: 6px; font-size: 14.5px; }
+.order-total > div { display: flex; justify-content: space-between; gap: 10px; }
+.order-total .sum { border-top: 1px dashed var(--line); padding-top: 8px; font-size: 16px; }
+.order-total .sum b { font-family: var(--display); font-size: 20px; color: var(--blue); }
+.fulfil-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 700; color: var(--blue); background: var(--blue-soft);
+              padding: 2px 9px; border-radius: 99px; }
+.res-top .ph.sm, .res-top .ph-none.sm, .req .ph.sm, .req .ph-none.sm { width: 38px; height: 38px; }
+.route-info { margin: 10px 0 4px; font-size: 15px; }
+.route-info b { color: var(--ink); }
+.rx-how { display: grid; gap: 8px; margin-bottom: 14px; }
+.rx-how .seg { justify-self: start; }
+.pill.on_the_way { background: #E6EEFF; color: #1B3A8C; }
+.pill.delivered { background: #E3F4EA; color: #14532D; }
+@media (max-width: 760px) { .fulfil { grid-template-columns: 1fr; } }
+.hereline .here-addr { font-weight: 700; }

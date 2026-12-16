@@ -1,14 +1,15 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription } from '../api.js?v=14';
-import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=14';
-import { icon } from '../icons.js?v=14';
-import { medPhoto } from '../photo.js?v=14';
-import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=14';
-import { egp, unitText } from './patient.js?v=14';
+import { call, session, readPrescription } from '../api.js?v=15';
+import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=15';
+import { icon } from '../icons.js?v=15';
+import { medPhoto } from '../photo.js?v=15';
+import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=15';
+import { egp, unitText, routeDialog } from './patient.js?v=15';
 
 let CATALOG = null;
-const rx = { photo: '', items: [], plan: null };          // kept while the patient moves between pages
+const rx = { photo: '', items: [], plan: null, how: 'pickup', address: '' };
+try { rx.address = localStorage.getItem('mawjood.address') || ''; } catch { /* private mode */ }          // kept while the patient moves between pages
 const norm = t => String(t || '').toLowerCase().trim();
 const byId = id => CATALOG.find(m => m.id === id);
 
@@ -79,7 +80,10 @@ function drawList() {
         ${m.strips_per_pack ? `<div class="seg mini" role="group" aria-label="Pack or strip">
           <button type="button" data-unit="${i}" data-u="pack" class="${it.unit === 'pack' ? 'on' : ''}">Pack</button>
           <button type="button" data-unit="${i}" data-u="strip" class="${it.unit === 'strip' ? 'on' : ''}">Strip</button></div>` : ''}
-        <select data-qty="${i}" aria-label="Quantity">${[1, 2, 3].map(n => `<option ${n === it.qty ? 'selected' : ''} value="${n}">${unitText(n, it.unit)}</option>`).join('')}</select>
+        <div class="stepper mini"><button type="button" class="ghost" data-qs="${i}" data-d="-1" aria-label="Less">${icon('minus', 16)}</button>
+          <input data-qty="${i}" type="number" inputmode="numeric" min="1" max="${it.unit === 'strip' ? 30 : 10}" value="${it.qty}" aria-label="How many ${it.unit === 'strip' ? 'strips' : 'packs'}">
+          <button type="button" class="ghost" data-qs="${i}" data-d="1" aria-label="More">${icon('plus', 16)}</button></div>
+        <span class="muted small">${it.unit === 'strip' ? 'strips' : 'packs'}</span>
       </div>` : ''}
       <button class="ghost icon-btn" data-del="${i}" title="Remove" aria-label="Remove">${icon('x', 18)}</button></li>`;
   }).join('');
@@ -100,8 +104,13 @@ function drawList() {
 
   wireWhere(() => {});
   $$('[data-del]').forEach(b => (b.onclick = () => { rx.items.splice(Number(b.dataset.del), 1); drawList(); }));
-  $$('[data-qty]').forEach(s => (s.onchange = () => { rx.items[Number(s.dataset.qty)].qty = Number(s.value); }));
-  $$('[data-unit]').forEach(b => (b.onclick = () => { rx.items[Number(b.dataset.unit)].unit = b.dataset.u; drawList(); }));
+  const cap = it => (it.unit === 'strip' ? 30 : 10);
+  const setQty = (i, n) => { const it = rx.items[i]; it.qty = Math.min(cap(it), Math.max(1, Math.round(Number(n)) || 1)); return it.qty; };
+  $$('[data-qty]').forEach(inp => (inp.onchange = () => { inp.value = setQty(Number(inp.dataset.qty), inp.value); }));
+  $$('[data-qs]').forEach(b => (b.onclick = () => { const i = Number(b.dataset.qs);
+    $(`[data-qty="${i}"]`).value = setQty(i, rx.items[i].qty + Number(b.dataset.d)); }));
+  $$('[data-unit]').forEach(b => (b.onclick = () => { const it = rx.items[Number(b.dataset.unit)]; it.unit = b.dataset.u;
+    it.qty = Math.min(it.qty, it.unit === 'strip' ? 30 : 10); drawList(); }));
   const picker = (input, list, onPick) => {
     let found = [];
     input.oninput = () => {
@@ -132,23 +141,35 @@ const itemOf = id => rx.items.find(i => i.medicine_id === id);
 const lineCost = m => { const it = itemOf(m.medicine_id); if (m.price == null) return null;
   return (it.unit === 'strip' && m.strips_per_pack ? m.price / m.strips_per_pack : Number(m.price)) * it.qty; };
 
+const deliverable = ph => ph.delivers !== false && Number(ph.distance_km) <= Number(ph.delivery_km ?? 7);
+const PHS = {};                                             // pharmacies on the plan, by id, for the buttons
+
 function groupCard(ph, medIds, best) {
+  PHS[ph.pharmacy_id] = ph;
   const meds = medIds.map(id => rx.plan.items.find(m => m.medicine_id === id)).filter(Boolean);
   const costs = meds.map(lineCost); const total = costs.every(c => c != null) ? costs.reduce((a, b) => a + b, 0) : null;
   return `<div class="card rx-ph ${best ? 'best' : ''}">
     <div class="rx-ph-head"><div><h3>${esc(ph.name)}</h3><div class="muted small">${icon('pin', 15)} ${esc(ph.address)} · ${icon('clock', 15)} <span class="ltr">${esc(ph.hours || '')}</span></div></div>
       <div class="dist"><b>${Number(ph.distance_km).toFixed(1)}</b><span>km</span></div></div>
     <ul class="rx-mini">${meds.map(m => { const it = itemOf(m.medicine_id); const c = lineCost(m);
-      return `<li>${medPhoto(m, true)}<span class="nm"><b>${esc(m.trade_name)} ${esc(m.strength)}</b></span><span class="muted">${unitText(it.qty, it.unit)}</span>${c != null ? `<span class="ltr">${egp(c)}</span>` : ''}</li>`; }).join('')}</ul>
-    <div class="rx-ph-foot">${total != null ? `<span>Total at the pharmacy: <b class="ltr">${egp(total)}</b></span>` : '<span></span>'}
-      <div class="row" style="gap:8px"><a class="ghost btn" href="https://www.google.com/maps/dir/?api=1&destination=${ph.lat},${ph.lng}" target="_blank" rel="noopener">${icon('route', 17)} Directions</a>
+      return `<li>${medPhoto(m, true)}<span class="nm"><b>${esc(m.trade_name)} ${esc(m.strength)}</b></span><span class="muted">${unitText(it.qty, it.unit)}</span>${c != null ? `<span>${egp(c)}</span>` : ''}</li>`; }).join('')}</ul>
+    ${rx.how === 'delivery' ? (deliverable(ph) ? `<div class="small muted">${icon('truck', 14)} Delivery fee <span>${egp(ph.delivery_fee)}</span></div>`
+        : `<div class="small warn-text">${icon('warn', 14)} ${ph.delivers === false ? 'This pharmacy does not deliver.' : `This pharmacy delivers within ${Number(ph.delivery_km)} km only.`} You can pick it up.</div>`) : ''}
+    <div class="rx-ph-foot">${total != null ? `<span>Total: <b>${egp(total + (rx.how === 'delivery' && deliverable(ph) ? Number(ph.delivery_fee) : 0))}</b></span>` : '<span></span>'}
+      <div class="row" style="gap:8px"><button class="ghost" data-dir="${esc(ph.pharmacy_id)}">${icon('route', 17)} Directions</button>
       <button data-resv="${esc(ph.pharmacy_id)}" data-ids="${medIds.join(',')}">${icon('ticket', 17)} Reserve ${meds.length === 1 ? 'it' : `all ${meds.length}`} here</button></div></div></div>`;
 }
 
 function drawPlan() {
   step(3);
   const p = rx.plan, found = p.items.filter(m => m.found).length;
-  let html = '';
+  let html = found ? `<div class="card rx-how"><b>How do you want to get the medicines?</b>
+    <div class="seg" role="group" aria-label="Pickup or delivery">
+      <button type="button" data-how="pickup" class="${rx.how === 'pickup' ? 'on' : ''}">${icon('store', 16)} Pick up</button>
+      <button type="button" data-how="delivery" class="${rx.how === 'delivery' ? 'on' : ''}">${icon('truck', 16)} Delivery</button></div>
+    ${rx.how === 'delivery' ? `<label for="rx-addr" style="margin-top:10px">Delivery address</label>
+      <textarea id="rx-addr" rows="2" placeholder="Street, building, floor, flat, a landmark">${esc(rx.address)}</textarea>
+      <div class="hint">Pay cash at the door. Give the code to the delivery person.</div>` : '<div class="hint">Show your code at the pharmacy within 2 hours.</div>'}</div>` : '';
   if (p.all_in_one.length) {
     html += `<div class="rx-banner ok">${icon('check', 20)}<span><b>${esc(p.all_in_one[0].name)}</b> has all ${found} medicines you can get now, ${Number(p.all_in_one[0].distance_km).toFixed(1)} km from ${loc.where === 'me' ? 'you' : esc(loc.where)}.</span></div>`;
     html += groupCard(p.all_in_one[0], p.all_in_one[0].medicine_ids, true);
@@ -168,7 +189,7 @@ function drawPlan() {
     html += `<h2 class="rx-sub">Not found ${p.missing.length > 1 ? `(${p.missing.length})` : ''}</h2>` + p.missing.map(ms => `<div class="card rx-miss">
       <div><b>${esc(ms.trade_name)} ${esc(ms.strength)}</b> <span class="pill-no">${ms.reason === 'off_market' ? 'Not on the market now' : 'No pharmacy in Alexandria has it now'}</span></div>
       ${ms.alternatives.length ? `<p class="small" style="margin:10px 0 6px"><b>Same active ingredient and strength:</b></p><ul class="rx-alts">${ms.alternatives.map(a => `<li>
-          <span><b>${esc(a.trade_name)} ${esc(a.strength)}</b> <span class="muted small">${esc(a.form)}</span>${a.price != null ? ` · <span class="ltr">${egp(a.price)}</span>` : ''}</span>
+          <span><b>${esc(a.trade_name)} ${esc(a.strength)}</b> <span class="muted small">${esc(a.form)}</span>${a.price != null ? ` · <span>${egp(a.price)}</span>` : ''}</span>
           <span class="muted small">${a.pharmacy ? `Nearest: <span data-noi18n>${esc(a.pharmacy)}</span>, ${Number(a.distance_km).toFixed(1)} km` : 'not available now'}</span>
           <button class="ghost small" data-swap="${ms.medicine_id}" data-to="${a.id}">Use this instead</button></li>`).join('')}</ul>
           <p class="hint">Ask your doctor or pharmacist before you change the medicine.</p>`
@@ -191,23 +212,30 @@ function drawPlan() {
     toast('Alert on. You will find it under Notifications.'); b.disabled = true;
   })));
   $$('[data-resv]').forEach(b => (b.onclick = () => reserveAll(b)));
+  $$('[data-how]').forEach(b => (b.onclick = () => { rx.how = b.dataset.how; drawPlan(); if (rx.how === 'delivery') $('#rx-addr')?.focus(); }));
+  const ad = $('#rx-addr'); if (ad) ad.oninput = () => { rx.address = ad.value; };
+  $$('[data-dir]').forEach(b => (b.onclick = () => routeDialog(PHS[b.dataset.dir])));
 }
 
 async function reserveAll(btn) {
   const ids = btn.dataset.ids.split(',').map(Number);
   const meds = ids.map(id => rx.plan.items.find(m => m.medicine_id === id));
   if (meds.some(m => m.rx_only) && !rx.photo) { toast('Some of these medicines need a prescription. Add a photo of the prescription first.', true); return; }
+  const how = rx.how === 'delivery' && deliverable(PHS[btn.dataset.resv]) ? 'delivery' : 'pickup';
+  if (how === 'delivery' && !rx.address.trim()) { toast('Write the delivery address.', true); $('#rx-addr')?.focus(); return; }
   await busy(btn, async () => {
+    if (how === 'delivery') { try { localStorage.setItem('mawjood.address', rx.address.trim()); } catch { /* private mode */ } }
     const photo = rx.photo ? await shrink(rx.photo) : '';
     const done = [], failed = [];
     for (const m of meds) {
       const it = itemOf(m.medicine_id);
       try {
-        await call('reserve', { p_pharmacy: btn.dataset.resv, p_medicine: m.medicine_id, p_packs: it.qty, p_photo: m.rx_only ? photo : '', p_unit: it.unit });
+        await call('place_order', { p_pharmacy: btn.dataset.resv, p_medicine: m.medicine_id, p_qty: it.qty, p_photo: m.rx_only ? photo : '',
+          p_unit: it.unit, p_fulfil: how, p_address: how === 'delivery' ? rx.address.trim() : null, p_lat: loc.lat, p_lng: loc.lng });
         done.push(m);
       } catch (e) { failed.push(`${m.trade_name}: ${e.message}`); }
     }
-    if (done.length) toast(`${done.length} reservation${done.length > 1 ? "s" : ""} sent. Waiting for the pharmacist.`);
+    if (done.length) toast(`${done.length} order${done.length > 1 ? "s" : ""} confirmed. Your codes are in My reservations.`);
     if (failed.length) toast(failed.join(' · '), true);
     if (!done.length) return;
     rx.items = rx.items.filter(i => !done.some(m => m.medicine_id === i.medicine_id));
@@ -215,7 +243,7 @@ async function reserveAll(btn) {
     // medicines are left (the patient chose a group from several pharmacies): show the plan for the rest, otherwise go to the reservations
     if (left.length && rx.plan.items.some(m => m.found && left.some(i => i.medicine_id === m.medicine_id))) {
       rx.plan = await call('prescription_plan', { p_items: left.map(i => ({ medicine_id: i.medicine_id, qty: i.qty, unit: i.unit })), p_lat: loc.lat, p_lng: loc.lng });
-      toast(`${done.length} reservation${done.length > 1 ? "s" : ""} sent. Now reserve the rest.`); drawPlan(); scrollTo(0, 0);
+      toast(`${done.length} order${done.length > 1 ? "s" : ""} confirmed. Now reserve the rest.`); drawPlan(); scrollTo(0, 0);
     } else { rx.plan = null; rx.items = []; rx.photo = ''; location.hash = '#/patient/reservations'; }
   });
 }

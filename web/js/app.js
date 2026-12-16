@@ -1,14 +1,14 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js?v=14';
-import { $, esc, toast, passwordToggles } from './ui.js?v=14';
-import { icon } from './icons.js?v=14';
-import * as publicPages from './pages/public.js?v=14';
-import * as patient from './pages/patient.js?v=14';
-import { prescription } from './pages/prescription.js?v=14';
-import * as pharmacist from './pages/pharmacist.js?v=14';
-import * as admin from './pages/admin.js?v=14';
-import { notifications } from './pages/common.js?v=14';  // pharmacist inbox
-import { getLang, setLang, startI18n } from './i18n.js?v=14';
+import { session, call } from './api.js?v=15';
+import { $, esc, toast, passwordToggles } from './ui.js?v=15';
+import { icon } from './icons.js?v=15';
+import * as publicPages from './pages/public.js?v=15';
+import * as patient from './pages/patient.js?v=15';
+import { prescription } from './pages/prescription.js?v=15';
+import * as pharmacist from './pages/pharmacist.js?v=15';
+import * as admin from './pages/admin.js?v=15';
+import { notifications } from './pages/common.js?v=15';  // pharmacist inbox
+import { getLang, setLang, startI18n } from './i18n.js?v=15';
 
 const ROUTES = {
   '/': { page: publicPages.home },
@@ -42,7 +42,7 @@ const MENUS = {
   guest: [['/', 'Home', 'pin'], ['/register-pharmacy', 'For pharmacies', 'store'], ['/register', 'Create account', 'user'], ['/login', 'Log in', 'logout']],
   patient: [['/patient/search', 'Find medicine', 'search', ['/patient/prescription']], ['/patient/reservations', 'My reservations', 'ticket'],
             ['/patient/notifications', 'Notifications', 'bell', ['/patient/alerts']]],
-  pharmacist: [['/pharmacist/requests', 'Requests', 'inbox'], ['/pharmacist/stock', 'Stock', 'box', ['/pharmacist/upload']],
+  pharmacist: [['/pharmacist/requests', 'Orders', 'inbox'], ['/pharmacist/stock', 'Stock', 'box', ['/pharmacist/upload']],
                ['/pharmacist/demand', 'Local demand', 'chart'], ['/pharmacist/notifications', 'Notifications', 'bell']],
   admin: [['/admin/pharmacies', 'Pharmacies', 'store'], ['/admin/catalog', 'Catalog', 'pill'], ['/admin/reports', 'Reports', 'flag'],
           ['/admin/shortage', 'Shortage', 'file']],
@@ -50,8 +50,8 @@ const MENUS = {
 
 // small numbers on the menu, so the user sees where something is waiting
 const BADGES = {
-  patient: async () => ({ '/patient/reservations': (await call('my_reservations')).filter(r => ['waiting', 'accepted'].includes(r.status)).length }),
-  pharmacist: async () => ({ '/pharmacist/requests': (await call('pending_requests')).filter(r => r.status === 'waiting').length }),
+  patient: async () => ({ '/patient/reservations': (await call('my_reservations')).filter(r => ['waiting', 'accepted', 'on_the_way'].includes(r.status)).length }),
+  pharmacist: async () => ({ '/pharmacist/requests': (await call('pending_requests')).filter(r => r.status !== 'on_the_way').length }),
   admin: async () => {
     const [p, r] = await Promise.all([call('pending_pharmacies'), call('open_reports')]);
     return { '/admin/pharmacies': p.length, '/admin/reports': r.length };
