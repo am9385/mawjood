@@ -1,6 +1,7 @@
 # Mawjood (موجود)
 
-Mawjood helps patients in Egypt find a scarce medicine in the nearest pharmacy **before** they go out.
+Mawjood helps patients in **Alexandria** find a scarce medicine in the nearest pharmacy **before** they go out.
+The search covers every district of the city, from Abu Qir to Hanoville (20 sample pharmacies, one per district).
 The patient searches by trade name or active ingredient, sees which nearby pharmacies have it (list or map),
 reserves 1 to 3 packs and picks them up with a 4-digit code within 2 hours. Pharmacists keep their stock up to date
 and handle the reservations. The admin verifies pharmacies, manages the medicine catalog and reads the shortage report.
@@ -20,7 +21,7 @@ All demo accounts use the password `Mawjood2026`.
 
 | User type | Phone | What to try |
 |---|---|---|
-| Patient | 01000000001 | Search "Concor" (found) and "Augmentin" (not found, alternatives, notify me), reserve, my reservations |
+| Patient | 01000000001 | Search "Concor" in All Alexandria (found in many districts), "Augmentin" with 5 km (not found, alternatives, notify me) then All Alexandria (found in Abu Qir), reserve, my reservations |
 | Pharmacist | 01000000002 | Accept / reject the reservation, confirm the pickup code, update stock, upload a stock file, local demand |
 | Admin | 01000000003 | Approve "Nour Pharmacy", edit the catalog, confirm a wrong-stock report, shortage report of last month |
 
@@ -72,7 +73,9 @@ web/  HTML + CSS + JavaScript   --rpc-->  Postgres functions (backend)  -->  Pos
 ## Run it yourself
 
 1. Create a free Supabase project and run, in the SQL editor, `001_schema.sql`, `002_backend.sql`,
-   `003_cron.sql`, then `supabase/seed/demo_data.sql`, then `004_arabic_names.sql` and `005_demo_safety.sql`.
+   `003_cron.sql`, then `supabase/seed/demo_data.sql`, then `004_arabic_names.sql`, `005_demo_safety.sql`,
+   `006_alexandria.sql` (moves the sample data to Alexandria and adds a pharmacy in every district) and
+   `007_demo_fresh_stock.sql` (keeps the sample stock times recent, demo only).
 2. Put your project URL and publishable key in `web/js/config.js`.
 3. Serve the folder with any static server, for example `npx serve .`, and open `/web/`.
 
