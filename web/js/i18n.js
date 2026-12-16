@@ -15,16 +15,16 @@ const D = {
 
   // home
   'Which pharmacy in Alexandria has your medicine right now?': 'أنهي صيدلية في إسكندرية عندها الدواء بتاعك دلوقتي؟',
-  'Search once and see every pharmacy in the city that has it, from Abu Qir to Hanoville. Reserve up to 3 packs, and pick them up with a code within 2 hours.':
-    'دور مرة واحدة وشوف كل صيدلية في المدينة عندها الدواء، من أبو قير لحد الهانوفيل. احجز لحد 3 علب أو شرايط، واستلمهم بكود خلال ساعتين.',
+  'Search once and see every pharmacy in the city that has it, from Abu Qir to Hanoville. Order a pack or single strips and get a code at once: pick it up, or get it delivered.':
+    'دور مرة واحدة وشوف كل صيدلية في المدينة عندها الدواء، من أبو قير لحد الهانوفيل. اطلب علبة أو شرايط وخد كود على طول: استلمه من الصيدلية أو يوصلك لحد البيت.',
   'Medicine name, e.g. Concor or كونكور': 'اسم الدواء، مثلاً كونكور أو Concor', 'Medicine name': 'اسم الدواء', 'Search': 'بحث',
   'Create a patient account': 'اعمل حساب مريض', 'Register your pharmacy': 'سجّل صيدليتك',
   'Mawjood searches the pharmacies of all Alexandria and shows the nearest first.': 'موجود بيدور في صيدليات إسكندرية كلها ويوريك الأقرب الأول.',
   'East to west along the coast': 'من الشرق للغرب على البحر', 'How it works': 'بيشتغل إزاي',
   'By trade name or active ingredient, in English or Arabic.': 'بالاسم التجاري أو المادة الفعالة، عربي أو إنجليزي.',
   'Compare': 'قارن', 'See the pharmacies that have it on a list or on the map, nearest first.': 'شوف الصيدليات اللي عندها الدواء في قائمة أو على الخريطة، الأقرب الأول.',
-  'Reserve': 'احجز', 'Ask for 1 to 3 packs. The pharmacist accepts or rejects.': 'اطلب من 1 لـ 3 علب أو شرايط، والصيدلي يقبل أو يرفض.',
-  'Pick up': 'استلم', 'Show your 4-digit code at the pharmacy within 2 hours.': 'وري الكود (4 أرقام) في الصيدلية خلال ساعتين.',
+  'Reserve': 'احجز', 'Order': 'اطلب', 'Type how many packs or strips. The order is confirmed at once with a 4-digit code.': 'اكتب عدد العلب أو الشرايط. الطلب بيتأكد على طول بكود من 4 أرقام.',
+  'Pick up or delivery': 'استلام أو توصيل', 'Show the code at the pharmacy within 2 hours, or give it to the delivery person.': 'وري الكود في الصيدلية خلال ساعتين، أو ادّيه للمندوب.',
   'Patients': 'المرضى', 'Search, reserve, get a message when a missing medicine comes back, and report wrong stock.':
     'دور واحجز، وجالك إشعار لما الدواء الناقص يرجع، وبلّغ لو المخزن غلط.',
   'Create an account': 'اعمل حساب',
@@ -105,12 +105,12 @@ const D = {
   'Cancel this reservation?': 'تلغي الحجز ده؟',
 
   // notifications
-  'Reservation decisions and restock messages arrive here.': 'قرارات الحجز ورسايل رجوع الأدوية بتوصل هنا.', 'Restock alerts': 'تنبيهات رجوع الدواء',
+  'Order updates and restock messages arrive here.': 'تحديثات الطلبات ورسايل رجوع الأدوية بتوصل هنا.', 'Restock alerts': 'تنبيهات رجوع الدواء',
   'Medicine': 'الدواء', 'Area': 'المنطقة', 'Status': 'الحالة', 'Ends': 'بينتهي', 'Turn off': 'إيقاف', 'notified': 'اتبعت الإشعار', 'ended': 'انتهى',
   'No alerts.': 'مفيش تنبيهات.', 'No messages yet.': 'مفيش رسايل لسه.',
   'When a search finds nothing, press "Notify me when it is available" and we will tell you here when a pharmacy has it.':
     'لما البحث ميلاقيش حاجة، دوس "نبّهني لما يتوفر" وهنقولك هنا أول ما صيدلية يبقى عندها الدواء.',
-  'When a pharmacist accepts or rejects your reservation, you get a message here.': 'لما الصيدلي يقبل أو يرفض حجزك، هتلاقي رسالة هنا.',
+  'When your order is confirmed, sent out or cancelled, you get a message here.': 'لما طلبك يتأكد أو يخرج مع المندوب أو يتلغي، هتلاقي رسالة هنا.',
   'Messages the system sent to your phone.': 'الرسايل اللي السيستم بعتها لموبايلك.', 'No notifications yet': 'مفيش إشعارات لسه',
   'Reservation decisions and restock alerts will show up here.': 'قرارات الحجز وتنبيهات رجوع الأدوية هتظهر هنا.',
   'Reservation accepted': 'الحجز اتقبل', 'Reservation rejected': 'الحجز اترفض', 'Reservation expired': 'الحجز انتهى', 'New reservation': 'حجز جديد',

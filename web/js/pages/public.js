@@ -1,9 +1,9 @@
 // Pages for visitors: home, log in, create account, verify phone, forgot password, register a pharmacy.
-import { pub, session } from '../api.js?v=16';
-import { $, esc, when, toast, busy, values, readImage, phoneOk } from '../ui.js?v=16';
-import { icon } from '../icons.js?v=16';
-import { makeMap } from './common.js?v=16';
-import { PLACES, DEFAULT_PLACE } from '../config.js?v=16';
+import { pub, session } from '../api.js?v=17';
+import { $, esc, when, toast, busy, values, readImage, phoneOk } from '../ui.js?v=17';
+import { icon } from '../icons.js?v=17';
+import { makeMap } from './common.js?v=17';
+import { PLACES, DEFAULT_PLACE } from '../config.js?v=17';
 
 const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
 const PENDING = 'mawjood.pendingQuery';
@@ -40,7 +40,7 @@ export function home(el) {
     <div>
       <h1>Which pharmacy in Alexandria has your medicine right now?</h1>
       <p class="lead">Search once and see every pharmacy in the city that has it, from Abu Qir to Hanoville.
-        Reserve up to 3 packs, and pick them up with a code within 2 hours.</p>
+        Order a pack or single strips and get a code at once: pick it up, or get it delivered.</p>
       <form class="hero-search" id="hs" role="search">
         <input id="hq" placeholder="Medicine name, e.g. Concor or كونكور" aria-label="Medicine name" autocomplete="off" required>
         <button type="submit">${icon('search', 18)} Search</button>
@@ -58,8 +58,8 @@ export function home(el) {
   <ol class="steps" aria-label="How it works">
     <li><span class="n">1</span><b>Search</b><span>By trade name or active ingredient, in English or Arabic.</span></li>
     <li><span class="n">2</span><b>Compare</b><span>See the pharmacies that have it on a list or on the map, nearest first.</span></li>
-    <li><span class="n">3</span><b>Reserve</b><span>Ask for 1 to 3 packs. The pharmacist accepts or rejects.</span></li>
-    <li><span class="n">4</span><b>Pick up</b><span>Show your 4-digit code at the pharmacy within 2 hours.</span></li>
+    <li><span class="n">3</span><b>Order</b><span>Type how many packs or strips. The order is confirmed at once with a 4-digit code.</span></li>
+    <li><span class="n">4</span><b>Pick up or delivery</b><span>Show the code at the pharmacy within 2 hours, or give it to the delivery person.</span></li>
   </ol>
 
   <section class="audience">

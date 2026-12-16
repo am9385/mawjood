@@ -1,11 +1,11 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call } from '../api.js?v=16';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=16';
-import { icon } from '../icons.js?v=16';
-import { makeMap, pinIcon, meIcon } from './common.js?v=16';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=16';
-import { RADII, ALL_CITY_KM } from '../config.js?v=16';
-import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=16';
+import { call } from '../api.js?v=17';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=17';
+import { icon } from '../icons.js?v=17';
+import { makeMap, pinIcon, meIcon } from './common.js?v=17';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=17';
+import { RADII, ALL_CITY_KM } from '../config.js?v=17';
+import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=17';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
@@ -447,7 +447,7 @@ export async function inbox(el) {
   const active = list.filter(a => a.active);
   const alertState = a => (a.active ? pill('active', 'waiting') : a.sent_at ? pill('accepted', 'notified')
     : new Date(a.expires_at) < new Date() ? pill('expired', 'ended') : pill('cancelled', 'cancelled'));
-  el.innerHTML = `<div class="page-head"><div><h1>Notifications</h1><p class="sub">Reservation decisions and restock messages arrive here.</p></div></div>
+  el.innerHTML = `<div class="page-head"><div><h1>Notifications</h1><p class="sub">Order updates and restock messages arrive here.</p></div></div>
     <h2 style="margin-top:0">Restock alerts <span class="count">${active.length}</span></h2>
     ${list.length ? `<div class="table-wrap"><table><tr><th>Medicine</th><th>Area</th><th>Status</th><th>Ends</th><th></th></tr>
     ${list.map(a => `<tr><td><strong>${esc(a.medicine)}</strong></td><td>${Number(a.radius_km) >= ALL_CITY_KM ? 'All Alexandria' : a.radius_km + ' km'}</td>
@@ -459,7 +459,7 @@ export async function inbox(el) {
     ${msgs.length ? `<div class="table-wrap">${msgs.map(n => `<div class="msg"><span class="msg-i">${icon('bell', 18)}</span>
       <div style="flex:1;min-width:0"><div class="row"><strong>${esc(n.title)}</strong><span class="spacer"></span>
       <span class="muted small" title="${esc(when(n.at))}">${ago(n.at)}</span></div><div>${esc(n.body)}</div></div></div>`).join('')}</div>`
-      : `<div class="start">${icon('bell', 26)}<div><strong>No messages yet.</strong><span class="muted">When a pharmacist accepts or rejects your reservation, you get a message here.</span></div></div>`}`;
+      : `<div class="start">${icon('bell', 26)}<div><strong>No messages yet.</strong><span class="muted">When your order is confirmed, sent out or cancelled, you get a message here.</span></div></div>`}`;
   $$('[data-c]').forEach(b => (b.onclick = () => busy(b, async () => {
     await call('cancel_alert', { p_id: Number(b.dataset.c) }); toast('Alert turned off.'); inbox(el);
   })));
