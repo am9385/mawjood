@@ -1,50 +1,104 @@
 // Pages for visitors: home, log in, create account, verify phone, forgot password, register a pharmacy.
 import { pub, session } from '../api.js';
 import { $, esc, toast, busy, values, readImage, phoneOk } from '../ui.js';
+import { icon } from '../icons.js';
 import { smsBox, loadSms, makeMap } from './common.js';
-import { PLACES } from '../config.js';
+import { PLACES, DEFAULT_PLACE } from '../config.js';
 
 const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
+const PENDING = 'mawjood.pendingQuery';
+const keep = q => { try { sessionStorage.setItem(PENDING, q); } catch { /* private mode */ } };
+const takePending = () => { try { const q = sessionStorage.getItem(PENDING); sessionStorage.removeItem(PENDING); return q; } catch { return null; } };
+
+// the districts drawn as stops of one tram line (schematic, east to west, 3 rows)
+function tramLine() {
+  const names = Object.keys(PLACES);
+  const perRow = 7, W = 580, x0 = 52, gap = (W - 2 * x0) / (perRow - 1), rowH = 92, y0 = 30;
+  const pts = names.map((n, i) => {
+    const r = Math.floor(i / perRow), c = i % perRow;
+    const x = r % 2 === 0 ? W - x0 - c * gap : x0 + c * gap;
+    return { n, x, y: y0 + r * rowH };
+  });
+  let d = `M${pts[0].x},${pts[0].y}`;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    if (a.y === b.y) d += ` L${b.x},${b.y}`;
+    else { const side = a.x > W / 2 ? 1 : -1; const cx = a.x + side * 46; d += ` C${cx},${a.y} ${cx},${b.y} ${b.x},${b.y}`; }
+  }
+  const H = y0 + 2 * rowH + 34;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of the ${names.length} Alexandria districts that Mawjood covers">
+    <path d="${d}" fill="none" stroke="#F4C430" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    ${pts.map((p, i) => `<g class="stop ${i === 0 || i === pts.length - 1 ? 'hit' : ''}">
+      <circle cx="${p.x}" cy="${p.y}" r="${i === 0 || i === pts.length - 1 ? 8 : 6}" fill="#1B3A8C" stroke="#fff" stroke-width="3"/>
+      <text x="${p.x}" y="${p.y + 26}" text-anchor="middle">${esc(p.n)}</text></g>`).join('')}
+  </svg>`;
+}
 
 export function home(el) {
   el.innerHTML = `
   <section class="hero">
     <div>
-      <h1>Find your medicine in the nearest pharmacy, before you go out.</h1>
-      <p>Mawjood shows which nearby pharmacies have a scarce medicine right now, lets you reserve it for 2 hours,
-         and tells you when it comes back in stock.</p>
-      <div class="row"><a class="btn" href="#/register">Create a patient account</a><a class="btn ghost" href="#/login">Log in</a></div>
+      <h1>Which pharmacy in Alexandria has your medicine right now?</h1>
+      <p class="lead">Search once and see every pharmacy in the city that has it, from Abu Qir to Hanoville.
+        Reserve up to 3 packs, and pick them up with a code within 2 hours.</p>
+      <form class="hero-search" id="hs" role="search">
+        <input id="hq" placeholder="Medicine name, e.g. Concor or كونكور" aria-label="Medicine name" autocomplete="off" required>
+        <button type="submit">${icon('search', 18)} Search</button>
+      </form>
+      <div class="hero-links"><a href="#/register">Create a patient account</a><a href="#/register-pharmacy">Register your pharmacy</a></div>
     </div>
-    <div class="hero-card">
-      <h3 style="margin-top:0">How it works</h3>
-      <ol><li>Search by trade name or active ingredient.</li><li>See the pharmacies on a list or a map.</li>
-      <li>Reserve 1 to 3 packs and wait for the pharmacist.</li><li>Show your pickup code within 2 hours.</li></ol>
+    <div class="line-card">
+      <h3>${Object.keys(PLACES).length} districts, one search</h3>
+      <p>Mawjood searches the pharmacies of all Alexandria and shows the nearest first.</p>
+      ${tramLine()}
+      <div class="line-legend"><span><i class="dot" style="background:#F4C430"></i>East to west along the coast</span></div>
     </div>
   </section>
-  <section class="grid roles">
-    <div class="card"><h3>Patients</h3><p class="muted">Search, reserve, restock alerts and wrong-stock reports.</p></div>
-    <div class="card"><h3>Pharmacists</h3><p class="muted">Update the stock (or upload a file), accept reservations and see the local demand.
-      <br><a href="#/register-pharmacy">Register your pharmacy</a></p></div>
-    <div class="card"><h3>Admin</h3><p class="muted">Verify pharmacies, manage the medicine catalog, reports and the monthly shortage report.</p></div>
+
+  <ol class="steps" aria-label="How it works">
+    <li><span class="n">1</span><b>Search</b><span>By trade name or active ingredient, in English or Arabic.</span></li>
+    <li><span class="n">2</span><b>Compare</b><span>See the pharmacies that have it on a list or on the map, nearest first.</span></li>
+    <li><span class="n">3</span><b>Reserve</b><span>Ask for 1 to 3 packs. The pharmacist accepts or rejects.</span></li>
+    <li><span class="n">4</span><b>Pick up</b><span>Show your 4-digit code at the pharmacy within 2 hours.</span></li>
+  </ol>
+
+  <section class="audience">
+    <div>${icon('user', 26)}<h3>Patients</h3><p>Search, reserve, get a message when a missing medicine comes back, and report wrong stock.</p>
+      <a href="#/register">Create an account</a></div>
+    <div>${icon('store', 26)}<h3>Pharmacies</h3><p>Keep your stock up to date, upload it from Excel, accept reservations and see what people near you can not find.</p>
+      <a href="#/register-pharmacy">Register your pharmacy</a></div>
+    <div>${icon('shield', 26)}<h3>Admin</h3><p>Checks every pharmacy license, keeps the medicine list, reviews reports and reads the monthly shortage report.</p></div>
   </section>
-  <div class="card note small"><strong>Demo accounts</strong> (password <code>Mawjood2026</code>):
-    patient 01000000001, pharmacist 01000000002, admin 01000000003.</div>`;
+
+  <div class="demo">${icon('user', 18)}<span><b style="color:var(--ink)">Try the demo.</b> Password <code>Mawjood2026</code> for
+    patient <code>01000000001</code>, pharmacist <code>01000000002</code> and admin <code>01000000003</code>.</span></div>`;
+  $('#hs').onsubmit = e => {
+    e.preventDefault();
+    keep($('#hq').value.trim());
+    toast('Log in as a patient to see the results.');
+    location.hash = '#/login';
+  };
 }
 
 function afterLogin(r) {
   session.set({ token: r.token, role: r.role, name: r.name });
   toast(`Welcome, ${r.name}.`);
-  location.hash = '#' + HOME[r.role];
+  const q = takePending();
+  location.hash = '#' + HOME[r.role] + (r.role === 'patient' && q ? `?q=${encodeURIComponent(q)}` : '');
 }
 
+const areaOptions = sel => Object.keys(PLACES).map(p => `<option ${p === sel ? 'selected' : ''}>${p}</option>`).join('');
+
 export function login(el) {
-  el.innerHTML = `<h1>Log in</h1><p class="sub">Patients, pharmacists and the admin use the same page.</p>
-  <form class="card form" id="f">
-    <label>Phone number</label><input name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" required>
-    <label>Password</label><input name="password" type="password" required>
-    <button type="submit">Log in</button>
-    <p class="small"><a href="#/forgot">Forgot your password?</a> · <a href="#/register">Create an account</a></p>
-  </form>`;
+  el.innerHTML = `<div class="auth">
+    <div class="side"><h1>Log in to Mawjood</h1><p class="sub">Patients, pharmacists and the admin use the same page.
+      Each one goes to their own pages after logging in.</p></div>
+    <form class="panel form" id="f">
+      <label for="ph">Phone number</label><input id="ph" name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" required>
+      <label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required>
+      <button type="submit">Log in</button>
+      <div class="auth-links"><a href="#/forgot">Forgot your password?</a><a href="#/register">Create an account</a></div>
+    </form></div>`;
   $('#f').onsubmit = e => {
     e.preventDefault();
     const v = values(e.target);
@@ -59,14 +113,18 @@ export function login(el) {
 }
 
 export function register(el) {
-  el.innerHTML = `<h1>Create a patient account</h1><p class="sub">We send a 6-digit code to your phone to check the number.</p>
-  <form class="card form" id="f">
-    <label>Full name</label><input name="name" required>
-    <label>Phone number</label><input name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" required>
-    <label>Area</label><select name="area">${Object.keys(PLACES).map(p => `<option>${p.replace(/ \(.*/, '')}</option>`).join('')}</select>
-    <label>Password (at least 8 characters)</label><input name="password" type="password" minlength="8" required>
-    <button type="submit">Create account</button>
-  </form>`;
+  el.innerHTML = `<div class="auth">
+    <div class="side"><h1>Create a patient account</h1><p class="sub">We send a 6-digit code to your phone to check the number.
+      Your district is where the search starts; you can change it at any time.</p></div>
+    <form class="panel form" id="f">
+      <label for="nm">Full name</label><input id="nm" name="name" autocomplete="name" required>
+      <label for="ph">Phone number</label><input id="ph" name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" required>
+      <label for="ar">Your district in Alexandria</label><select id="ar" name="area">${areaOptions(DEFAULT_PLACE)}</select>
+      <label for="pw">Password</label><input id="pw" name="password" type="password" minlength="8" autocomplete="new-password" required>
+      <div class="hint">At least 8 characters.</div>
+      <button type="submit">Create account</button>
+      <div class="auth-links"><span class="muted">Already have an account?</span><a href="#/login">Log in</a></div>
+    </form></div>`;
   $('#f').onsubmit = e => {
     e.preventDefault();
     const v = values(e.target);
@@ -81,12 +139,15 @@ export function register(el) {
 
 export function verify(el, params) {
   const phone = params.phone || '';
-  el.innerHTML = `<h1>Verify your phone</h1><p class="sub">Enter the 6-digit code sent to ${esc(phone)}. It expires after 5 minutes.</p>
-  <div class="grid"><form class="card form" id="f">
-    <label>Code</label><input name="code" inputmode="numeric" maxlength="6" required>
-    <button type="submit">Verify</button>
-    <button type="button" class="ghost" id="resend" style="width:100%;margin-top:8px">Send a new code</button>
-  </form>${smsBox(phone)}</div>`;
+  el.innerHTML = `<div class="auth">
+    <div class="side"><h1>Check your phone</h1><p class="sub">Enter the 6-digit code we sent to <b>${esc(phone)}</b>. It works for 5 minutes.</p>
+      ${smsBox(phone)}</div>
+    <form class="panel form" id="f">
+      <label for="cd">Code</label><input id="cd" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"
+        style="font-size:24px;letter-spacing:.4em;text-align:center" required>
+      <button type="submit">Verify</button>
+      <button type="button" class="ghost" id="resend" style="width:100%;margin-top:10px">Send a new code</button>
+    </form></div>`;
   loadSms(phone);
   $('#smsrefresh').onclick = () => loadSms(phone);
   $('#resend').onclick = e => busy(e.target, async () => {                     // 1.3
@@ -99,14 +160,16 @@ export function verify(el, params) {
 }
 
 export function forgot(el) {
-  el.innerHTML = `<h1>Reset your password</h1><p class="sub">We send a 6-digit code to your registered phone.</p>
-  <div class="grid"><form class="card form" id="f">
-    <label>Phone number</label><input name="phone" id="phone" inputmode="numeric" required>
-    <button type="button" class="ghost" id="send" style="width:100%;margin-top:12px">Send code</button>
-    <label>Code</label><input name="code" inputmode="numeric" maxlength="6">
-    <label>New password</label><input name="password" type="password" minlength="8">
-    <button type="submit">Save new password</button>
-  </form>${smsBox('')}</div>`;
+  el.innerHTML = `<div class="auth">
+    <div class="side"><h1>Reset your password</h1><p class="sub">We send a 6-digit code to your registered phone.
+      The shared demo accounts can not be reset.</p>${smsBox('')}</div>
+    <form class="panel form" id="f">
+      <label for="phone">Phone number</label><input name="phone" id="phone" inputmode="numeric" placeholder="01xxxxxxxxx" required>
+      <button type="button" class="ghost" id="send" style="width:100%;margin-top:12px">Send code</button>
+      <label for="cd">Code</label><input id="cd" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+      <label for="pw">New password</label><input id="pw" name="password" type="password" minlength="8" autocomplete="new-password">
+      <button type="submit">Save new password</button>
+    </form></div>`;
   const phone = () => $('#phone').value.trim();
   loadSms('');
   $('#smsrefresh').onclick = () => loadSms(phone());
@@ -118,34 +181,39 @@ export function forgot(el) {
     const v = values(e.target);
     busy(e.submitter, async () => {
       await pub('reset_password', { p_phone: v.phone.trim(), p_code: v.code.trim(), p_password: v.password });
-      toast('Password changed. You can log in now.'); location.hash = '#/login';
+      toast('Password saved. You can log in now.'); location.hash = '#/login';
     });
   };
 }
 
 export function registerPharmacy(el) {
-  el.innerHTML = `<h1>Register a pharmacy</h1><p class="sub">The admin checks the license before the pharmacy appears in search.</p>
-  <form class="card" id="f"><div class="grid">
-    <div><label>Pharmacy name</label><input name="name" required>
-      <label>Address</label><input name="address" required>
-      <label>Area</label><select name="area">${Object.keys(PLACES).map(p => `<option>${p.replace(/ \(.*/, '')}</option>`).join('')}</select>
-      <label>Pharmacy phone</label><input name="pphone" required>
-      <label>Working hours</label><input name="hours" placeholder="9 AM - 2 AM" required></div>
-    <div><label>Pharmacist name</label><input name="owner" required>
-      <label>Your mobile (used to log in)</label><input name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" required>
-      <label>Password (at least 8 characters)</label><input name="password" type="password" minlength="8" required>
-      <label>Copy of the pharmacy license (image)</label><input name="license" type="file" accept="image/*" required></div>
+  el.innerHTML = `<div class="page-head"><div><h1>Register your pharmacy</h1>
+    <p class="sub">The admin checks the license first. After that, your pharmacy appears in the search of all Alexandria.</p></div></div>
+  <form class="panel" id="f"><div class="grid">
+    <div><h3>The pharmacy</h3>
+      <label for="n">Pharmacy name</label><input id="n" name="name" required>
+      <label for="a">Address</label><input id="a" name="address" placeholder="Street, district" required>
+      <label for="ar">District</label><select id="ar" name="area">${areaOptions(DEFAULT_PLACE)}</select>
+      <label for="pp">Pharmacy phone</label><input id="pp" name="pphone" inputmode="tel" required>
+      <label for="h">Working hours</label><input id="h" name="hours" placeholder="9 AM - 2 AM" required></div>
+    <div><h3>The pharmacist</h3>
+      <label for="o">Your name</label><input id="o" name="owner" required>
+      <label for="ph">Your mobile (used to log in)</label><input id="ph" name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" required>
+      <label for="pw">Password</label><input id="pw" name="password" type="password" minlength="8" autocomplete="new-password" required>
+      <div class="hint">At least 8 characters.</div>
+      <label for="lc">Copy of the pharmacy license (image)</label><input id="lc" name="license" type="file" accept="image/*" required></div>
   </div>
-  <label>Pin the pharmacy location on the map (click on the map)</label>
-  <div id="pinmap" class="map small-map"></div><p class="muted small" id="pin">No location yet.</p>
-  <button type="submit">Send registration</button></form>`;
+  <label>Pin the pharmacy on the map</label>
+  <div id="pinmap" class="map small-map"></div><p class="hint" id="pin">Click on the map where the pharmacy is. Choosing the district moves the map there.</p>
+  <button type="submit" style="margin-top:14px">Send registration</button></form>`;
   let pos = null, marker = null;
-  const [lat, lng] = PLACES['New Alamein'];
-  const map = makeMap('pinmap', lat, lng, 13);
+  const [lat, lng] = PLACES[DEFAULT_PLACE];
+  const map = makeMap('pinmap', lat, lng, 14);
+  $('#ar').onchange = e => map.setView(PLACES[e.target.value], 15);
   map.on('click', ev => {                                                     // 4.2
     pos = ev.latlng;
     if (marker) marker.setLatLng(pos); else marker = L.marker(pos).addTo(map);
-    $('#pin').textContent = `Location: ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
+    $('#pin').textContent = `Location saved: ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
   });
   $('#f').onsubmit = e => {
     e.preventDefault();
@@ -156,7 +224,8 @@ export function registerPharmacy(el) {
       await pub('register_pharmacy', { p_owner_name: v.owner, p_phone: v.phone.trim(), p_password: v.password, p_name: v.name,
         p_address: v.address, p_pharmacy_phone: v.pphone, p_hours: v.hours, p_area: v.area,
         p_lat: pos?.lat ?? null, p_lng: pos?.lng ?? null, p_license: license });
-      el.innerHTML = `<div class="card"><h1>Registration sent</h1><p>Your pharmacy is waiting for the admin to check the license.
+      el.innerHTML = `<div class="panel" style="max-width:560px;margin:20px auto;text-align:center">${icon('check', 40)}
+        <h1>Registration sent</h1><p class="sub" style="margin-inline:auto">Your pharmacy is waiting for the admin to check the license.
         You can log in now with your mobile number to see the status.</p><a class="btn" href="#/login">Log in</a></div>`;
     });
   };

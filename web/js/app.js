@@ -1,6 +1,7 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
 import { session, call } from './api.js';
 import { $, esc, toast } from './ui.js';
+import { icon } from './icons.js';
 import * as publicPages from './pages/public.js';
 import * as patient from './pages/patient.js';
 import * as pharmacist from './pages/pharmacist.js';
@@ -33,13 +34,13 @@ const ROUTES = {
 };
 
 const MENUS = {
-  guest: [['/', 'Home'], ['/login', 'Log in'], ['/register', 'Create account'], ['/register-pharmacy', 'Register a pharmacy']],
-  patient: [['/patient/search', 'Search'], ['/patient/reservations', 'My reservations'], ['/patient/alerts', 'My alerts'],
-            ['/patient/notifications', 'Notifications']],
-  pharmacist: [['/pharmacist/requests', 'Reservations'], ['/pharmacist/stock', 'Stock'], ['/pharmacist/upload', 'Upload file'],
-               ['/pharmacist/demand', 'Local demand'], ['/pharmacist/notifications', 'Notifications']],
-  admin: [['/admin/pharmacies', 'Pharmacies'], ['/admin/catalog', 'Catalog'], ['/admin/reports', 'Wrong-stock reports'],
-          ['/admin/shortage', 'Shortage report']],
+  guest: [['/', 'Home', 'pin'], ['/register-pharmacy', 'For pharmacies', 'store'], ['/register', 'Create account', 'user'], ['/login', 'Log in', 'logout']],
+  patient: [['/patient/search', 'Search', 'search'], ['/patient/reservations', 'Reservations', 'ticket'], ['/patient/alerts', 'Alerts', 'alarm'],
+            ['/patient/notifications', 'Notifications', 'bell']],
+  pharmacist: [['/pharmacist/requests', 'Reservations', 'inbox'], ['/pharmacist/stock', 'Stock', 'box'], ['/pharmacist/upload', 'Upload', 'upload'],
+               ['/pharmacist/demand', 'Demand', 'chart'], ['/pharmacist/notifications', 'Notifications', 'bell']],
+  admin: [['/admin/pharmacies', 'Pharmacies', 'store'], ['/admin/catalog', 'Catalog', 'pill'], ['/admin/reports', 'Reports', 'flag'],
+          ['/admin/shortage', 'Shortage', 'file']],
 };
 
 export const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
@@ -52,10 +53,17 @@ function parse() {
 
 function drawHeader(path) {
   const s = session.get();
-  const menu = MENUS[s?.role || 'guest'];
-  $('#nav').innerHTML = menu.map(([p, t]) => `<a href="#${p}" class="${p === path ? 'active' : ''}">${t}</a>`).join('');
+  const role = s?.role || 'guest';
+  const menu = MENUS[role];
+  document.body.classList.toggle('logged', !!s);
+  const link = ([p, t, ic], withIcon) => `<a href="#${p}" class="${p === path ? 'active' : ''} ${p === '/login' ? 'cta' : ''}"
+    ${p === path ? 'aria-current="page"' : ''}>${withIcon ? icon(ic, 22) : ''}<span>${t}</span></a>`;
+  $('#nav').innerHTML = menu.map(m => link(m, false)).join('');
+  $('#tabbar').innerHTML = s ? menu.map(m => link(m, true)).join('') : '';
   $('#userbox').innerHTML = s
-    ? `<span>${esc(s.name)}</span><span class="role-tag">${esc(s.role)}</span><button class="ghost small" id="logout">Log out</button>`
+    ? `<div class="who"><span class="avatar" aria-hidden="true">${esc((s.name || '?').trim()[0].toUpperCase())}</span>
+        <span class="who-text"><b>${esc(s.name)}</b><span>${esc(s.role)}</span></span></div>
+       <button class="ghost small" id="logout" title="Log out">${icon('logout', 17)}<span class="hide-sm">Log out</span></button>`
     : '';
   const lo = $('#logout');
   if (lo) lo.onclick = async () => {
@@ -76,8 +84,8 @@ async function render() {
   if (!route.role && s && ['/login', '/register', '/'].includes(path)) { location.hash = '#' + HOME[s.role]; return; }
   drawHeader(path);
   const el = $('#app');
-  el.innerHTML = '<p class="muted">Loading...</p>';
-  try { await route.page(el, params); } catch (e) { el.innerHTML = `<div class="card note">${esc(e.message)}</div>`; }
+  el.innerHTML = '<div class="skel h1"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>';
+  try { await route.page(el, params); } catch (e) { el.innerHTML = `<div class="empty">${icon('warn', 30)}<strong>This page could not load</strong>${esc(e.message)}</div>`; }
   window.scrollTo(0, 0);
 }
 

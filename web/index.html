@@ -2,23 +2,31 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mawjood | Find your medicine</title>
-  <meta name="description" content="Mawjood helps patients find and reserve scarce medicines in nearby pharmacies.">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mawjood | Find your medicine in Alexandria</title>
+  <meta name="description" content="Mawjood shows which pharmacies in Alexandria have a scarce medicine right now, and lets you reserve it.">
+  <meta name="theme-color" content="#1B3A8C">
   <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@500;700&display=swap">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#/"><img src="img/logo.svg" alt="" width="30" height="30"><span>Mawjood <small>موجود</small></span></a>
-    <nav id="nav"></nav>
-    <div id="userbox"></div>
+    <div class="topbar-in">
+      <a class="brand" href="#/"><img src="img/logo.svg" alt="" width="34" height="34"><span class="brand-name">Mawjood</span><span class="brand-ar" lang="ar">موجود</span></a>
+      <nav id="nav" aria-label="Main"></nav>
+      <div id="userbox"></div>
+    </div>
   </header>
   <main id="app" aria-live="polite"></main>
+  <nav id="tabbar" aria-label="Pages"></nav>
   <div id="toast" role="status"></div>
   <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="modal-box" id="modal-box"></div></div>
-  <footer class="foot">Mawjood · CSE251 Software Engineering project · Anas Mohamed (22101300) · Alamein International University</footer>
+  <footer class="foot"><span>Mawjood covers every district of Alexandria, from Abu Qir to Hanoville.</span>
+    <span>CSE251 Software Engineering project by Anas Mohamed (22101300), Alamein International University</span></footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>

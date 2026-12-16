@@ -1,6 +1,7 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
 import { call } from '../api.js';
-import { $, $$, esc, pill, when, toast, busy, modal, closeModal } from '../ui.js';
+import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal } from '../ui.js';
+import { icon } from '../icons.js';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
@@ -9,7 +10,7 @@ async function pharmacyBanner() {
   const msg = { pending: 'Your pharmacy is waiting for the admin to check the license. It does not appear in search yet.',
     rejected: `Your registration was rejected. Reason: ${esc(p.reject_reason)}`,
     hidden: 'Your pharmacy is hidden from search after 3 confirmed wrong-stock reports. Please contact the admin.' }[p.status];
-  return { p, html: `<div class="card note"><strong>${esc(p.name)}</strong> ${pill(p.status)}<br>${msg}</div>` };
+  return { p, html: `<div class="note" style="margin-bottom:18px"><div class="row"><strong>${esc(p.name)}</strong> ${pill(p.status)}</div>${msg}</div>` };
 }
 
 export async function requests(el) {                                         // 11.1 - 11.3, 12.1
@@ -17,32 +18,38 @@ export async function requests(el) {                                         // 
   const list = p ? await call('pending_requests') : [];
   const waiting = list.filter(r => r.status === 'waiting');
   const accepted = list.filter(r => r.status === 'accepted');
-  el.innerHTML = `<div class="row"><div><h1>Reservations ${p ? '· ' + esc(p.name) : ''}</h1>
-    <p class="sub">Accept or reject new requests. Accepted reservations expire after 2 hours.</p></div>
-    <span class="spacer"></span><button class="ghost" id="ref">Refresh</button></div>${html}
-    <form class="card row" id="pk"><strong>Confirm a pickup</strong><input name="code" inputmode="numeric" maxlength="4" placeholder="4-digit code" style="width:160px">
-      <button type="submit">Confirm pickup</button><span class="muted small">Enter the code the patient shows you.</span></form>
-    <h2>New requests (${waiting.length})</h2>
-    ${waiting.length ? waiting.map(r => `<div class="card"><div class="row"><strong>${esc(r.medicine)}</strong> × ${r.packs}
-        ${r.rx_only ? '<span class="pill pending">Prescription</span>' : ''}<span class="spacer"></span><span class="muted small">${when(r.created_at)}</span></div>
-      <div class="muted small">${esc(r.patient)} · ${esc(r.patient_phone)}</div>
-      <div class="row" style="margin-top:10px">${r.photo ? `<button class="small ghost" data-photo="${r.id}">View prescription</button>` : ''}
-        <button class="small" data-acc="${r.id}">Accept</button><button class="small danger" data-rej="${r.id}">Reject</button></div></div>`).join('')
-      : '<div class="card empty">No new requests.</div>'}
-    <h2>Accepted, waiting for pickup (${accepted.length})</h2>
+  const old = p ? (await call('stock_list', { p_query: '' })).filter(x => x.outdated).length : 0;
+  el.innerHTML = `<div class="page-head"><div><h1>Reservations</h1>
+    <p class="sub">${p ? esc(p.name) + ', ' + esc(p.area) + '. ' : ''}Accept or reject new requests. Accepted reservations expire after 2 hours.</p></div>
+    <button class="ghost" id="ref">${icon('refresh', 17)} Refresh</button></div>${html}
+    <div class="stats"><div class="stat ${waiting.length ? 'alert' : ''}"><b>${waiting.length}</b><span>new requests</span></div>
+      <div class="stat"><b>${accepted.length}</b><span>waiting for pickup</span></div>
+      <div class="stat ${old ? 'alert' : ''}"><b>${old}</b><span>medicines not updated in 48 h</span>${old ? ' <a class="small" href="#/pharmacist/stock">Update</a>' : ''}</div></div>
+    <form class="pickup" id="pk"><strong>Confirm a pickup</strong>
+      <input name="code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="4-digit pickup code" autocomplete="off">
+      <button type="submit" class="yellow">${icon('check', 18)} Confirm pickup</button><span class="muted small">Enter the code the patient shows you.</span></form>
+    <h2>New requests <span class="count">${waiting.length}</span></h2>
+    ${waiting.length ? waiting.map(r => `<div class="req"><div class="row"><strong style="font-size:16px">${esc(r.medicine)}</strong><span class="muted">× ${r.packs}</span>
+        ${r.rx_only ? '<span class="pill rx">Prescription</span>' : ''}<span class="spacer"></span><span class="muted small">${ago(r.created_at)}</span></div>
+      <div class="muted small" style="margin-top:2px">${esc(r.patient)} · ${esc(r.patient_phone)}</div>
+      <div class="row" style="margin-top:12px">${r.photo ? `<button class="small ghost" data-photo="${r.id}">View prescription</button>` : ''}
+        <button class="small" data-acc="${r.id}">${icon('check', 16)} Accept</button><button class="small ghost" data-rej="${r.id}">Reject</button></div></div>`).join('')
+      : `<div class="empty">${icon('inbox', 30)}<strong>No new requests</strong>New reservations appear here. Press Refresh to check again.</div>`}
+    <h2>Waiting for pickup <span class="count">${accepted.length}</span></h2>
     ${accepted.length ? `<div class="table-wrap"><table><tr><th>Medicine</th><th>Packs</th><th>Patient</th><th>Time left</th></tr>
-      ${accepted.map(r => `<tr><td>${esc(r.medicine)}</td><td>${r.packs}</td><td>${esc(r.patient)}</td><td>${r.minutes_left} min</td></tr>`).join('')}</table></div>`
-      : '<div class="card empty">Nothing waiting for pickup.</div>'}`;
+      ${accepted.map(r => `<tr><td><strong>${esc(r.medicine)}</strong></td><td>${r.packs}</td><td>${esc(r.patient)}</td>
+        <td><div class="barcell"><div class="bar"><i style="width:${Math.max(3, Math.min(100, r.minutes_left / 120 * 100))}%"></i></div>${r.minutes_left} min</div></td></tr>`).join('')}</table></div>`
+      : `<div class="empty">${icon('ticket', 30)}<strong>Nothing waiting for pickup</strong>Accepted reservations stay here until the patient comes or 2 hours pass.</div>`}`;
   $('#ref').onclick = () => requests(el);
   const byId = id => list.find(r => r.id === id);
-  $$('[data-photo]').forEach(b => (b.onclick = () => modal(`<h2 style="margin-top:0">Prescription photo</h2>
-    <img class="photo" src="${byId(b.dataset.photo).photo}" alt="Prescription photo"><div style="margin-top:12px"><button data-close>Close</button></div>`)));
+  $$('[data-photo]').forEach(b => (b.onclick = () => modal(`<h2>Prescription photo</h2>
+    <img class="photo" src="${esc(byId(b.dataset.photo).photo)}" alt="Prescription photo"><div style="margin-top:12px"><button data-close>Close</button></div>`)));
   $$('[data-acc]').forEach(b => (b.onclick = () => busy(b, async () => {
     await call('decide', { p_id: b.dataset.acc, p_accept: true, p_reason: null });
     toast('Accepted. The patient got a pickup code.'); requests(el);
   })));
   $$('[data-rej]').forEach(b => (b.onclick = () => {
-    const box = modal(`<h2 style="margin-top:0">Reject reservation</h2><form id="rj"><label>Reason (sent to the patient)</label>
+    const box = modal(`<h2>Reject reservation</h2><form id="rj"><label>Reason (sent to the patient)</label>
       <input name="reason" required placeholder="e.g. the last pack was sold"><div class="row" style="margin-top:12px">
       <button type="submit" class="danger">Reject</button><button type="button" class="ghost" data-close>Cancel</button></div></form>`);
     $('#rj', box).onsubmit = e => {
@@ -67,15 +74,16 @@ export async function stock(el, params) {                                    // 
   const q = params.q || '';
   const list = await call('stock_list', { p_query: q });
   const old = list.filter(s => s.outdated).length;
-  el.innerHTML = `<h1>Stock</h1><p class="sub">Change the status or the quantity and press Save. Patients see the change at once.</p>${html}
-    <form class="card row" id="sf"><input name="q" value="${esc(q)}" placeholder="Search your stock by medicine name" style="flex:1">
-      <button type="submit">Search</button></form>
-    ${old ? `<div class="note" style="margin-bottom:12px">${old === 1 ? '1 medicine was' : old + ' medicines were'} not updated in the last 48 hours (marked below).</div>` : ''}
+  el.innerHTML = `<div class="page-head"><div><h1>Stock</h1><p class="sub">Change the status or the quantity and press Save. Patients see the change at once.</p></div>
+    <a class="btn ghost" href="#/pharmacist/upload">${icon('upload', 17)} Upload a file</a></div>${html}
+    <form class="stock-search" id="sf" role="search"><input name="q" value="${esc(q)}" placeholder="Find a medicine in your stock" aria-label="Find a medicine">
+      <button type="submit" class="ghost">${icon('search', 17)} Find</button></form>
+    ${old ? `<div class="note" style="margin-bottom:14px">${icon('warn', 17)} ${old === 1 ? '1 medicine was' : old + ' medicines were'} not updated in the last 48 hours. Patients see a warning on these. They are marked in the table.</div>` : ''}
     <div class="table-wrap"><table><tr><th>Medicine</th><th>Status</th><th>Quantity</th><th>Last update</th><th></th></tr>
-    ${list.map(s => `<tr><td><strong>${esc(s.trade_name)}</strong> ${esc(s.strength)}<div class="muted small">${esc(s.form)}</div></td>
-      <td><select data-st="${s.medicine_id}">${['available', 'low', 'out'].map(x => `<option value="${x}" ${x === s.status ? 'selected' : ''}>${x === 'out' ? 'Out of stock' : x[0].toUpperCase() + x.slice(1)}</option>`).join('')}</select></td>
-      <td><input type="number" min="0" value="${s.quantity}" data-qty="${s.medicine_id}" style="width:90px"></td>
-      <td>${s.updated_at ? when(s.updated_at) : 'never'} ${s.outdated ? '<div class="warn-text">Not updated in 48 h</div>' : ''}</td>
+    ${list.map(s => `<tr class="${s.outdated ? 'old' : ''}"><td><strong>${esc(s.trade_name)}</strong> ${esc(s.strength)}<div class="muted small">${esc(s.form)}</div></td>
+      <td><select data-st="${s.medicine_id}" aria-label="Status of ${esc(s.trade_name)}" style="min-width:150px">${['available', 'low', 'out'].map(x => `<option value="${x}" ${x === s.status ? 'selected' : ''}>${x === 'out' ? 'Out of stock' : x === 'low' ? 'Low (few left)' : 'Available'}</option>`).join('')}</select></td>
+      <td><input type="number" min="0" value="${s.quantity}" data-qty="${s.medicine_id}" aria-label="Quantity of ${esc(s.trade_name)}" style="width:96px"></td>
+      <td>${s.updated_at ? ago(s.updated_at) : 'never'} ${s.outdated ? `<div class="warn-text">${icon('warn', 14)}Not updated in 48 h</div>` : ''}</td>
       <td><button class="small" data-save="${s.medicine_id}" ${p?.status === 'approved' ? '' : 'disabled'}>Save</button></td></tr>`).join('')}
     </table></div>`;
   $('#sf').onsubmit = e => { e.preventDefault(); location.hash = `#/pharmacist/stock?q=${encodeURIComponent(e.target.q.value)}`; };
@@ -91,11 +99,17 @@ const COLUMNS = ['trade_name', 'strength', 'status', 'quantity'];
 
 export async function upload(el) {                                           // 14.1 - 14.4
   const { html } = await pharmacyBanner();
-  el.innerHTML = `<h1>Update the whole stock from a file</h1><p class="sub">Upload an Excel (.xlsx) or CSV file that follows the template.</p>${html}
-    <div class="card"><div class="row"><button class="ghost" id="tpl">Download the Excel template</button>
-      <span class="muted small">Columns: ${COLUMNS.join(', ')}. Status is Available, Low or Out of stock.</span></div>
-      <label>Stock file</label><input type="file" id="file" accept=".xlsx,.xls,.csv">
-      <button id="go" style="margin-top:12px">Upload</button></div><div id="res"></div>`;
+  el.innerHTML = `<div class="page-head"><div><h1>Update the whole stock from a file</h1>
+    <p class="sub">Upload an Excel (.xlsx) or CSV file that follows the template. Every row that matches a medicine in your stock is updated.</p></div></div>${html}
+    <div class="grid" style="align-items:start">
+      <div class="panel"><h3>1. Get the template</h3><p class="muted">It already has your medicines and their current status.
+        Columns: ${COLUMNS.join(', ')}. Status is Available, Low or Out of stock.</p>
+        <button class="ghost" id="tpl">${icon('file', 17)} Download the Excel template</button></div>
+      <div class="panel"><h3>2. Upload it</h3>
+        <div class="dropzone">${icon('upload', 30)}<p class="muted" style="margin:8px 0 12px">Choose the filled file (.xlsx, .xls or .csv)</p>
+          <input type="file" id="file" accept=".xlsx,.xls,.csv" aria-label="Stock file"></div>
+        <button id="go" style="margin-top:14px;width:100%">Upload and update stock</button></div></div>
+    <div id="res" style="margin-top:16px"></div>`;
   $('#tpl').onclick = async () => {
     const list = await call('stock_list', { p_query: '' });
     const rows = list.map(s => ({ trade_name: s.trade_name, strength: s.strength, status: s.status === 'out' ? 'Out of stock' : s.status, quantity: s.quantity }));
@@ -111,15 +125,18 @@ export async function upload(el) {                                           // 
     const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
     const header = (XLSX.utils.sheet_to_json(sheet, { header: 1 })[0] || []).map(h => String(h).trim().toLowerCase());
     const r = await call('upload_stock', { p_columns: header, p_rows: rows.map(x => Object.fromEntries(Object.entries(x).map(([k, v]) => [k.trim().toLowerCase(), v]))) });
-    $('#res').innerHTML = `<div class="card"><strong>${r.updated} rows were updated, ${r.not_matched} rows were not matched.</strong>
-      ${r.not_matched ? `<div class="muted small">Not matched: ${r.not_matched_rows.map(esc).join(', ')}</div>` : ''}</div>`;
+    $('#res').innerHTML = `<div class="stats"><div class="stat"><b style="color:var(--ok)">${r.updated}</b><span>rows updated</span></div>
+      <div class="stat ${r.not_matched ? 'alert' : ''}"><b>${r.not_matched}</b><span>rows not matched</span></div></div>
+      ${r.not_matched ? `<div class="note small">Not matched: ${r.not_matched_rows.map(esc).join(', ')}. Check that the trade name and strength are written as in the template.</div>` : ''}`;
   });
 }
 
 export async function demand(el) {                                           // 16.1, 16.2
   const list = await call('local_demand');
-  el.innerHTML = `<h1>Local demand</h1><p class="sub">The 10 medicines most searched and not found within 3 km of your pharmacy in the last 7 days.</p>
-    ${list.length ? `<div class="table-wrap"><table><tr><th>#</th><th>Medicine</th><th>Searches not found</th></tr>
-      ${list.map((d, i) => `<tr><td>${i + 1}</td><td>${esc(d.medicine)}</td><td><strong>${d.searches}</strong></td></tr>`).join('')}</table></div>`
-      : '<div class="card empty">No searches yet: no missing medicines near you in the last 7 days.</div>'}`;
+  const max = Math.max(1, ...list.map(d => d.searches));
+  el.innerHTML = `<div class="page-head"><div><h1>Local demand</h1><p class="sub">The 10 medicines that patients searched for and did not find within 3 km of your pharmacy in the last 7 days. Good ones to stock.</p></div></div>
+    ${list.length ? `<div class="table-wrap"><table><tr><th style="width:56px">Rank</th><th>Medicine</th><th>Searches not found</th></tr>
+      ${list.map((d, i) => `<tr><td class="rank">${i + 1}</td><td><strong>${esc(d.medicine)}</strong></td>
+        <td><div class="barcell"><div class="bar"><i style="width:${d.searches / max * 100}%"></i></div><b>${d.searches}</b></div></td></tr>`).join('')}</table></div>`
+      : `<div class="empty">${icon('chart', 30)}<strong>No missing medicines near you</strong>Nobody searched for a missing medicine within 3 km in the last 7 days.</div>`}`;
 }

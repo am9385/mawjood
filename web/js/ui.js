@@ -7,7 +7,8 @@ export function esc(v) {
 }
 
 export function pill(status, text) {
-  return `<span class="pill ${esc(status)}">${esc(text || String(status).replace('_', ' '))}</span>`;
+  const t = String(text || String(status).replace('_', ' '));
+  return `<span class="pill ${esc(status)}">${esc(t.charAt(0).toUpperCase() + t.slice(1))}</span>`;
 }
 
 export function when(t) {
