@@ -1,10 +1,10 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call } from '../api.js?v=7';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=7';
-import { icon } from '../icons.js?v=7';
-import { makeMap, pinIcon, meIcon } from './common.js?v=7';
-import { pack3d, packThumb, makeTurnable } from '../pack.js?v=7';
-import { PLACES, DEFAULT_PLACE, RADII, ALL_CITY_KM } from '../config.js?v=7';
+import { call } from '../api.js?v=8';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=8';
+import { icon } from '../icons.js?v=8';
+import { makeMap, pinIcon, meIcon } from './common.js?v=8';
+import { pack3d, packThumb, makeTurnable } from '../pack.js?v=8';
+import { PLACES, DEFAULT_PLACE, RADII, ALL_CITY_KM } from '../config.js?v=8';
 
 const state = { where: DEFAULT_PLACE, lat: PLACES[DEFAULT_PLACE][0], lng: PLACES[DEFAULT_PLACE][1], radius: ALL_CITY_KM,
   last: null, view: 'list', query: '' };

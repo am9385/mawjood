@@ -1,6 +1,6 @@
 // A 3D medicine pack drawn with CSS: the user drags it to see every side.
 // It is a Mawjood design for the medicine (name, strength, form), not the maker's real box.
-import { esc } from './ui.js?v=7';
+import { esc } from './ui.js?v=8';
 
 // one color per category, so packs of the same kind look related
 const TONE = {
