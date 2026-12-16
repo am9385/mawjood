@@ -1,8 +1,9 @@
 // Admin pages: verify pharmacies (5), medicine catalog (18), wrong-stock reports (19), shortage report (20).
-import { call } from '../api.js?v=8';
-import { $, $$, esc, when, toast, busy, modal, closeModal } from '../ui.js?v=8';
-import { makeMap, pinIcon } from './common.js?v=8';
-import { icon } from '../icons.js?v=8';
+import { call } from '../api.js?v=9';
+import { $, $$, esc, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=9';
+import { makeMap, pinIcon } from './common.js?v=9';
+import { icon } from '../icons.js?v=9';
+import { medPhoto } from '../photo.js?v=9';
 
 export async function pharmacies(el) {                                       // 5.1 - 5.3
   const list = await call('pending_pharmacies');
@@ -49,9 +50,9 @@ export async function catalog(el, params) {                                  // 
     <form class="stock-search" id="sf" role="search"><input name="q" value="${esc(q)}" placeholder="Trade name, active ingredient or Arabic name" aria-label="Search the catalog">
       <select name="c" aria-label="Category" style="max-width:260px"><option value="">All categories</option>${cats.map(c => `<option ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
       <button type="submit" class="ghost">${icon('search', 17)} Find</button></form>
-    ${list.length ? `<div class="table-wrap"><table><tr><th>Trade name</th><th>Active ingredient</th><th>Strength and form</th><th>Category</th><th>Prescription</th><th></th></tr>
-    ${list.map(m => `<tr><td><strong>${esc(m.trade_name)}</strong>${m.name_ar ? `<div class="ar small" lang="ar">${esc(m.name_ar)}</div>` : ''}</td><td>${esc(m.active_ingredient)}</td>
-      <td>${esc(m.strength)}<div class="muted small">${esc(m.form)}</div></td><td class="small">${esc(m.category || '-')}</td>
+    ${list.length ? `<div class="table-wrap"><table><tr><th>Trade name</th><th>Active ingredient</th><th>Strength and form</th><th>Category</th><th>Price</th><th>Prescription</th><th></th></tr>
+    ${list.map(m => `<tr><td><div class="row" style="flex-wrap:nowrap;gap:10px">${medPhoto(m, true)}<div><strong>${esc(m.trade_name)}</strong>${m.name_ar ? `<div class="ar small" lang="ar">${esc(m.name_ar)}</div>` : ''}</div></div></td><td>${esc(m.active_ingredient)}</td>
+      <td>${esc(m.strength)}<div class="muted small">${esc(m.form)}</div></td><td class="small">${esc(m.category || '-')}</td><td>${m.price != null ? `${Number(m.price)} EGP<div class="muted small">${esc(m.price_pack || '')}</div>` : '<span class="muted">-</span>'}</td>
       <td>${m.rx_only ? '<span class="pill rx">Yes</span>' : '<span class="muted">No</span>'}</td><td><button class="small ghost" data-edit="${m.id}">Edit</button></td></tr>`).join('')}
     </table></div>` : `<div class="empty">${icon('pill', 30)}<strong>No medicine matches</strong>Change the search or the category.</div>`}`;
   $('#sf').onsubmit = e => { e.preventDefault(); location.hash = `#/admin/catalog?q=${encodeURIComponent(e.target.q.value)}&c=${encodeURIComponent(e.target.c.value)}`; };
@@ -70,14 +71,41 @@ function editDialog(m, el, params, cats) {
       <div><label for="ms">Strength</label><input id="ms" name="strength" value="${esc(m?.strength)}" placeholder="500 mg" required></div>
       <div><label for="mf2">Form</label><select id="mf2" name="form">${FORMS.map(f => `<option ${m?.form === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div></div>
     <label for="mc">Category</label><select id="mc" name="cat"><option value="">No category</option>${cats.map(c => `<option ${m?.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <div class="grid" style="gap:0 14px;grid-template-columns:1fr 1fr">
+      <div><label for="mp">Official price (EGP)</label><input id="mp" name="price" type="number" min="0" step="0.25" value="${m?.price ?? ''}"></div>
+      <div><label for="mk">Pack</label><input id="mk" name="pack" value="${esc(m?.price_pack)}" placeholder="30 tablets"></div></div>
+    <label>Photos of the pack (front first, up to 6)</label>
+    <div id="phs" class="g-thumbs"></div>
+    <div class="row" style="margin-top:8px"><input type="url" id="purl" placeholder="Paste a photo link (https://...)" style="flex:1">
+      <button type="button" class="ghost small" id="padd">Add link</button></div>
+    <input type="file" id="pfile" accept="image/*" style="margin-top:8px" aria-label="Upload a photo">
     <label style="font-weight:500"><input type="checkbox" name="rx" ${m?.rx_only ? 'checked' : ''}> Prescription-only medicine</label>
     <div class="row" style="margin-top:14px"><button type="submit">Save</button><button type="button" class="ghost" data-close>Cancel</button></div></form>`);
+  let photos = [...(m?.images || [])];
+  const paintPh = () => {
+    $('#phs', box).innerHTML = photos.map((u, i) => `<span class="ph-edit">${medPhoto({ ...m, trade_name: m?.trade_name || '', images: photos }, true, i)}
+      <button type="button" class="text small" data-rm="${i}" aria-label="Remove photo ${i + 1}">Remove</button></span>`).join('') || '<span class="muted small">No photos yet.</span>';
+    $$('[data-rm]', box).forEach(b => (b.onclick = () => { photos.splice(Number(b.dataset.rm), 1); paintPh(); }));
+  };
+  paintPh();
+  $('#padd', box).onclick = () => {
+    const u = $('#purl', box).value.trim();
+    if (!/^https:\/\//.test(u)) return toast('Paste a link that starts with https://', true);
+    if (photos.length >= 6) return toast('Up to 6 photos.', true);
+    photos.push(u); $('#purl', box).value = ''; paintPh();
+  };
+  $('#pfile', box).onchange = async e => {
+    const f = e.target.files[0]; if (!f) return;
+    if (photos.length >= 6) return toast('Up to 6 photos.', true);
+    photos.push(await readImage(f, 700)); e.target.value = ''; paintPh();
+  };
   $('#mf', box).onsubmit = e => {
     e.preventDefault();
     const f = e.target;
     busy(e.submitter, async () => {
       await call('save_medicine', { p_id: m?.id ?? null, p_trade: f.trade.value, p_active: f.active.value, p_strength: f.strength.value,
-        p_form: f.form.value, p_rx: f.rx.checked, p_category: f.cat.value, p_name_ar: f.ar.value });
+        p_form: f.form.value, p_rx: f.rx.checked, p_category: f.cat.value, p_name_ar: f.ar.value, p_images: photos,
+        p_price: f.price.value === '' ? null : Number(f.price.value), p_price_pack: f.pack.value });
       closeModal(); toast('Saved.'); catalog(el, params);
     });
   };

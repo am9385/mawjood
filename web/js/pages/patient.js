@@ -1,10 +1,10 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call } from '../api.js?v=8';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=8';
-import { icon } from '../icons.js?v=8';
-import { makeMap, pinIcon, meIcon } from './common.js?v=8';
-import { pack3d, packThumb, makeTurnable } from '../pack.js?v=8';
-import { PLACES, DEFAULT_PLACE, RADII, ALL_CITY_KM } from '../config.js?v=8';
+import { call } from '../api.js?v=9';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=9';
+import { icon } from '../icons.js?v=9';
+import { makeMap, pinIcon, meIcon } from './common.js?v=9';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=9';
+import { PLACES, DEFAULT_PLACE, RADII, ALL_CITY_KM } from '../config.js?v=9';
 
 const state = { where: DEFAULT_PLACE, lat: PLACES[DEFAULT_PLACE][0], lng: PLACES[DEFAULT_PLACE][1], radius: ALL_CITY_KM,
   last: null, view: 'list', query: '' };
@@ -53,9 +53,9 @@ export async function search(el, params) {
   let items = [], active = -1;
   const close = () => { box.hidden = true; qi.setAttribute('aria-expanded', 'false'); active = -1; };
   const paint = () => {
-    box.innerHTML = items.map((m, i) => `<li role="option" id="s${i}" data-i="${i}" aria-selected="${i === active}" class="${i === active ? 'on' : ''}">${packThumb(m)}
+    box.innerHTML = items.map((m, i) => `<li role="option" id="s${i}" data-i="${i}" aria-selected="${i === active}" class="${i === active ? 'on' : ''}">${medPhoto(m, true)}
       <div><b>${esc(m.trade_name)}</b> <span>${esc(m.strength)} · ${esc(m.form)}</span>${m.rx_only ? ' <span class="rx-tag">Rx</span>' : ''}
-        <div class="sub-line">${esc(m.active_ingredient)}${m.category ? ' · ' + esc(m.category) : ''}</div></div>
+        <div class="sub-line">${esc(m.active_ingredient)}${m.price != null ? ' · ' + egp(m.price) : ''}</div></div>
       ${m.name_ar ? `<span class="ar" lang="ar">${esc(m.name_ar)}</span>` : ''}</li>`).join('')
       || `<li class="none">No medicine in our list matches "${esc(qi.value)}".</li>`;
     box.hidden = false; qi.setAttribute('aria-expanded', 'true');
@@ -114,28 +114,46 @@ export async function search(el, params) {
   else startState(catalogReady);
 }
 
-// before the first search: last searches, and the whole catalog by category
+// before the first search: last searches, then the whole catalog: categories on the side, medicine cards with photo and price
 async function startState(catalogReady) {
   const out = $('#out');
   const [recent, list] = await Promise.all([call('recent_searches').catch(() => []), catalogReady]);
   const cats = [...new Set(list.map(m => m.category).filter(Boolean))].sort();
+  const count = c => list.filter(m => !c || m.category === c).length;
   out.innerHTML = `${recent.length ? `<div class="chips start-chips"><span class="muted small">Your last searches</span>
       ${recent.map(q => `<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : ''}
-    <h2>Browse all ${list.length} medicines</h2>
-    <div class="cats" role="tablist">${cats.map((c, i) => `<button type="button" role="tab" class="cat ${i === 0 ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}
-      <span>${list.filter(m => m.category === c).length}</span></button>`).join('')}</div>
-    <div id="catlist" class="table-wrap"></div>`;
+    <div class="browse">
+      <nav class="cat-nav" aria-label="Medicine types"><h2>Medicines</h2>
+        <button type="button" class="cat-link on" data-cat="">All medicines <span>${list.length}</span></button>
+        ${cats.map(c => `<button type="button" class="cat-link" data-cat="${esc(c)}">${esc(c)} <span>${count(c)}</span></button>`).join('')}</nav>
+      <section class="cat-main"><div class="cat-tools"><h2 id="cat-title">All medicines</h2>
+        <select id="cat-sort" aria-label="Sort"><option value="name">Name A to Z</option><option value="price">Price, low to high</option>
+          <option value="price-d">Price, high to low</option></select></div>
+        <div id="cards" class="med-grid"></div><div id="more"></div></section></div>`;
   $$('.start-chips .chip').forEach(c => (c.onclick = () => window.mawjoodSearch(c.dataset.q)));
-  const show = c => {
-    $$('.cat').forEach(b => b.classList.toggle('on', b.dataset.cat === c));
-    $('#catlist').innerHTML = list.filter(m => m.category === c).sort((a, b) => a.trade_name.localeCompare(b.trade_name) || a.id - b.id)
-      .map(m => `<button type="button" class="cat-row" data-id="${m.id}">${packThumb(m)}<span><b>${esc(m.trade_name)}</b> ${esc(m.strength)} · ${esc(m.form)}
-        ${m.rx_only ? '<span class="rx-tag">Rx</span>' : ''}<span class="sub-line">${esc(m.active_ingredient)}</span></span>
-        ${m.name_ar ? `<span class="ar" lang="ar">${esc(m.name_ar)}</span>` : ''}<span class="go">${icon('search', 16)} Find it</span></button>`).join('');
-    $$('.cat-row').forEach(r => (r.onclick = () => { const m = list.find(x => x.id == r.dataset.id); window.mawjoodSearch(medLabel(m), m.id); }));
+  let cur = '', shown = 24;
+  const sorted = () => {
+    const how = $('#cat-sort').value;
+    const l = list.filter(m => !cur || m.category === cur);
+    const p = m => (m.price == null ? Infinity : Number(m.price));
+    return l.sort((a, b) => (how === 'price' ? p(a) - p(b) : how === 'price-d' ? (p(b) === Infinity ? -1 : p(a) === Infinity ? 1 : p(b) - p(a)) : 0)
+      || a.trade_name.localeCompare(b.trade_name) || a.id - b.id);
   };
-  $$('.cat').forEach(b => (b.onclick = () => show(b.dataset.cat)));
-  if (cats.length) show(cats[0]);
+  const paint = () => {
+    const l = sorted();
+    $('#cat-title').textContent = cur || 'All medicines';
+    $('#cards').innerHTML = l.slice(0, shown).map(m => `<button type="button" class="med-card" data-id="${m.id}">
+        <span class="mc-photo">${medPhoto(m)}</span>
+        <span class="mc-body"><b>${esc(m.trade_name)}</b><span class="mc-sub">${esc(m.strength)} · ${esc(m.form)}</span>
+          ${m.name_ar ? `<span class="ar small" lang="ar">${esc(m.name_ar)}</span>` : ''}
+          <span class="mc-foot"><span class="mc-price">${m.price != null ? egp(m.price) : 'No price yet'}</span>${m.rx_only ? '<span class="rx-tag">Rx</span>' : ''}</span></span></button>`).join('');
+    $('#more').innerHTML = l.length > shown ? `<button type="button" class="ghost" id="morebtn" style="margin:16px auto 0;display:flex">Show more (${l.length - shown} left)</button>` : '';
+    const mb = $('#morebtn'); if (mb) mb.onclick = () => { shown += 24; paint(); };
+    $$('.med-card').forEach(r => (r.onclick = () => { const m = list.find(x => x.id == r.dataset.id); window.mawjoodSearch(medLabel(m), m.id); }));
+  };
+  $$('.cat-link').forEach(b => (b.onclick = () => { cur = b.dataset.cat; shown = 24; $$('.cat-link').forEach(x => x.classList.toggle('on', x === b)); paint(); }));
+  $('#cat-sort').onchange = paint;
+  paint();
 }
 
 function draw() {
@@ -146,14 +164,16 @@ function draw() {
       Check the spelling, or try the active ingredient instead of the trade name.</div>`;
     return;
   }
-  const head = `<div class="med-top"><button type="button" class="pack-btn" id="pk" title="See the pack from every side"
-      aria-label="See the ${esc(med.trade_name)} pack from every side">${pack3d(med, 0.55)}</button>
-    <div><div class="med-head"><h2>${esc(med.trade_name)} ${esc(med.strength)}</h2>
-      <span class="muted">${esc(med.active_ingredient)} · ${esc(med.form)}${med.name_ar ? ` · <span lang="ar">${esc(med.name_ar)}</span>` : ''}</span>
-      ${med.rx_only ? '<span class="pill rx">Prescription needed</span>' : ''}</div>
-      ${priceLine(med)}
-      <button type="button" class="text small" id="pk2" style="padding-left:0;color:var(--blue)">See the pack from every side</button></div></div>`;
-  const wirePack = () => { $('#pk').onclick = $('#pk2').onclick = () => packDialog(med); };
+  const head = `<article class="med-card-big">
+      ${gallery(med)}
+      <div class="mcb-info"><div class="row" style="gap:8px">${med.category ? `<span class="muted small">${esc(med.category)}</span>` : ''}
+          ${med.rx_only ? '<span class="pill rx">Prescription needed</span>' : '<span class="pill available">No prescription needed</span>'}</div>
+        <h2>${esc(med.trade_name)} ${esc(med.strength)}</h2>
+        ${med.name_ar ? `<div class="ar mcb-ar" lang="ar">${esc(med.name_ar)}</div>` : ''}
+        <dl class="facts-list"><div><dt>Active ingredient</dt><dd>${esc(med.active_ingredient)}</dd></div>
+          <div><dt>Form</dt><dd>${esc(med.form)}</dd></div>${med.price_pack ? `<div><dt>Pack</dt><dd>${esc(med.price_pack)}</dd></div>` : ''}</dl>
+        ${priceBox(med)}</div></article>`;
+  const wirePack = () => wireGallery($('.med-card-big'), med);
   if (!results.length) {                                                     // 8.1 - 8.3, 17.1
     setTimeout(() => wirePack());
     out.innerHTML = head + `<div class="notfound">
@@ -223,27 +243,20 @@ function draw() {
 const dirs = r => `https://www.google.com/maps/dir/?api=1&destination=${r.lat},${r.lng}`;   // 7.3
 
 const egp = n => `${Number(n).toLocaleString('en-EG', { maximumFractionDigits: 2 })} EGP`;
-function priceLine(m) {
-  if (m.price == null) return '<div class="price-line">Official price not listed yet</div>';
-  return `<div class="price-line"><b>${egp(m.price)}</b><span>official price${m.price_pack ? ' for ' + esc(m.price_pack) : ''}${m.price_year ? ', last update ' + esc(m.price_year) : ''}${
-    m.price_source ? ` · <a href="${esc(m.price_source)}" target="_blank" rel="noopener">source</a>` : ''}</span></div>`;
+function priceBox(m) {
+  if (m.price == null) return '<div class="price-box none">The official price of this medicine is not listed yet.</div>';
+  const checked = m.price_checked ? new Date(m.price_checked).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : null;
+  return `<div class="price-box"><span class="pb-label">Official price in Egypt</span><b>${egp(m.price)}</b>
+    <span class="pb-sub">${m.price_pack ? 'for ' + esc(m.price_pack) : ''}</span>
+    <span class="pb-src">${checked ? `Checked on ${checked}` : 'Checked'}${m.price_source ? ` at <a href="${esc(m.price_source)}" target="_blank" rel="noopener">${esc(srcName(m.price_source))}</a>` : ''}${
+      m.price_year ? ` · price last changed ${esc(String(m.price_year).slice(0, 4))}` : ''}</span></div>`;
 }
-
-// the pack, big, to turn with the finger or the mouse
-function packDialog(m) {
-  const box = modal(`<h2>${esc(m.trade_name)} ${esc(m.strength)}</h2>
-    <p class="muted" style="margin-top:-6px">Drag the pack to turn it, or pick a side. The design is Mawjood's, not the maker's box.</p>
-    <div class="viewer" id="vw" tabindex="0" aria-label="Medicine pack. Use the arrow keys to turn it.">${pack3d(m, 1.35)}</div>
-    <div class="sides">${['front', 'back', 'left', 'right', 'top'].map(sd => `<button type="button" class="small ghost" data-side="${sd}">${sd[0].toUpperCase() + sd.slice(1)}</button>`).join('')}</div>
-    <div style="margin-top:14px">${priceLine(m)}<div class="muted small">${esc(m.active_ingredient)} · ${esc(m.form)}${m.category ? ' · ' + esc(m.category) : ''}</div></div>
-    <div class="row" style="margin-top:16px"><button type="button" data-close>Close</button></div>`);
-  const turn = makeTurnable($('#vw .pk-stage', box));
-  $$('[data-side]', box).forEach(b => (b.onclick = () => turn(b.dataset.side)));
-}
+const srcName = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return 'source'; } };
 
 function reserveDialog(med, ph) {                                            // 9.1, 9.2
-  const box = modal(`<h2>Reserve ${esc(med.trade_name)} ${esc(med.strength)}</h2>
-    <p class="muted" style="margin-top:-6px">${esc(ph.name)} · ${ph.distance_km} km · ${esc(ph.hours)}</p>
+  const box = modal(`<div class="row" style="gap:14px;flex-wrap:nowrap;align-items:center;margin-bottom:6px">${medPhoto(med, true)}
+    <div><h2 style="margin:0">Reserve ${esc(med.trade_name)} ${esc(med.strength)}</h2>
+    <p class="muted" style="margin:2px 0 0">${esc(ph.name)} · ${ph.distance_km} km · ${esc(ph.hours)}</p></div></div>
     <form id="rf"><label>How many packs?</label>
       <div class="packs">${[1, 2, 3].map(n => `<label><input type="radio" name="packs" value="${n}" ${n === 1 ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div>
       ${med.price != null ? `<p class="price-line" id="tot" style="margin:10px 0 0"></p>` : ''}

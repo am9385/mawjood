@@ -25,6 +25,10 @@ const P = {
   warn: '<path d="M12 4 2.5 20h19z"/><path d="M12 10v4.5M12 17.5v.01"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   shield: '<path d="M12 3 4.5 6v5.5c0 4.5 3.2 8.3 7.5 9.5 4.3-1.2 7.5-5 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
+  flask: '<path d="M10 3h4M10 3v5l-5 9a2.5 2.5 0 0 0 2.2 3.7h9.6A2.5 2.5 0 0 0 19 17l-5-9V3"/><path d="M7.5 14h9"/>',
+  tube: '<path d="M8 3h8v3H8z"/><path d="M8.5 6 7 19a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2L15.5 6"/><path d="M9 11h6"/>',
+  inhaler: '<path d="M9 3h5a2 2 0 0 1 2 2v7l3 3v4a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 15h12"/>',
+  syringe: '<path d="m18 2 4 4M16 4l4 4M19 5l-9.5 9.5M14 7l-8.5 8.5L4 20l4.5-1.5L17 10"/><path d="m8 11 2 2M11 8l2 2"/>',
   locate: '<circle cx="12" cy="12" r="3.5"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/><circle cx="12" cy="12" r="7.5"/>',
 };
 

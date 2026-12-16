@@ -1,7 +1,8 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call } from '../api.js?v=8';
-import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal } from '../ui.js?v=8';
-import { icon } from '../icons.js?v=8';
+import { call } from '../api.js?v=9';
+import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal } from '../ui.js?v=9';
+import { icon } from '../icons.js?v=9';
+import { medPhoto } from '../photo.js?v=9';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
@@ -74,6 +75,7 @@ export async function stock(el, params) {                                    // 
   const cat = params.c || '';
   const [all, meds] = await Promise.all([call('stock_list', { p_query: q }), call('list_medicines', { p_query: '' }, false)]);
   const catOf = Object.fromEntries(meds.map(m => [m.id, m.category]));
+  const medOf = Object.fromEntries(meds.map(m => [m.id, m]));
   const cats = [...new Set(meds.map(m => m.category).filter(Boolean))].sort();
   const list = cat ? all.filter(s => catOf[s.medicine_id] === cat) : all;
   const old = list.filter(s => s.outdated).length;
@@ -84,7 +86,7 @@ export async function stock(el, params) {                                    // 
       <button type="submit" class="ghost">${icon('search', 17)} Find</button></form>
     ${old ? `<div class="note" style="margin-bottom:14px">${icon('warn', 17)} ${old === 1 ? '1 medicine was' : old + ' medicines were'} not updated in the last 48 hours. Patients see a warning on these. They are marked in the table.</div>` : ''}
     <div class="table-wrap"><table><tr><th>Medicine</th><th>Status</th><th>Quantity</th><th>Last update</th><th></th></tr>
-    ${list.map(s => `<tr class="${s.outdated ? 'old' : ''}"><td><strong>${esc(s.trade_name)}</strong> ${esc(s.strength)}<div class="muted small">${esc(s.form)}</div></td>
+    ${list.map(s => `<tr class="${s.outdated ? 'old' : ''}"><td><div class="row" style="flex-wrap:nowrap;gap:10px">${medPhoto(medOf[s.medicine_id] || s, true)}<div><strong>${esc(s.trade_name)}</strong> ${esc(s.strength)}<div class="muted small">${esc(s.form)}${medOf[s.medicine_id]?.price != null ? ' · ' + Number(medOf[s.medicine_id].price) + ' EGP' : ''}</div></div></div></td>
       <td><select data-st="${s.medicine_id}" aria-label="Status of ${esc(s.trade_name)}" style="min-width:150px">${['available', 'low', 'out'].map(x => `<option value="${x}" ${x === s.status ? 'selected' : ''}>${x === 'out' ? 'Out of stock' : x === 'low' ? 'Low (few left)' : 'Available'}</option>`).join('')}</select></td>
       <td><input type="number" min="0" value="${s.quantity}" data-qty="${s.medicine_id}" aria-label="Quantity of ${esc(s.trade_name)}" style="width:96px"></td>
       <td>${s.updated_at ? ago(s.updated_at) : 'never'} ${s.outdated ? `<div class="warn-text">${icon('warn', 14)}Not updated in 48 h</div>` : ''}</td>
