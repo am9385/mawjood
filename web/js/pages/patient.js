@@ -1,11 +1,11 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call } from '../api.js?v=18';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=18';
-import { icon } from '../icons.js?v=18';
-import { makeMap, pinIcon, meIcon } from './common.js?v=18';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=18';
-import { RADII, ALL_CITY_KM } from '../config.js?v=18';
-import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=18';
+import { call } from '../api.js?v=19';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=19';
+import { icon } from '../icons.js?v=19';
+import { makeMap, pinIcon, meIcon } from './common.js?v=19';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=19';
+import { RADII, ALL_CITY_KM } from '../config.js?v=19';
+import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=19';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
@@ -237,6 +237,9 @@ function draw() {
 
 // 7.3 directions: the route is drawn on our own map from where the patient is to the exact pin of the pharmacy,
 // so it can not jump to a different shop with a similar address. Google Maps opens with the same two points.
+// delivery fee grows with the distance: 10 EGP + 3 EGP for each km, rounded up to 5, at least 15 EGP
+// (the same rule runs in the database in place_order, so the patient pays what they saw)
+export const deliveryFee = km => Math.max(15, Math.ceil((10 + 3 * Number(km || 0)) / 5) * 5);
 export const gmaps = (r, from) => `https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lng}&destination=${r.lat},${r.lng}&travelmode=driving`;
 export function routeDialog(r) {
   const from = { lat: loc.lat, lng: loc.lng };
@@ -256,7 +259,7 @@ export function routeDialog(r) {
       const rt = j.routes?.[0]; const info = $('#route-info'); if (!rt || !info) throw 0;
       const line = L.geoJSON(rt.geometry, { style: { color: '#1B3A8C', weight: 5, opacity: 0.85 } }).addTo(map);
       map.fitBounds(line.getBounds(), { padding: [40, 40] });
-      info.innerHTML = `<b>${(rt.distance / 1000).toFixed(1)} km</b> · about <b>${Math.max(1, Math.round(rt.duration / 60))} min</b> by car`;
+      info.innerHTML = `<b>${(rt.distance / 1000).toFixed(1)} km · about ${Math.max(1, Math.round(rt.duration / 60))} min by car</b>`;
     }).catch(() => { const info = $('#route-info'); if (info) info.textContent = 'The route could not be drawn. The pin shows where the pharmacy is.'; });
 }
 
@@ -300,12 +303,12 @@ export function orderDialog(med, ph, done) {
       <div class="fulfil">
         <label class="opt"><input type="radio" name="how" value="pickup" checked><span>${icon('store', 20)}<b>Pick up</b><small>Show your code at the pharmacy within 2 hours.</small></span></label>
         <label class="opt ${canDeliver ? '' : 'off'}"><input type="radio" name="how" value="delivery" ${canDeliver ? '' : 'disabled'}><span>${icon('truck', 20)}<b>Delivery</b>
-          <small>${ph.delivers === false ? 'This pharmacy does not deliver.' : canDeliver ? `Delivery fee ${egp(ph.delivery_fee ?? 20)}. Pay cash at the door.` : `This pharmacy delivers within ${Number(ph.delivery_km)} km only.`}</small></span></label>
+          <small>${ph.delivers === false ? 'This pharmacy does not deliver.' : canDeliver ? `Delivery fee ${egp(deliveryFee(ph.distance_km))} for ${Number(ph.distance_km).toFixed(1)} km. Pay cash at the door.` : `This pharmacy delivers within ${Number(ph.delivery_km)} km only.`}</small></span></label>
       </div>
       <div id="addr-box" hidden><label for="addr">Delivery address</label>
         <textarea id="addr" name="addr" rows="2" placeholder="Street, building, floor, flat, a landmark">${esc(lastAddress() || (loc.where === 'me' && loc.label ? loc.label + ', ' : ''))}</textarea>
         <div class="hint">The delivery person calls your phone number when they arrive.</div></div>
-      ${med.rx_only ? '<label for="rx">Prescription photo</label><input id="rx" type="file" name="photo" accept="image/*"><div class="hint">This medicine needs a prescription. Only this pharmacy can see the photo. Keep the paper prescription: the pharmacist checks it before giving you the medicine.</div>' : ''}
+      ${med.rx_only ? '<label for="rx">Prescription photo</label>${filePick({ id: 'rx', name: 'photo', label: 'Choose the prescription photo' })}<div class="hint">This medicine needs a prescription. Only this pharmacy can see the photo. Keep the paper prescription: the pharmacist checks it before giving you the medicine.</div>' : ''}
       ${med.price != null ? `<div class="order-total" id="tot"></div>` : ''}
       <div class="row" style="margin-top:16px"><button type="submit" id="go">${icon('check', 18)} Confirm order</button><button type="button" class="ghost" data-close>Cancel</button></div>
       <p class="hint" style="margin-top:10px">Your order is confirmed at once and you get a code. No waiting for the pharmacist.</p></form>`);
@@ -322,7 +325,7 @@ export function orderDialog(med, ph, done) {
     const tot = $('#tot', box); if (!tot) return;
     const n = Number(q.value) >= 1 ? Math.min(Math.round(Number(q.value)), m) : 0;
     const each = unit === 'strip' ? med.price / med.strips_per_pack : Number(med.price);
-    const fee = how() === 'delivery' ? Number(ph.delivery_fee ?? 20) : 0;
+    const fee = how() === 'delivery' ? deliveryFee(ph.distance_km) : 0;
     tot.innerHTML = n ? `<div><span>${unitText(n, unit)} × <span>${egp(each)}</span></span><b>${egp(each * n)}</b></div>
       ${fee ? `<div><span>Delivery</span><b>${egp(fee)}</b></div>` : ''}
       <div class="sum"><span>Total</span><b>${egp(each * n + fee)}</b></div>` : '<div class="muted">Write how many you need.</div>';

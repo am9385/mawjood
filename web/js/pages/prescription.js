@@ -1,11 +1,11 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription } from '../api.js?v=18';
-import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=18';
-import { icon } from '../icons.js?v=18';
-import { medPhoto } from '../photo.js?v=18';
-import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=18';
-import { egp, unitText, routeDialog } from './patient.js?v=18';
+import { call, session, readPrescription } from '../api.js?v=19';
+import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=19';
+import { icon } from '../icons.js?v=19';
+import { medPhoto } from '../photo.js?v=19';
+import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=19';
+import { egp, unitText, routeDialog, deliveryFee } from './patient.js?v=19';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null, how: 'pickup', address: '' };
@@ -153,9 +153,9 @@ function groupCard(ph, medIds, best) {
       <div class="dist"><b>${Number(ph.distance_km).toFixed(1)}</b><span>km</span></div></div>
     <ul class="rx-mini">${meds.map(m => { const it = itemOf(m.medicine_id); const c = lineCost(m);
       return `<li>${medPhoto(m, true)}<span class="nm"><b>${esc(m.trade_name)} ${esc(m.strength)}</b></span><span class="muted">${unitText(it.qty, it.unit)}</span>${c != null ? `<span>${egp(c)}</span>` : ''}</li>`; }).join('')}</ul>
-    ${rx.how === 'delivery' ? (deliverable(ph) ? `<div class="small muted">${icon('truck', 14)} Delivery fee <span>${egp(ph.delivery_fee)}</span></div>`
+    ${rx.how === 'delivery' ? (deliverable(ph) ? `<div class="small muted">${icon('truck', 14)} Delivery fee <span>${egp(deliveryFee(ph.distance_km))}</span></div>`
         : `<div class="small warn-text">${icon('warn', 14)} ${ph.delivers === false ? 'This pharmacy does not deliver.' : `This pharmacy delivers within ${Number(ph.delivery_km)} km only.`} You can pick it up.</div>`) : ''}
-    <div class="rx-ph-foot">${total != null ? `<span>Total: <b>${egp(total + (rx.how === 'delivery' && deliverable(ph) ? Number(ph.delivery_fee) : 0))}</b></span>` : '<span></span>'}
+    <div class="rx-ph-foot">${total != null ? `<span>Total: <b>${egp(total + (rx.how === 'delivery' && deliverable(ph) ? deliveryFee(ph.distance_km) : 0))}</b></span>` : '<span></span>'}
       <div class="row" style="gap:8px"><button class="ghost" data-dir="${esc(ph.pharmacy_id)}">${icon('route', 17)} Directions</button>
       <button data-resv="${esc(ph.pharmacy_id)}" data-ids="${medIds.join(',')}">${icon('ticket', 17)} Reserve ${meds.length === 1 ? 'it' : `all ${meds.length}`} here</button></div></div></div>`;
 }

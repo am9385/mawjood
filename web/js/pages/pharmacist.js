@@ -1,8 +1,8 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call } from '../api.js?v=18';
-import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal } from '../ui.js?v=18';
-import { icon } from '../icons.js?v=18';
-import { medPhoto } from '../photo.js?v=18';
+import { call } from '../api.js?v=19';
+import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal, filePick } from '../ui.js?v=19';
+import { icon } from '../icons.js?v=19';
+import { medPhoto } from '../photo.js?v=19';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
@@ -141,7 +141,7 @@ export async function upload(el) {                                           // 
         <button class="ghost" id="tpl">${icon('file', 17)} Download the Excel template</button></div>
       <div class="panel"><h3>2. Upload it</h3>
         <div class="dropzone">${icon('upload', 30)}<p class="muted" style="margin:8px 0 12px">Choose the filled file (.xlsx, .xls or .csv)</p>
-          <input type="file" id="file" accept=".xlsx,.xls,.csv" aria-label="Stock file"></div>
+          ${filePick({ id: 'file', accept: '.xlsx,.xls,.csv', label: 'Choose the stock file' })}</div>
         <button id="go" style="margin-top:14px;width:100%">Upload and update stock</button></div></div>
     <div id="res" style="margin-top:16px"></div>`;
   $('#tpl').onclick = async () => {

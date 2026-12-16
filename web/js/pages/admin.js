@@ -1,9 +1,9 @@
 // Admin pages: verify pharmacies (5), medicine catalog (18), wrong-stock reports (19), shortage report (20).
-import { call } from '../api.js?v=18';
-import { $, $$, esc, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=18';
-import { makeMap, pinIcon } from './common.js?v=18';
-import { icon } from '../icons.js?v=18';
-import { medPhoto } from '../photo.js?v=18';
+import { call } from '../api.js?v=19';
+import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=19';
+import { makeMap, pinIcon } from './common.js?v=19';
+import { icon } from '../icons.js?v=19';
+import { medPhoto } from '../photo.js?v=19';
 
 export async function pharmacies(el) {                                       // 5.1 - 5.3
   const list = await call('pending_pharmacies');
@@ -79,7 +79,7 @@ function editDialog(m, el, params, cats) {
     <div id="phs" class="g-thumbs"></div>
     <div class="row" style="margin-top:8px"><input type="url" id="purl" placeholder="Paste a photo link (https://...)" style="flex:1">
       <button type="button" class="ghost small" id="padd">Add link</button></div>
-    <input type="file" id="pfile" accept="image/*" style="margin-top:8px" aria-label="Upload a photo">
+    <div style="margin-top:8px">${filePick({ id: 'pfile', label: 'Upload a photo from this computer' })}</div>
     <label style="font-weight:500"><input type="checkbox" name="rx" ${m?.rx_only ? 'checked' : ''}> Prescription-only medicine</label>
     <div class="row" style="margin-top:14px"><button type="submit">Save</button><button type="button" class="ghost" data-close>Cancel</button></div></form>`);
   let photos = [...(m?.images || [])];

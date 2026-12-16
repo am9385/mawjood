@@ -35,13 +35,26 @@ export function toast(msg, isError = false) {
 }
 
 export function modal(html) {
-  $('#modal-box').innerHTML = html;
+  // a close (X) button at the top corner of every window: top right in English, top left in Arabic
+  $('#modal-box').innerHTML = `<button type="button" class="modal-x" data-close aria-label="Close">&times;</button>` + html;
   $('#modal').classList.remove('hidden');
   return $('#modal-box');
 }
 export function closeModal() { $('#modal').classList.add('hidden'); }
 document.addEventListener('click', e => {
   if (e.target.id === 'modal' || e.target.closest('[data-close]')) closeModal();
+});
+
+// a file box that looks like the rest of the app (the browser's own "Choose File / No file chosen" can not be translated)
+export function filePick({ id, name = '', accept = 'image/*', label = 'Choose a photo', required = false }) {
+  return `<div class="filepick"><input class="vh" type="file" id="${id}" ${name ? `name="${name}"` : ''} accept="${accept}" ${required ? 'required' : ''}>
+    <label for="${id}" class="btn ghost small">${label}</label><span class="fp-name muted small">No file chosen yet</span></div>`;
+}
+document.addEventListener('change', e => {
+  const i = e.target; if (!i.matches || !i.matches('.filepick input[type=file]')) return;
+  const n = i.closest('.filepick').querySelector('.fp-name');
+  n.textContent = i.files[0] ? i.files[0].name : 'No file chosen yet';
+  n.classList.toggle('muted', !i.files[0]);
 });
 
 // runs an async action on a button: disables it, shows backend errors as a red message

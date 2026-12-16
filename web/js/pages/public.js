@@ -1,9 +1,9 @@
 // Pages for visitors: home, log in, create account, verify phone, forgot password, register a pharmacy.
-import { pub, session } from '../api.js?v=18';
-import { $, esc, when, toast, busy, values, readImage, phoneOk } from '../ui.js?v=18';
-import { icon } from '../icons.js?v=18';
-import { makeMap } from './common.js?v=18';
-import { PLACES, DEFAULT_PLACE } from '../config.js?v=18';
+import { pub, session } from '../api.js?v=19';
+import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=19';
+import { icon } from '../icons.js?v=19';
+import { makeMap } from './common.js?v=19';
+import { PLACES, DEFAULT_PLACE } from '../config.js?v=19';
 
 const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
 const PENDING = 'mawjood.pendingQuery';
@@ -232,7 +232,7 @@ export function registerPharmacy(el) {
       <label for="ph">Your mobile (used to log in)</label><input id="ph" name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" required>
       <label for="pw">Password</label><input id="pw" name="password" type="password" minlength="8" autocomplete="new-password" required>
       <div class="hint">At least 8 characters.</div>
-      <label for="lc">Copy of the pharmacy license (image)</label><input id="lc" name="license" type="file" accept="image/*" required></div>
+      <label for="lc">Copy of the pharmacy license (image)</label>${filePick({ id: 'lc', name: 'license', label: 'Choose the license photo', required: true })}</div>
   </div>
   <label>Pin the pharmacy on the map</label>
   <div id="pinmap" class="map small-map"></div><p class="hint" id="pin">Click on the map where the pharmacy is. Choosing the district moves the map there.</p>

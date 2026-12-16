@@ -160,6 +160,8 @@ const D = {
   'Wrong-stock reports': 'بلاغات المخزن الغلط', 'Confirm or dismiss. A pharmacy is hidden from search after 3 confirmed reports within 30 days.':
     'أكد البلاغ أو ارفضه. الصيدلية بتختفي من البحث بعد 3 بلاغات مؤكدة في 30 يوم.',
   'Pharmacy': 'الصيدلية', 'Patient note': 'كلام المريض', 'Confirmed (30 days)': 'المؤكد (30 يوم)', 'Confirm': 'تأكيد', 'Dismiss': 'رفض',
+  'No file chosen yet': 'لسه مااخترتش ملف', 'Choose the prescription photo': 'اختار صورة الروشتة', 'Choose the stock file': 'اختار ملف المخزن',
+  'Choose the license photo': 'اختار صورة الترخيص', 'Upload a photo from this computer': 'ارفع صورة من الجهاز',
   'No open reports': 'مفيش بلاغات مفتوحة', 'Reports that patients send about wrong stock appear here.': 'البلاغات اللي المرضى بيبعتوها عن المخزن الغلط بتظهر هنا.',
   'Monthly shortage report': 'تقرير النقص الشهري', 'Show': 'اعرض', 'Export PDF': 'تصدير PDF', 'Searches': 'مرات البحث', 'Not found': 'مالقوهوش',
 
@@ -370,6 +372,7 @@ const P = [
   [/^([^:·]{2,40}): (.+)$/, m => { const r = translate(m[2]); return r == null ? null : `${m[1]}: ${r}`; }],
   [/^Directions to (.+)$/, m => `الطريق لـ ${m[1]}`],
   [/^([\d.]+) km · about (\d+) min by car$/, m => `${m[1]} كم · حوالي ${m[2]} دقيقة بالعربية`],
+  [/^Delivery fee (.+) for ([\d.]+) km\. Pay cash at the door\.$/, m => `مصاريف التوصيل ${m[1].replace(' EGP', ' جنيه')} لمسافة ${m[2]} كم. الدفع كاش عند الباب.`],
   [/^Delivery fee (.+)\. Pay cash at the door\.$/, m => `مصاريف التوصيل ${m[1].replace(' EGP', ' جنيه')}. الدفع كاش عند الباب.`],
   [/^Delivery fee$/, () => 'مصاريف التوصيل'],
   [/^This pharmacy delivers within ([\d.]+) km only\.$/, m => `الصيدلية دي بتوصّل في حدود ${m[1]} كم بس.`],
