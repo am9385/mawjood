@@ -1,7 +1,7 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call } from '../api.js?v=5';
-import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal } from '../ui.js?v=5';
-import { icon } from '../icons.js?v=5';
+import { call } from '../api.js?v=6';
+import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal } from '../ui.js?v=6';
+import { icon } from '../icons.js?v=6';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
@@ -71,11 +71,16 @@ export async function requests(el) {                                         // 
 export async function stock(el, params) {                                    // 13.1 - 13.3, 15.2, 15.3
   const { p, html } = await pharmacyBanner();
   const q = params.q || '';
-  const list = await call('stock_list', { p_query: q });
+  const cat = params.c || '';
+  const [all, meds] = await Promise.all([call('stock_list', { p_query: q }), call('list_medicines', { p_query: '' }, false)]);
+  const catOf = Object.fromEntries(meds.map(m => [m.id, m.category]));
+  const cats = [...new Set(meds.map(m => m.category).filter(Boolean))].sort();
+  const list = cat ? all.filter(s => catOf[s.medicine_id] === cat) : all;
   const old = list.filter(s => s.outdated).length;
   el.innerHTML = `<div class="page-head"><div><h1>Stock</h1><p class="sub">Change the status or the quantity, then press Save on that row. Patients see the change at once.</p></div></div>${html}
     ${stockTabs('stock')}
     <form class="stock-search" id="sf" role="search"><input name="q" value="${esc(q)}" placeholder="Find a medicine in your stock" aria-label="Find a medicine">
+      <select name="c" aria-label="Category" style="max-width:240px"><option value="">All categories</option>${cats.map(c => `<option ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
       <button type="submit" class="ghost">${icon('search', 17)} Find</button></form>
     ${old ? `<div class="note" style="margin-bottom:14px">${icon('warn', 17)} ${old === 1 ? '1 medicine was' : old + ' medicines were'} not updated in the last 48 hours. Patients see a warning on these. They are marked in the table.</div>` : ''}
     <div class="table-wrap"><table><tr><th>Medicine</th><th>Status</th><th>Quantity</th><th>Last update</th><th></th></tr>
@@ -85,7 +90,8 @@ export async function stock(el, params) {                                    // 
       <td>${s.updated_at ? ago(s.updated_at) : 'never'} ${s.outdated ? `<div class="warn-text">${icon('warn', 14)}Not updated in 48 h</div>` : ''}</td>
       <td><button class="small" data-save="${s.medicine_id}" disabled ${p?.status === 'approved' ? '' : 'data-locked'}>Save</button></td></tr>`).join('')}
     </table></div>`;
-  $('#sf').onsubmit = e => { e.preventDefault(); location.hash = `#/pharmacist/stock?q=${encodeURIComponent(e.target.q.value)}`; };
+  $('#sf').onsubmit = e => { e.preventDefault(); location.hash = `#/pharmacist/stock?q=${encodeURIComponent(e.target.q.value)}&c=${encodeURIComponent(e.target.c.value)}`; };
+  $('#sf').c.onchange = () => $('#sf').requestSubmit();
   // Save turns on only for a row that was changed, so it is clear what is not saved yet
   $$('[data-st], [data-qty]').forEach(inp => (inp.oninput = () => {
     const id = inp.dataset.st || inp.dataset.qty; const b = $(`[data-save="${id}"]`);

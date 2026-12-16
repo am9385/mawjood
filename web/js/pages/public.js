@@ -1,9 +1,9 @@
 // Pages for visitors: home, log in, create account, verify phone, forgot password, register a pharmacy.
-import { pub, session } from '../api.js?v=5';
-import { $, esc, toast, busy, values, readImage, phoneOk } from '../ui.js?v=5';
-import { icon } from '../icons.js?v=5';
-import { smsBox, loadSms, makeMap } from './common.js?v=5';
-import { PLACES, DEFAULT_PLACE } from '../config.js?v=5';
+import { pub, session } from '../api.js?v=6';
+import { $, esc, when, toast, busy, values, readImage, phoneOk } from '../ui.js?v=6';
+import { icon } from '../icons.js?v=6';
+import { makeMap } from './common.js?v=6';
+import { PLACES, DEFAULT_PLACE } from '../config.js?v=6';
 
 const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
 const PENDING = 'mawjood.pendingQuery';
@@ -137,21 +137,22 @@ export function register(el) {
   };
 }
 
+const phoneNote = phone => `<p class="hint" style="margin-top:14px">${icon('phone', 15)} This demo has no paid SMS service, so the message goes to a
+  <a href="#/phone${phone ? '?n=' + encodeURIComponent(phone) : ''}" target="_blank" rel="noopener">demo phone</a> that opens in a new tab.</p>`;
+
 export function verify(el, params) {
   const phone = params.phone || '';
   el.innerHTML = `<div class="auth">
-    <div class="side"><h1>Check your phone</h1><p class="sub">Enter the 6-digit code we sent to <b>${esc(phone)}</b>. It works for 5 minutes.</p>
-      ${smsBox(phone)}</div>
+    <div class="side"><h1>Check your phone</h1><p class="sub">We sent a 6-digit code by SMS to <b>${esc(phone)}</b>. It works for 5 minutes.</p></div>
     <form class="panel form" id="f">
-      <label for="cd">Code</label><input id="cd" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"
+      <label for="cd">Code from the SMS</label><input id="cd" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"
         style="font-size:24px;letter-spacing:.4em;text-align:center" required>
       <button type="submit">Verify</button>
       <button type="button" class="ghost" id="resend" style="width:100%;margin-top:10px">Send a new code</button>
+      ${phoneNote(phone)}
     </form></div>`;
-  loadSms(phone);
-  $('#smsrefresh').onclick = () => loadSms(phone);
   $('#resend').onclick = e => busy(e.target, async () => {                     // 1.3
-    await pub('resend_code', { p_phone: phone }); toast('A new code was sent.'); loadSms(phone);
+    await pub('resend_code', { p_phone: phone }); toast('A new code was sent to your phone.');
   });
   $('#f').onsubmit = e => {
     e.preventDefault();
@@ -161,20 +162,27 @@ export function verify(el, params) {
 
 export function forgot(el) {
   el.innerHTML = `<div class="auth">
-    <div class="side"><h1>Reset your password</h1><p class="sub">We send a 6-digit code to your registered phone.
-      The shared demo accounts can not be reset.</p>${smsBox('')}</div>
+    <div class="side"><h1>Reset your password</h1><p class="sub">We send a 6-digit code by SMS to your registered phone.
+      Then you choose a new password.</p></div>
     <form class="panel form" id="f">
       <label for="phone">Phone number</label><input name="phone" id="phone" inputmode="numeric" placeholder="01xxxxxxxxx" required>
-      <button type="button" class="ghost" id="send" style="width:100%;margin-top:12px">Send code</button>
-      <label for="cd">Code</label><input id="cd" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
-      <label for="pw">New password</label><input id="pw" name="password" type="password" minlength="8" autocomplete="new-password">
-      <button type="submit">Save new password</button>
+      <button type="button" class="ghost" id="send" style="width:100%;margin-top:12px">Send code by SMS</button>
+      <div id="step2" hidden>
+        <label for="cd">Code from the SMS</label><input id="cd" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+        <label for="pw">New password</label><input id="pw" name="password" type="password" minlength="8" autocomplete="new-password">
+        <div class="hint">At least 8 characters.</div>
+        <button type="submit">Save new password</button>
+      </div>
+      <div id="note"></div>
     </form></div>`;
   const phone = () => $('#phone').value.trim();
-  loadSms('');
-  $('#smsrefresh').onclick = () => loadSms(phone());
   $('#send').onclick = e => busy(e.target, async () => {
-    await pub('request_reset', { p_phone: phone() }); toast('If the number is registered, a code was sent.'); loadSms(phone());
+    if (!phoneOk(phone())) throw new Error('The phone number must be 11 digits and start with 01.');
+    await pub('request_reset', { p_phone: phone() });
+    toast('If the number is registered, a code was sent by SMS.');
+    $('#step2').hidden = false; $('#send').textContent = 'Send a new code';
+    $('#note').innerHTML = phoneNote(phone());
+    $('#cd').focus();
   });
   $('#f').onsubmit = e => {
     e.preventDefault();
@@ -184,6 +192,29 @@ export function forgot(el) {
       toast('Password saved. You can log in now.'); location.hash = '#/login';
     });
   };
+}
+
+// The demo phone: stands in for the patient's real phone, because a real SMS service costs money.
+export function phone(el, params) {
+  el.innerHTML = `<div class="phone-wrap"><div class="phone">
+    <div class="phone-top"><span>Messages</span><b id="pn">${esc(params.n || '')}</b></div>
+    <form class="phone-num" id="pf"><input name="n" inputmode="numeric" placeholder="Phone number, 01xxxxxxxxx" value="${esc(params.n || '')}" aria-label="Phone number">
+      <button type="submit" class="small">Open</button></form>
+    <div id="msgs" class="msgs"></div>
+    <button type="button" class="ghost small" id="rf" style="margin:10px auto 0;display:flex">${icon('refresh', 15)} Check for new messages</button>
+  </div><p class="hint" style="text-align:center;max-width:360px;margin:14px auto 0">Demo only. In the real app these messages reach the phone by SMS.</p></div>`;
+  const load = async () => {
+    const n = $('#pf').n.value.trim();
+    $('#pn').textContent = n;
+    if (!phoneOk(n)) { $('#msgs').innerHTML = '<p class="muted small" style="text-align:center">Write a phone number to read its messages.</p>'; return; }
+    const msgs = await pub('demo_sms_inbox', { p_phone: n });
+    $('#msgs').innerHTML = msgs.length ? msgs.slice().reverse().map(m => `<div class="bubble">${esc(m.body)}<span>${when(m.at)}</span></div>`).join('')
+      : '<p class="muted small" style="text-align:center">No messages for this number yet.</p>';
+    $('#msgs').scrollTop = 1e6;
+  };
+  $('#pf').onsubmit = e => { e.preventDefault(); load(); };
+  $('#rf').onclick = load;
+  load();
 }
 
 export function registerPharmacy(el) {

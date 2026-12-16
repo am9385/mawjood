@@ -1,8 +1,8 @@
 // Admin pages: verify pharmacies (5), medicine catalog (18), wrong-stock reports (19), shortage report (20).
-import { call } from '../api.js?v=5';
-import { $, $$, esc, when, toast, busy, modal, closeModal } from '../ui.js?v=5';
-import { makeMap, pinIcon } from './common.js?v=5';
-import { icon } from '../icons.js?v=5';
+import { call } from '../api.js?v=6';
+import { $, $$, esc, when, toast, busy, modal, closeModal } from '../ui.js?v=6';
+import { makeMap, pinIcon } from './common.js?v=6';
+import { icon } from '../icons.js?v=6';
 
 export async function pharmacies(el) {                                       // 5.1 - 5.3
   const list = await call('pending_pharmacies');
@@ -34,36 +34,50 @@ export async function pharmacies(el) {                                       // 
   }));
 }
 
+const FORMS = ['Tablets', 'Capsules', 'Effervescent', 'Syrup', 'Suspension', 'Drops', 'Sachet', 'Vial', 'Ampoule', 'Syringe', 'Pen',
+  'Inhaler', 'Nebuliser', 'Nasal spray', 'Eye drops', 'Ear drops', 'Cream', 'Ointment', 'Gel', 'Oral gel', 'Solution'];
+
 export async function catalog(el, params) {                                  // 18.1 - 18.3
-  const q = params.q || '';
-  const list = await call('list_medicines', { p_query: q }, false);
-  el.innerHTML = `<div class="page-head"><div><h1>Medicine catalog <span class="count">${list.length}</span></h1><p class="sub">Pharmacies can only stock medicines from this list.</p></div>
+  const q = params.q || '', cat = params.c || '';
+  const all = await call('list_medicines', { p_query: '' }, false);
+  const cats = [...new Set(all.map(m => m.category).filter(Boolean))].sort();
+  const n = t => String(t || '').toLowerCase();
+  const list = all.filter(m => (!cat || m.category === cat) &&
+    (!q || n(m.trade_name).includes(n(q)) || n(m.active_ingredient).includes(n(q)) || (m.name_ar || '').includes(q)));
+  el.innerHTML = `<div class="page-head"><div><h1>Medicine catalog <span class="count">${all.length}</span></h1><p class="sub">Pharmacies can only stock medicines from this list.</p></div>
     <button id="add">${icon('pill', 17)} Add medicine</button></div>
-    <form class="stock-search" id="sf" role="search"><input name="q" value="${esc(q)}" placeholder="Search by trade name or active ingredient" aria-label="Search the catalog"><button type="submit" class="ghost">${icon('search', 17)} Find</button></form>
-    <div class="table-wrap"><table><tr><th>Trade name</th><th>Active ingredient</th><th>Strength</th><th>Form</th><th>Prescription</th><th></th></tr>
-    ${list.map(m => `<tr><td><strong>${esc(m.trade_name)}</strong>${m.name_ar ? ` <span class="muted" lang="ar">${esc(m.name_ar)}</span>` : ''}</td><td>${esc(m.active_ingredient)}</td><td>${esc(m.strength)}</td>
-      <td>${esc(m.form)}</td><td>${m.rx_only ? '<span class="pill rx">Yes</span>' : '<span class="muted">No</span>'}</td><td><button class="small ghost" data-edit="${m.id}">Edit</button></td></tr>`).join('')}
-    </table></div>`;
-  $('#sf').onsubmit = e => { e.preventDefault(); location.hash = `#/admin/catalog?q=${encodeURIComponent(e.target.q.value)}`; };
-  $('#add').onclick = () => editDialog(null, el, params);
-  $$('[data-edit]').forEach(b => (b.onclick = () => editDialog(list.find(m => m.id == b.dataset.edit), el, params)));
+    <form class="stock-search" id="sf" role="search"><input name="q" value="${esc(q)}" placeholder="Trade name, active ingredient or Arabic name" aria-label="Search the catalog">
+      <select name="c" aria-label="Category" style="max-width:260px"><option value="">All categories</option>${cats.map(c => `<option ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <button type="submit" class="ghost">${icon('search', 17)} Find</button></form>
+    ${list.length ? `<div class="table-wrap"><table><tr><th>Trade name</th><th>Active ingredient</th><th>Strength and form</th><th>Category</th><th>Prescription</th><th></th></tr>
+    ${list.map(m => `<tr><td><strong>${esc(m.trade_name)}</strong>${m.name_ar ? `<div class="ar small" lang="ar">${esc(m.name_ar)}</div>` : ''}</td><td>${esc(m.active_ingredient)}</td>
+      <td>${esc(m.strength)}<div class="muted small">${esc(m.form)}</div></td><td class="small">${esc(m.category || '-')}</td>
+      <td>${m.rx_only ? '<span class="pill rx">Yes</span>' : '<span class="muted">No</span>'}</td><td><button class="small ghost" data-edit="${m.id}">Edit</button></td></tr>`).join('')}
+    </table></div>` : `<div class="empty">${icon('pill', 30)}<strong>No medicine matches</strong>Change the search or the category.</div>`}`;
+  $('#sf').onsubmit = e => { e.preventDefault(); location.hash = `#/admin/catalog?q=${encodeURIComponent(e.target.q.value)}&c=${encodeURIComponent(e.target.c.value)}`; };
+  $('#sf').c.onchange = () => $('#sf').requestSubmit();
+  $('#add').onclick = () => editDialog(null, el, params, cats);
+  $$('[data-edit]').forEach(b => (b.onclick = () => editDialog(all.find(m => m.id == b.dataset.edit), el, params, cats)));
 }
 
-function editDialog(m, el, params) {
+function editDialog(m, el, params, cats) {
   const box = modal(`<h2>${m ? 'Edit medicine' : 'Add medicine'}</h2><form id="mf">
-    <label>Trade name</label><input name="trade" value="${esc(m?.trade_name)}" required>
-    <label>Active ingredient</label><input name="active" value="${esc(m?.active_ingredient)}" required>
-    <label>Strength</label><input name="strength" value="${esc(m?.strength)}" placeholder="500 mg" required>
-    <label>Form</label><select name="form">${['Tablets', 'Capsules', 'Syrup', 'Vial', 'Pen', 'Inhaler', 'Cream', 'Drops']
-      .map(f => `<option ${m?.form === f ? 'selected' : ''}>${f}</option>`).join('')}</select>
-    <label><input type="checkbox" name="rx" style="width:auto" ${m?.rx_only ? 'checked' : ''}> Prescription-only medicine</label>
-    <div class="row" style="margin-top:12px"><button type="submit">Save</button><button type="button" class="ghost" data-close>Cancel</button></div></form>`);
+    <div class="grid" style="gap:0 14px;grid-template-columns:1fr 1fr">
+      <div><label for="mt">Trade name</label><input id="mt" name="trade" value="${esc(m?.trade_name)}" required></div>
+      <div><label for="ma">Arabic name</label><input id="ma" name="ar" lang="ar" dir="rtl" value="${esc(m?.name_ar)}"></div></div>
+    <label for="mi">Active ingredient</label><input id="mi" name="active" value="${esc(m?.active_ingredient)}" required>
+    <div class="grid" style="gap:0 14px;grid-template-columns:1fr 1fr">
+      <div><label for="ms">Strength</label><input id="ms" name="strength" value="${esc(m?.strength)}" placeholder="500 mg" required></div>
+      <div><label for="mf2">Form</label><select id="mf2" name="form">${FORMS.map(f => `<option ${m?.form === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div></div>
+    <label for="mc">Category</label><select id="mc" name="cat"><option value="">No category</option>${cats.map(c => `<option ${m?.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+    <label style="font-weight:500"><input type="checkbox" name="rx" ${m?.rx_only ? 'checked' : ''}> Prescription-only medicine</label>
+    <div class="row" style="margin-top:14px"><button type="submit">Save</button><button type="button" class="ghost" data-close>Cancel</button></div></form>`);
   $('#mf', box).onsubmit = e => {
     e.preventDefault();
     const f = e.target;
     busy(e.submitter, async () => {
       await call('save_medicine', { p_id: m?.id ?? null, p_trade: f.trade.value, p_active: f.active.value, p_strength: f.strength.value,
-        p_form: f.form.value, p_rx: f.rx.checked });
+        p_form: f.form.value, p_rx: f.rx.checked, p_category: f.cat.value, p_name_ar: f.ar.value });
       closeModal(); toast('Saved.'); catalog(el, params);
     });
   };

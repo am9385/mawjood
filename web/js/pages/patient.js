@@ -1,20 +1,42 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call } from '../api.js?v=5';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=5';
-import { icon } from '../icons.js?v=5';
-import { makeMap, pinIcon, meIcon } from './common.js?v=5';
-import { PLACES, DEFAULT_PLACE, RADII, ALL_CITY_KM } from '../config.js?v=5';
+import { call } from '../api.js?v=6';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage } from '../ui.js?v=6';
+import { icon } from '../icons.js?v=6';
+import { makeMap, pinIcon, meIcon } from './common.js?v=6';
+import { PLACES, DEFAULT_PLACE, RADII, ALL_CITY_KM } from '../config.js?v=6';
 
 const state = { where: DEFAULT_PLACE, lat: PLACES[DEFAULT_PLACE][0], lng: PLACES[DEFAULT_PLACE][1], radius: ALL_CITY_KM,
   last: null, view: 'list', query: '' };
 const radiusText = r => (r >= ALL_CITY_KM ? 'all Alexandria' : `${r} km`);
 
+let CATALOG = null;                                                           // the medicine list, loaded once
+const norm = t => String(t || '').toLowerCase().trim();
+const medLabel = m => `${m.trade_name} ${m.strength}${['Tablets', 'Capsules'].includes(m.form) ? '' : ' ' + m.form.toLowerCase()}`;
+
+// suggestions while typing: trade name first, then active ingredient and Arabic name
+function suggest(q) {
+  const n = norm(q);
+  if (!n || !CATALOG) return [];
+  const score = m => {
+    const t = norm(m.trade_name), a = norm(m.active_ingredient), ar = m.name_ar || '';
+    if (t.startsWith(n)) return 0;
+    if (ar.startsWith(q.trim())) return 1;
+    if (t.includes(n)) return 2;
+    if (a.startsWith(n)) return 3;
+    if (a.includes(n) || ar.includes(q.trim())) return 4;
+    return 9;
+  };
+  return CATALOG.map(m => [score(m), m]).filter(([s]) => s < 9)
+    .sort((x, y) => x[0] - y[0] || x[1].trade_name.localeCompare(y[1].trade_name) || x[1].id - y[1].id).slice(0, 8).map(([, m]) => m);
+}
+
 export async function search(el, params) {
-  el.innerHTML = `<div class="page-head"><div><h1>Find a medicine</h1>
-    <p class="sub">Write the trade name or the active ingredient, in English or Arabic. We search every pharmacy in Alexandria.</p></div></div>
-  <form class="searchbar" id="sf" role="search">
+  el.innerHTML = `<h1 class="page-title">Find a medicine</h1>
+  <form class="searchbar" id="sf" role="search" autocomplete="off">
     <div class="q"><div class="field">${icon('search', 20)}
-      <input id="q" list="meds" placeholder="e.g. Augmentin, Amoxicillin or أوجمنتين" autocomplete="off" aria-label="Medicine name" required></div>
+      <input id="q" placeholder="Medicine name, e.g. Panadol or بنادول" aria-label="Medicine name" required
+        role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
+      <ul id="sugg" class="suggest" role="listbox" hidden></ul></div>
       <button type="submit">Search</button></div>
     <div class="filters">
       <label class="where" for="where" style="margin:0;font-weight:500">${icon('pin', 17)} Near
@@ -23,19 +45,38 @@ export async function search(el, params) {
       <div class="seg" role="group" aria-label="Search distance">
         ${RADII.map(([r, t]) => `<button type="button" data-r="${r}" class="${r === state.radius ? 'on' : ''}" aria-pressed="${r === state.radius}">${t}</button>`).join('')}</div>
     </div>
-    <datalist id="meds"></datalist>
-    <div class="chips" id="recent"></div>
   </form>
   <div id="out"></div>`;
 
-  call('list_medicines', { p_query: '' }, false).then(list => {
-    $('#meds').innerHTML = list.map(m => `<option value="${esc(m.trade_name)}">${esc(m.name_ar || '')} · ${esc(m.active_ingredient)} ${esc(m.strength)}</option>`).join('');
-  });
-  call('recent_searches').then(list => {                                      // 6.4
-    $('#recent').innerHTML = list.length ? '<span class="muted small">Your last searches</span>' +
-      list.map(q => `<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('') : '';
-    $$('#recent .chip').forEach(c => (c.onclick = () => { $('#q').value = c.dataset.q; run(); }));
-  });
+  const qi = $('#q'), box = $('#sugg');
+  let items = [], active = -1;
+  const close = () => { box.hidden = true; qi.setAttribute('aria-expanded', 'false'); active = -1; };
+  const paint = () => {
+    box.innerHTML = items.map((m, i) => `<li role="option" id="s${i}" data-i="${i}" aria-selected="${i === active}" class="${i === active ? 'on' : ''}">
+      <div><b>${esc(m.trade_name)}</b> <span>${esc(m.strength)} · ${esc(m.form)}</span>${m.rx_only ? ' <span class="rx-tag">Rx</span>' : ''}
+        <div class="sub-line">${esc(m.active_ingredient)}${m.category ? ' · ' + esc(m.category) : ''}</div></div>
+      ${m.name_ar ? `<span class="ar" lang="ar">${esc(m.name_ar)}</span>` : ''}</li>`).join('')
+      || `<li class="none">No medicine in our list matches "${esc(qi.value)}".</li>`;
+    box.hidden = false; qi.setAttribute('aria-expanded', 'true');
+    if (active >= 0) qi.setAttribute('aria-activedescendant', 's' + active); else qi.removeAttribute('aria-activedescendant');
+  };
+  const pick = m => { qi.value = medLabel(m); state.medId = m.id; state.pickedLabel = qi.value; close(); run(); };
+  qi.oninput = () => { state.medId = null; items = suggest(qi.value); active = -1; qi.value.trim() ? paint() : close(); };
+  qi.onkeydown = e => {
+    if (box.hidden && e.key === 'ArrowDown' && qi.value.trim()) { items = suggest(qi.value); paint(); return; }
+    if (box.hidden) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(items.length - 1, active + 1); paint(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(-1, active - 1); paint(); }
+    else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); pick(items[active]); }
+    else if (e.key === 'Escape') close();
+  };
+  qi.onblur = () => setTimeout(close, 120);
+  box.onmousedown = e => {
+    const li = e.target.closest('li[data-i]');
+    if (li) { e.preventDefault(); pick(items[Number(li.dataset.i)]); }
+  };
+
+  const catalogReady = (CATALOG ? Promise.resolve(CATALOG) : call('list_medicines', { p_query: '' }, false)).then(l => (CATALOG = l));
 
   $('#where').onchange = async e => {
     state.where = e.target.value;
@@ -52,26 +93,48 @@ export async function search(el, params) {
     $$('.seg [data-r]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
     if (state.query) run();
   }));
-  $('#sf').onsubmit = e => { e.preventDefault(); run(e.submitter); };
+  $('#sf').onsubmit = e => { e.preventDefault(); close(); run(e.submitter); };
 
   async function run(btn) {
-    const q = $('#q').value.trim();
+    const q = qi.value.trim();
     if (!q) return;
-    $('#out').innerHTML = '<div style="margin-top:24px"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
+    const exact = state.medId && q === state.pickedLabel ? state.medId : null;
+    $('#out').innerHTML = '<div style="margin-top:18px"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
     await busy(btn, async () => {
-      state.last = await call('search_medicine', { p_query: q, p_lat: state.lat, p_lng: state.lng, p_radius_km: state.radius });
+      state.last = await call('search_medicine', { p_query: exact ? '' : q, p_lat: state.lat, p_lng: state.lng, p_radius_km: state.radius, p_medicine: exact });
       state.query = q;
       draw();
     });
   }
-  if (params?.q) { $('#q').value = params.q; history.replaceState(null, '', '#/patient/search'); run(); }
-  else if (state.last) { $('#q').value = state.query; draw(); }
-  else {
-    $('#out').innerHTML = `<div class="start">${icon('pill', 30)}<div><strong>Type a medicine name, then press Search.</strong>
-      <span class="muted">You will see every pharmacy that has it, nearest first, on a list and a map. Try one:</span>
-      <div class="chips" style="padding:0">${['Concor', 'Panadol', 'Augmentin', 'كونكور'].map(q => `<button type="button" class="chip" data-try="${q}">${q}</button>`).join('')}</div></div></div>`;
-    $$('[data-try]').forEach(c => (c.onclick = () => { $('#q').value = c.dataset.try; run(); }));
-  }
+  window.mawjoodSearch = (q, id) => { qi.value = q; state.medId = id || null; state.pickedLabel = q; run(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+
+  if (params?.q) { qi.value = params.q; history.replaceState(null, '', '#/patient/search'); run(); }
+  else if (state.last) { qi.value = state.query; draw(); }
+  else startState(catalogReady);
+}
+
+// before the first search: last searches, and the whole catalog by category
+async function startState(catalogReady) {
+  const out = $('#out');
+  const [recent, list] = await Promise.all([call('recent_searches').catch(() => []), catalogReady]);
+  const cats = [...new Set(list.map(m => m.category).filter(Boolean))].sort();
+  out.innerHTML = `${recent.length ? `<div class="chips start-chips"><span class="muted small">Your last searches</span>
+      ${recent.map(q => `<button type="button" class="chip" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : ''}
+    <h2>Browse all ${list.length} medicines</h2>
+    <div class="cats" role="tablist">${cats.map((c, i) => `<button type="button" role="tab" class="cat ${i === 0 ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}
+      <span>${list.filter(m => m.category === c).length}</span></button>`).join('')}</div>
+    <div id="catlist" class="table-wrap"></div>`;
+  $$('.start-chips .chip').forEach(c => (c.onclick = () => window.mawjoodSearch(c.dataset.q)));
+  const show = c => {
+    $$('.cat').forEach(b => b.classList.toggle('on', b.dataset.cat === c));
+    $('#catlist').innerHTML = list.filter(m => m.category === c).sort((a, b) => a.trade_name.localeCompare(b.trade_name) || a.id - b.id)
+      .map(m => `<button type="button" class="cat-row" data-id="${m.id}"><span><b>${esc(m.trade_name)}</b> ${esc(m.strength)} · ${esc(m.form)}
+        ${m.rx_only ? '<span class="rx-tag">Rx</span>' : ''}<span class="sub-line">${esc(m.active_ingredient)}</span></span>
+        ${m.name_ar ? `<span class="ar" lang="ar">${esc(m.name_ar)}</span>` : ''}<span class="go">${icon('search', 16)} Find it</span></button>`).join('');
+    $$('.cat-row').forEach(r => (r.onclick = () => { const m = list.find(x => x.id == r.dataset.id); window.mawjoodSearch(medLabel(m), m.id); }));
+  };
+  $$('.cat').forEach(b => (b.onclick = () => show(b.dataset.cat)));
+  if (cats.length) show(cats[0]);
 }
 
 function draw() {
@@ -96,7 +159,7 @@ function draw() {
           ${alternatives.map(a => `<div class="row" style="padding:10px 0;border-top:1px solid var(--line)">
             <div style="flex:1"><strong>${esc(a.trade_name)} ${esc(a.strength)}</strong><div class="muted small">${esc(a.form)} ·
               ${a.pharmacies_nearby ? `${a.pharmacies_nearby} ${a.pharmacies_nearby === 1 ? 'pharmacy has' : 'pharmacies have'} it` : 'not available now'}</div></div>
-            ${a.pharmacies_nearby ? `<button class="small ghost" data-alt="${esc(a.trade_name)}">Search</button>` : ''}</div>`).join('')}`
+            ${a.pharmacies_nearby ? `<button class="small ghost" data-alt="${a.id}" data-name="${esc(a.trade_name + ' ' + a.strength)}">Search</button>` : ''}</div>`).join('')}`
           : '<p class="muted">There is no other medicine with the same active ingredient and strength.</p>'}</div></div>`;
     $('#notify').onclick = e => busy(e.currentTarget, async () => {
       await call('create_alert', { p_medicine: med.id, p_lat: state.lat, p_lng: state.lng, p_radius_km: state.radius });
@@ -104,7 +167,7 @@ function draw() {
     });
     const w = $('#widen');
     if (w) w.onclick = () => $(`.seg [data-r="${ALL_CITY_KM}"]`).click();
-    $$('[data-alt]').forEach(b => (b.onclick = () => { $('#q').value = b.dataset.alt; $('#sf').requestSubmit(); }));
+    $$('[data-alt]').forEach(b => (b.onclick = () => window.mawjoodSearch(b.dataset.name, Number(b.dataset.alt))));
     return;
   }
   const where = state.where === 'me' ? 'your location' : state.where;

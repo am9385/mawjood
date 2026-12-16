@@ -78,3 +78,31 @@ export function readImage(file, max = 900) {
 }
 
 export function phoneOk(p) { return /^01[0-9]{9}$/.test(p); }
+
+// every password box gets a show / hide button, so the user can check what he typed before he confirms
+export function passwordToggles(root = document) {
+  root.querySelectorAll('input[type=password]:not([data-pw])').forEach(inp => {
+    inp.dataset.pw = '1';
+    const wrap = document.createElement('div');
+    wrap.className = 'pw';
+    inp.replaceWith(wrap);
+    wrap.append(inp);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'pw-eye';
+    b.setAttribute('aria-label', 'Show password');
+    b.setAttribute('aria-pressed', 'false');
+    const eye = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    const off = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.6A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-3 3.7M6.6 6.6A17 17 0 0 0 2.5 12S6 18.5 12 18.5a9.4 9.4 0 0 0 4.2-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+    b.innerHTML = eye;
+    b.onclick = () => {
+      const show = inp.type === 'password';
+      inp.type = show ? 'text' : 'password';
+      b.innerHTML = show ? off : eye;
+      b.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      b.setAttribute('aria-pressed', String(show));
+      inp.focus();
+    };
+    wrap.append(b);
+  });
+}

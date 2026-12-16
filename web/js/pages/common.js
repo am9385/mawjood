@@ -1,7 +1,7 @@
 // Pieces shared by more than one user type.
-import { call, pub } from '../api.js?v=5';
-import { esc, when, ago, $ } from '../ui.js?v=5';
-import { icon } from '../icons.js?v=5';
+import { call, pub } from '../api.js?v=6';
+import { esc, when, ago, $ } from '../ui.js?v=6';
+import { icon } from '../icons.js?v=6';
 
 // in-app notifications = what the Notification Service pushes to the phone
 export async function notifications(el) {
@@ -11,20 +11,6 @@ export async function notifications(el) {
       <div style="flex:1;min-width:0"><div class="row"><strong>${esc(n.title)}</strong><span class="spacer"></span>
       <span class="muted small" title="${esc(when(n.at))}">${ago(n.at)}</span></div><div>${esc(n.body)}</div></div></div>`).join('')}</div>`
       : `<div class="empty">${icon('bell', 30)}<strong>No notifications yet</strong>Reservation decisions and restock alerts will show up here.</div>`}`;
-}
-
-// the SMS Gateway is simulated in this demo: this box shows the last SMS sent to a phone
-export function smsBox() {
-  return `<div class="sms-card" id="smsbox"><strong>${icon('phone', 18)} Demo SMS inbox</strong>
-    <div class="muted small">The real app sends this by SMS. In the demo the message is shown here.</div>
-    <div id="smslist" class="small">Loading...</div><button type="button" class="ghost small" id="smsrefresh" style="margin-top:10px">${icon('refresh', 15)} Refresh</button></div>`;
-}
-export async function loadSms(phone) {
-  const box = $('#smslist');
-  if (!box) return;
-  if (!phone) { box.innerHTML = '<p class="muted small">Write the phone number first.</p>'; return; }
-  const msgs = await pub('demo_sms_inbox', { p_phone: phone });
-  box.innerHTML = msgs.length ? msgs.map(m => `<div class="sms">${esc(m.body)}<div class="muted">${when(m.at)}</div></div>`).join('') : '<p class="muted small">No SMS yet.</p>';
 }
 
 // small Leaflet map helper

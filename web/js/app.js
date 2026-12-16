@@ -1,12 +1,12 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js?v=5';
-import { $, esc, toast } from './ui.js?v=5';
-import { icon } from './icons.js?v=5';
-import * as publicPages from './pages/public.js?v=5';
-import * as patient from './pages/patient.js?v=5';
-import * as pharmacist from './pages/pharmacist.js?v=5';
-import * as admin from './pages/admin.js?v=5';
-import { notifications } from './pages/common.js?v=5';  // pharmacist inbox
+import { session, call } from './api.js?v=6';
+import { $, esc, toast, passwordToggles } from './ui.js?v=6';
+import { icon } from './icons.js?v=6';
+import * as publicPages from './pages/public.js?v=6';
+import * as patient from './pages/patient.js?v=6';
+import * as pharmacist from './pages/pharmacist.js?v=6';
+import * as admin from './pages/admin.js?v=6';
+import { notifications } from './pages/common.js?v=6';  // pharmacist inbox
 
 const ROUTES = {
   '/': { page: publicPages.home },
@@ -15,6 +15,7 @@ const ROUTES = {
   '/verify': { page: publicPages.verify },
   '/forgot': { page: publicPages.forgot },
   '/register-pharmacy': { page: publicPages.registerPharmacy },
+  '/phone': { page: publicPages.phone },                                     // demo stand-in for the SMS Gateway
 
   '/patient/search': { role: 'patient', page: patient.search },
   '/patient/reservations': { role: 'patient', page: patient.reservations },
@@ -108,7 +109,7 @@ async function render() {
   drawHeader(path);
   const el = $('#app');
   el.innerHTML = '<div class="skel h1"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>';
-  try { await route.page(el, params); drawBadges(s?.role); } catch (e) { el.innerHTML = `<div class="empty">${icon('warn', 30)}<strong>This page could not load</strong>${esc(e.message)}</div>`; }
+  try { await route.page(el, params); passwordToggles(el); drawBadges(s?.role); } catch (e) { el.innerHTML = `<div class="empty">${icon('warn', 30)}<strong>This page could not load</strong>${esc(e.message)}</div>`; }
   window.scrollTo(0, 0);
 }
 
