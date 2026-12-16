@@ -76,8 +76,10 @@ web/  HTML + CSS + JavaScript   --rpc-->  Postgres functions (backend)  -->  Pos
 1. Create a free Supabase project and run, in the SQL editor, `001_schema.sql`, `002_backend.sql`,
    `003_cron.sql`, then `supabase/seed/demo_data.sql`, then `004_arabic_names.sql`, `005_demo_safety.sql`,
    `006_alexandria.sql` (moves the sample data to Alexandria and adds a pharmacy in every district) and
-   `007_demo_fresh_stock.sql` (keeps the sample stock times recent, demo only), `008_catalog.sql` (185 medicines in 19 categories,
-   with Arabic names, stocked in every sample pharmacy) and `009_catalog_admin.sql` (category and Arabic name in the admin catalog).
+   `007_demo_fresh_stock.sql` (keeps the sample stock times recent, demo only), `008_catalog.sql` (the medicine catalog in 19 categories,
+   with Arabic names, stocked in every sample pharmacy) `009_catalog_admin.sql` (category and Arabic name in the admin catalog), `010`-`013` (sample pharmacies answer by themselves,
+   prices and photos columns) and `014_photos_prices_more.sql` (217 medicines on the Egyptian market with their official price,
+   checked on 16 Dec 2026 at dwaprices.com, and real pack photos from dwaprices.com and chefaa.com).
 2. Put your project URL and publishable key in `web/js/config.js`.
 3. Serve the folder with any static server, for example `npx serve .`, and open `/web/`.
 
