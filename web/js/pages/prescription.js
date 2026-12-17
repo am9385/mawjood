@@ -1,11 +1,11 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription, learnMedicine } from '../api.js?v=30';
-import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=30';
-import { icon } from '../icons.js?v=30';
-import { medPhoto } from '../photo.js?v=30';
-import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=30';
-import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=30';
+import { call, session, readPrescription, learnMedicine } from '../api.js?v=31';
+import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=31';
+import { icon } from '../icons.js?v=31';
+import { medPhoto } from '../photo.js?v=31';
+import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=31';
+import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=31';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null, how: 'pickup', address: '' };
@@ -218,7 +218,7 @@ function drawPlan() {
     <ul class="rx-cover-list">${p.items.map(m => { const [k, t] = where(m);
       return `<li class="${k}">${icon(k === 'ok' ? 'check' : k === 'warn' ? 'truck' : 'x', 15)}<span><b>${esc(m.trade_name)} ${esc(m.strength)}</b></span><span class="muted small">${t}</span></li>`; }).join('')}</ul></div>`;
   if (p.all_in_one.length) {
-    html += `<div class="rx-banner ok">${icon('check', 20)}<span><b>${esc(p.all_in_one[0].name)}</b> has all ${p.items.filter(m => m.local !== false && m.found).length} medicines you can get in ${esc(city)}, ${Number(p.all_in_one[0].distance_km).toFixed(1)} km from ${loc.where === 'me' ? 'you' : esc(loc.where)}.</span></div>`;
+    html += `<div class="rx-banner ok">${icon('check', 20)}<span><b>${esc(p.all_in_one[0].name)}</b> ${(n => n === 1 ? 'has the medicine' : `has all ${n} medicines`)(p.items.filter(m => m.local !== false && m.found).length)} you can get in ${esc(city)}, ${Number(p.all_in_one[0].distance_km).toFixed(1)} km from ${loc.where === 'me' ? 'you' : esc(loc.where)}.</span></div>`;
     html += groupCard(p.all_in_one[0], p.all_in_one[0].medicine_ids, true);
     // the pharmacy with everything can be far; if the nearest pharmacy for each medicine is clearly closer, offer that too
     const far = Number(p.all_in_one[0].distance_km), near = Math.max(...(p.closer || []).map(c => Number(c.distance_km)));
