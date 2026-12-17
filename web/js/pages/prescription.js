@@ -1,11 +1,11 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription, learnMedicine } from '../api.js?v=33';
-import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=33';
-import { icon } from '../icons.js?v=33';
-import { medPhoto } from '../photo.js?v=33';
-import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=33';
-import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=33';
+import { call, session, readPrescription, learnMedicine } from '../api.js?v=34';
+import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=34';
+import { icon } from '../icons.js?v=34';
+import { medPhoto } from '../photo.js?v=34';
+import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=34';
+import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=34';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null, how: 'pickup', address: '' };
@@ -78,7 +78,7 @@ function drawList() {
         ${!m && it.learn === 'fail' && it.ingredient ? `<div class="small muted">Active ingredient: <bdi data-noi18n>${esc(it.ingredient)}</bdi></div>
           ${it.same?.length ? `<div class="small" style="margin-top:4px">Same active ingredient in our list:</div><div class="row" style="gap:6px;margin-top:4px">${it.same.map(id => byId(id)).filter(Boolean)
             .map(x => `<button type="button" class="ghost mini-btn" data-same="${i}" data-id="${x.id}">${esc(x.trade_name)} ${esc(x.strength)}</button>`).join('')}</div>`
-            : '<div class="small muted">No medicine in our list has the same active ingredient. Ask the pharmacist or the doctor for another one.</div>'}` : ''}
+            : '<div class="small muted">It is not on the official list of medicines sold in Egypt, so no pharmacy on Mawjood lists it, in Alexandria, Cairo or the other governorates. No medicine in our list has the same active ingredient. Ask the pharmacist or the doctor for another one.</div>'}` : ''}
         ${!m ? `<div class="rx-fix"><input data-fix="${i}" placeholder="Search our list for the right medicine" autocomplete="off"><ul class="suggest" data-sug="${i}" hidden></ul></div>` : ''}
       </div>
       ${m ? `<div class="rx-qty">

@@ -1,11 +1,11 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call, learnMedicine } from '../api.js?v=33';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=33';
-import { icon } from '../icons.js?v=33';
-import { makeMap, pinIcon, meIcon } from './common.js?v=33';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=33';
-import { RADII, ALL_CITY_KM } from '../config.js?v=33';
-import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=33';
+import { call, learnMedicine } from '../api.js?v=34';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=34';
+import { icon } from '../icons.js?v=34';
+import { makeMap, pinIcon, meIcon } from './common.js?v=34';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=34';
+import { RADII, ALL_CITY_KM } from '../config.js?v=34';
+import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=34';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
@@ -173,7 +173,7 @@ function draw() {
           ${same.length ? same.map(m => `<div class="alt-row">${medPhoto(m, true)}<div style="flex:1;min-width:0"><strong>${esc(m.trade_name)} ${esc(m.strength)}</strong>
               <div class="muted small"><span>${esc(m.form)}</span>${m.price != null ? ` · <span>${egp(m.price)}</span>` : ''}</div></div>
               <button class="small" data-same="${m.id}" data-name="${esc(m.trade_name + ' ' + m.strength)}">Open</button></div>`).join('')
-            : '<p class="muted">No medicine in our list has the same active ingredient. Ask the pharmacist or the doctor for another one.</p>'}</div>` : ''}`;
+            : '<p class="muted">It is not on the official list of medicines sold in Egypt, so no pharmacy on Mawjood lists it, in Alexandria, Cairo or the other governorates. No medicine in our list has the same active ingredient. Ask the pharmacist or the doctor for another one.</p>'}</div>` : ''}`;
       $$('[data-same]').forEach(b => (b.onclick = () => window.mawjoodSearch(b.dataset.name, Number(b.dataset.same))));
     });
     return;
