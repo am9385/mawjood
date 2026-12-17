@@ -362,6 +362,7 @@ const agoFull = s => { const a = ago(s); return a === s ? null : `من ${a}`; };
 
 // [regex, (match) => Arabic]
 const P = [
+  [/^(.+), ([^,]+)\. (Orders come in confirmed\. .+)$/, m => (D[m[3]] ? `${m[1]}، ${tr(m[2])}. ${D[m[3]]}` : null)],
   [/^No pharmacy (?:in (.+)|within (\d+) km) has (.+) now$/, m => `مفيش صيدلية ${m[1] ? 'في ' + tr(m[1]) : `في حدود ${m[2]} كم`} عندها ${m[3]} دلوقتي`],
   [/^"We don't have (.+), but we have the same medicine under another name": (.+)\. Ask your doctor or pharmacist before you change the medicine\.$/, m => `"مش عندنا ${m[1]}، بس عندنا نفس الدواء باسم تاني": \u2068${m[2]}\u2069. اسأل دكتورك أو الصيدلي قبل ما تغير الدواء.`],
   [/^(.+) in other places$/, m => `${m[1]} في أماكن تانية`],

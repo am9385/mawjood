@@ -1,11 +1,11 @@
 // Where the search starts: a district, or the patient's current location.
 // For the current location we show the street and district (OpenStreetMap Nominatim) and a pin the patient can move.
-import { $, esc, toast, modal, closeModal } from './ui.js?v=31';
-import { icon } from './icons.js?v=31';
-import { makeMap, meIcon } from './pages/common.js?v=31';
-import { PLACES, CITIES, DEFAULT_PLACE, cityOf } from './config.js?v=31';
-import { getLang, translate } from './i18n.js?v=31';
-import { call, session } from './api.js?v=31';
+import { $, esc, toast, modal, closeModal } from './ui.js?v=32';
+import { icon } from './icons.js?v=32';
+import { makeMap, meIcon } from './pages/common.js?v=32';
+import { PLACES, CITIES, DEFAULT_PLACE, cityOf } from './config.js?v=32';
+import { getLang, translate } from './i18n.js?v=32';
+import { call, session } from './api.js?v=32';
 
 export const loc = { where: DEFAULT_PLACE, lat: PLACES[DEFAULT_PLACE][0], lng: PLACES[DEFAULT_PLACE][1], label: '', accuracy: null };
 
