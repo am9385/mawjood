@@ -1,5 +1,6 @@
 // learn-medicine: a patient searched for a medicine that is not in our catalog.
-// 1. Gemini with Google Search finds the Egyptian product and its page on dwaprices.com.
+// 1. Our own name index (names seen on dwaprices.com pages we read before) finds the page; if not,
+//    Gemini (with Google Search when the key allows it) names the Egyptian product and its page.
 // 2. We open that page ourselves and take the official price, pack, active ingredient, strength and pack photo from it
 //    (we do not trust a price the model writes when the page is there).
 // 3. The medicine is added to the catalog (marked "added automatically, needs review" for the admin), together with
@@ -107,6 +108,14 @@ async function readPage(url: string) {
   // alternatives: links to other medicine pages in the "same active ingredient" section
   const altPart = html.split(/بدائل ومثائل/)[1]?.split(/أدوية أخرى من إنتاج/)[0] ?? "";
   const alts = [...altPart.matchAll(/med\.php\?id=(\d+)[^>]*>([\s\S]*?)<\/a>/g)].map(m => ({ id: m[1], text: strip(m[2]).replace(/\s+/g, " ").trim() }));
+  // every medicine linked from this page goes into our name index (web_pages), so later searches find it without AI
+  const links = [...html.matchAll(/med\.php\?id=(\d+)[^>]*>([\s\S]*?)<\/a>/g)].map(m => {
+    const t = strip(m[2]).replace(/\s+/g, " ").replace(/[\d,.]+\s*ج\.م.*$/, "").trim();
+    const en = t.match(/[A-Za-z][\s\S]*$/)?.[0]?.trim() ?? "";
+    return { id: m[1], en, ar: t.slice(0, t.length - en.length).trim() };
+  }).filter(x => x.en);
+  links.push({ id, en: ''+(t.match(/الاسم التجاري\s*\n*\s*([^\n]+)/)?.[1]?.trim() ?? ""), ar: (title.match(/سعر\s+(.+?)\s*\|/)?.[1] ?? "").trim() });
+  try { await db.rpc("learn_index", { p_rows: links }); } catch { /* the index is only a help */ }
   return {
     page, nameEn, price,
     nameAr: title.match(/سعر\s+(.+?)\s*\|/)?.[1]?.trim() ?? "",
@@ -145,6 +154,8 @@ function similar(q: string, en: string, ar: string) {
   const n = Math.max(a.length, b.length);
   return 1 - dist(a, b.slice(0, Math.max(a.length, Math.min(b.length, a.length + 2)))) / n >= 0.75;
 }
+// without a model answer, guess "needs a prescription" from the page category (the admin checks every new medicine)
+const rxGuess = (cat: string) => /antibiot|antibacter|penicil|cephalo|antivir|antifung|diabet|insulin|hypertens|cardi|psych|depress|epilep|steroid|hormon|thyro|anticoag|antipsych/i.test(cat);
 const normStrength = (s: string) => s.replace(/\s+/g, "").toLowerCase();
 
 Deno.serve(async req => {
@@ -154,15 +165,39 @@ Deno.serve(async req => {
   let body: any;
   try { body = await req.json(); } catch { return out({ error: "Bad request" }, 400); }
   const token = String(body?.token ?? ""), q = String(body?.query ?? "").trim();
+  if (body?.seed) {                         // admin: read the pages of the catalog medicines to fill the name index
+    const s = await db.rpc("learn_seed_pages", { p_token: token });
+    if (s.error) return out({ error: s.error.message }, 400);
+    const pages: string[] = (s.data ?? []).slice(Number(body.from ?? 0), Number(body.from ?? 0) + 25);
+    let read = 0;
+    for (const u of pages) { try { if (await readPage(u)) read++; } catch { /* next */ } await new Promise(r => setTimeout(r, 400)); }
+    return out({ read, total: (s.data ?? []).length });
+  }
   const start = await db.rpc("learn_start", { p_token: token, p_query: q });
   if (start.error) return out({ error: start.error.message }, 400);
   if (start.data.medicine_id) return out({ medicine_id: start.data.medicine_id, known: true });
   const lookup = start.data.lookup_id as number;
   const finish = async (id: number | null, note: string) => { await db.rpc("learn_finish", { p_lookup: lookup, p_medicine: id, p_note: note }); };
 
-  const g = await askGemini(q, start.data.categories ?? []);
-  if (!g) { await finish(null, "web search failed"); return out({ error: "The web search did not answer. Try again in a minute." }, 502); }
-  const d = g.data;
+  // 1. our own name index first (no AI needed): names seen on medicine pages we read before
+  const digitsQ = q.match(/\d+(\.\d+)?/)?.[0] ?? "";
+  const found = (await db.rpc("learn_find", { p_query: q.replace(/\s*\d.*$/, "") || q })).data ?? [];
+  const pick = found.find((f: any) => digitsQ && f.en.includes(digitsQ)) ?? found[0];
+  let g: any = null, d: any = null, indexed: any = null;
+  if (pick && similar(q, pick.en.replace(/\s+\d[\s\S]*$/, ""), (pick.ar ?? "").replace(/\s*\d.*$/, ""))) {
+    indexed = await readPage(`https://www.dwaprices.com/med.php?id=${pick.id}`).catch(() => null);
+  }
+  if (indexed) {
+    const tn = indexed.nameEn.replace(/\s+\d[\s\S]*$/, "").trim();
+    d = { found: true, trade_name: tn, name_ar: indexed.nameAr.replace(/\s*\d.*$/, ""), active_ingredient: indexed.active,
+          strength: indexed.strength || (indexed.nameEn.match(/\d+(\.\d+)?\s*(mg|mcg|g|iu|%)[^\s]*/i)?.[0] ?? ""), form: formOf(indexed.nameEn, "Tablets"), rx_only: rxGuess(indexed.category), category: "" };
+    g = { data: d, seen: [indexed.page], model: "name index", grounded: false };
+  } else {
+    // 2. ask Gemini (with Google Search when the key allows it)
+    g = await askGemini(q, start.data.categories ?? []);
+    if (!g) { await finish(null, "web search failed"); return out({ error: "The web search did not answer. Try again in a minute." }, 502); }
+    d = g.data;
+  }
   if (!d?.found || !d.trade_name || !d.active_ingredient || !d.strength) {
     await finish(null, "not found: " + JSON.stringify(d).slice(0, 200));
     return out({ error: `We could not find a medicine sold in Egypt called "${q}". Check the spelling.` }, 404);
@@ -173,8 +208,8 @@ Deno.serve(async req => {
     return out({ error: `We could not find a medicine sold in Egypt called "${q}". Check the spelling.` }, 404);
   }
   const url = [d.dwaprices_url, ...g.seen].find((u: string) => /dwaprices\.com\/med\.php\?id=\d+/.test(u ?? "")) ?? "";
-  let page = null;
-  try { page = url ? await readPage(url) : null; } catch (e) { console.log("page", String(e).slice(0, 120)); }
+  let page: any = indexed;
+  try { if (!page) page = url ? await readPage(url) : null; } catch (e) { console.log("page", String(e).slice(0, 120)); }
   // the page must be about the same medicine (a model can give a wrong page number)
   const letters = (s: string) => s.toLowerCase().replace(/[^a-z]/g, "");
   const sameName = (p: any) => p && letters(p.nameEn).includes(letters(String(d.trade_name)).slice(0, 6));
