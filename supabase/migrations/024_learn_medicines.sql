@@ -258,3 +258,11 @@ begin
   end if;
   return mid;
 end $$;
+
+-- 024c (applied as learn_medicines_verified_only): only medicines confirmed on a real web page stay visible.
+-- Ones added from the model's memory alone are hidden (on_market = false) until a page confirms them; learn_save then
+-- fills them in and shows them again. The off-market search ignores these hidden ones.
+update public.medicines set on_market = false where auto_added and coalesce(price_source, '') not like 'http%';
+-- learn_save: as 024b, plus "on_market = true" in the update branch.
+-- search_medicine: as above, plus "and (on_market or not auto_added)" when a medicine id is given,
+-- and "and not auto_added" in the off-market branch.
