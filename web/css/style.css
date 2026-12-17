@@ -100,6 +100,7 @@ button.yellow:hover, .btn.yellow:hover { background: #E8B71E; border-color: #E8B
 button.danger { background: var(--bad); border-color: var(--bad); }
 button.danger:hover { background: #962B21; border-color: #962B21; }
 button.text { background: none; border-color: transparent; color: var(--muted); padding-inline: 10px; }
+button.mini-btn { padding: 5px 12px; font-size: 13px; }
 button.link, button.link:hover { display: inline; background: none; border: 0; padding: 0; color: var(--blue); font: inherit; font-weight: 600; text-decoration: underline; border-radius: 0; }
 button.text:hover { color: var(--bad); background: var(--bad-soft); }
 button.small, .btn.small { padding: 7px 13px; font-size: 13.5px; }

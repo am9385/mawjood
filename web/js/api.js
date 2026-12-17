@@ -1,5 +1,5 @@
 // Client side of the backend. Every call goes to a Postgres function with supabase.rpc().
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=27';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=28';
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 const KEY = 'mawjood.session';
@@ -35,7 +35,7 @@ export async function readPrescription(image) {
   const data = await r.json().catch(() => ({ error: 'The prescription reader is busy right now. Try again in a minute, or add the medicines by hand.' }));
   if (data.error) {
     if (/log in again/i.test(data.error)) { session.clear(); location.hash = '#/login'; }
-    throw new Error(data.error);
+    throw Object.assign(new Error(data.error), { info: data });
   }
   return data;
 }
@@ -51,7 +51,7 @@ export async function learnMedicine(query) {
   const data = await r.json().catch(() => ({ error: 'The web search is busy right now. Try again in a minute.' }));
   if (data.error) {
     if (/log in again/i.test(data.error)) { session.clear(); location.hash = '#/login'; }
-    throw new Error(data.error);
+    throw Object.assign(new Error(data.error), { info: data });
   }
   return data;
 }

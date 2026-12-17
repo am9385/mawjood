@@ -1,11 +1,11 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription, learnMedicine } from '../api.js?v=27';
-import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=27';
-import { icon } from '../icons.js?v=27';
-import { medPhoto } from '../photo.js?v=27';
-import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=27';
-import { egp, unitText, routeDialog, deliveryFee } from './patient.js?v=27';
+import { call, session, readPrescription, learnMedicine } from '../api.js?v=28';
+import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=28';
+import { icon } from '../icons.js?v=28';
+import { medPhoto } from '../photo.js?v=28';
+import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=28';
+import { egp, unitText, routeDialog, deliveryFee } from './patient.js?v=28';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null, how: 'pickup', address: '' };
@@ -75,6 +75,10 @@ function drawList() {
         ${m && !it.sure ? '<div class="small warn-text">Check this one: the handwriting was not clear.</div>' : ''}
         ${!m && it.learn === 'busy' ? `<div class="small muted learning-line"><span class="spin"></span> Looking for it on the web: name, price and pack photo…</div>` : ''}
         ${!m && it.learn === 'fail' ? `<div class="small warn-text">We could not find it on the web. Search our list for the right medicine. <button type="button" class="link" data-relearn="${i}">Try again</button></div>` : ''}
+        ${!m && it.learn === 'fail' && it.ingredient ? `<div class="small muted">Active ingredient: <bdi data-noi18n>${esc(it.ingredient)}</bdi></div>
+          ${it.same?.length ? `<div class="small" style="margin-top:4px">Same active ingredient in our list:</div><div class="row" style="gap:6px;margin-top:4px">${it.same.map(id => byId(id)).filter(Boolean)
+            .map(x => `<button type="button" class="ghost mini-btn" data-same="${i}" data-id="${x.id}">${esc(x.trade_name)} ${esc(x.strength)}</button>`).join('')}</div>`
+            : '<div class="small muted">No medicine in our list has the same active ingredient. Ask the pharmacist or the doctor for another one.</div>'}` : ''}
         ${!m ? `<div class="rx-fix"><input data-fix="${i}" placeholder="Search our list for the right medicine" autocomplete="off"><ul class="suggest" data-sug="${i}" hidden></ul></div>` : ''}
       </div>
       ${m ? `<div class="rx-qty">
@@ -105,6 +109,9 @@ function drawList() {
 
   wireWhere(() => {});
   learnMissing();
+  $$('[data-same]').forEach(b => (b.onclick = () => { const id = Number(b.dataset.id);
+    if (rx.items.some(x => x.medicine_id === id)) return toast('This medicine is already on the list.', true);
+    Object.assign(rx.items[Number(b.dataset.same)], { medicine_id: id, sure: true }); drawList(); }));
   $$('[data-relearn]').forEach(b => (b.onclick = () => { rx.items[Number(b.dataset.relearn)].learn = undefined; drawList(); }));
   $$('[data-del]').forEach(b => (b.onclick = () => { rx.items.splice(Number(b.dataset.del), 1); drawList(); }));
   const cap = it => (it.unit === 'strip' ? 30 : 10);
@@ -154,7 +161,13 @@ async function learnMissing() {
       if (!rx.items.some(x => x !== it && x.medicine_id === r.medicine_id)) Object.assign(it, { medicine_id: r.medicine_id, sure: true });
       it.learn = 'done';
     } else it.learn = 'fail';
-  } catch { it.learn = 'fail'; }
+  } catch (e) {
+    it.learn = 'fail';
+    // the web knows what it is made of: offer medicines in our list with the same active ingredient (8.1)
+    const ing = norm(e.info?.active_ingredient).split(/[+,(]/)[0].trim();
+    it.same = ing.length >= 4 ? CATALOG.filter(m => norm(m.active_ingredient).includes(ing)).slice(0, 4).map(m => m.id) : [];
+    it.ingredient = e.info?.active_ingredient || '';
+  }
   LEARNING = false;
   if (rx.items.includes(it) && !rx.plan && $('.rx-list')) drawList();      // drawList starts the next one
 }

@@ -213,7 +213,7 @@ const D = {
   'Check each line against the paper before you continue. You can change the amount, or remove a line.': 'راجع كل سطر على الورقة قبل ما تكمل. تقدر تغير الكمية أو تشيل سطر.',
   'No medicines yet. Add them below.': 'مفيش أدوية لسه. ضيفها تحت.', 'Add a medicine, e.g. Concor': 'ضيف دواء، مثلاً Concor',
   'Not in our list': 'مش في قايمتنا', 'On the prescription:': 'في الروشتة:', 'Check this one: the handwriting was not clear.': 'راجع ده: الخط مكانش واضح.',
-  'Search our list for the right medicine': 'دور في القايمة على الدواء الصح', 'Try again': 'جرب تاني', 'Looking for it on the web: name, price and pack photo…': 'بندور عليه على النت: الاسم والسعر وصورة العلبة…',
+  'Search our list for the right medicine': 'دور في القايمة على الدواء الصح', 'Try again': 'جرب تاني', 'Active ingredient:': 'المادة الفعالة:', 'Same active ingredient in our list:': 'نفس المادة الفعالة عندنا:', 'No medicine in our list has the same active ingredient. Ask the pharmacist or the doctor for another one.': 'مفيش دواء عندنا بنفس المادة الفعالة. اسأل الصيدلي أو الدكتور على بديل.', 'Looking for it on the web: name, price and pack photo…': 'بندور عليه على النت: الاسم والسعر وصورة العلبة…',
   'We could not find it on the web. Search our list for the right medicine.': 'ملقيناهوش على النت. دور في القايمة على الدواء الصح.', 'Pack': 'علبة', 'Strip': 'شريط',
   'Find the pharmacies': 'لاقيلي الصيدليات', 'Use another photo': 'استخدم صورة تانية', 'Add a photo of the prescription': 'ضيف صورة الروشتة',
   'This medicine is already on the list.': 'الدواء ده موجود في الليستة بالفعل.', 'Other pharmacies with everything': 'صيدليات تانية عندها كله',
