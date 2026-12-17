@@ -1,11 +1,11 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription, learnMedicine } from '../api.js?v=26';
-import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=26';
-import { icon } from '../icons.js?v=26';
-import { medPhoto } from '../photo.js?v=26';
-import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=26';
-import { egp, unitText, routeDialog, deliveryFee } from './patient.js?v=26';
+import { call, session, readPrescription, learnMedicine } from '../api.js?v=27';
+import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=27';
+import { icon } from '../icons.js?v=27';
+import { medPhoto } from '../photo.js?v=27';
+import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=27';
+import { egp, unitText, routeDialog, deliveryFee } from './patient.js?v=27';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null, how: 'pickup', address: '' };
@@ -74,7 +74,7 @@ function drawList() {
         ${it.written ? `<div class="small muted">On the prescription: <bdi data-noi18n>${esc(it.written)}</bdi></div>` : ''}
         ${m && !it.sure ? '<div class="small warn-text">Check this one: the handwriting was not clear.</div>' : ''}
         ${!m && it.learn === 'busy' ? `<div class="small muted learning-line"><span class="spin"></span> Looking for it on the web: name, price and pack photo…</div>` : ''}
-        ${!m && it.learn === 'fail' ? `<div class="small warn-text">We could not find it on the web. Search our list for the right medicine.</div>` : ''}
+        ${!m && it.learn === 'fail' ? `<div class="small warn-text">We could not find it on the web. Search our list for the right medicine. <button type="button" class="link" data-relearn="${i}">Try again</button></div>` : ''}
         ${!m ? `<div class="rx-fix"><input data-fix="${i}" placeholder="Search our list for the right medicine" autocomplete="off"><ul class="suggest" data-sug="${i}" hidden></ul></div>` : ''}
       </div>
       ${m ? `<div class="rx-qty">
@@ -105,6 +105,7 @@ function drawList() {
 
   wireWhere(() => {});
   learnMissing();
+  $$('[data-relearn]').forEach(b => (b.onclick = () => { rx.items[Number(b.dataset.relearn)].learn = undefined; drawList(); }));
   $$('[data-del]').forEach(b => (b.onclick = () => { rx.items.splice(Number(b.dataset.del), 1); drawList(); }));
   const cap = it => (it.unit === 'strip' ? 30 : 10);
   const setQty = (i, n) => { const it = rx.items[i]; it.qty = Math.min(cap(it), Math.max(1, Math.round(Number(n)) || 1)); return it.qty; };

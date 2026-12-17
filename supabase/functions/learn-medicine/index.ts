@@ -60,12 +60,14 @@ Answer with ONE JSON object only, no other text:
   const t0 = Date.now();           // the whole request must end before the 150 s limit of an edge function
   // first with Google Search; if no model may use it (quota), then from what the model knows (the price is then marked "not checked")
   for (const grounded of [true, false]) {
-    for (const model of MODELS.slice(0, grounded ? 6 : 4)) {
+    // without search: the two alias models first (fast), then the others; a busy model (503) is skipped at once
+    const order = grounded ? MODELS.slice(0, 6) : [...new Set(["gemini-flash-latest", "gemini-flash-lite-latest", ...MODELS])].slice(0, 5);
+    for (const model of order) {
       if (Date.now() - t0 > 85_000) break;
       try {
         // little thinking makes the answer fast; a model that does not know the setting (400) gets the request again without it
         const send = (fast: boolean) => fetch(`${API}/models/${model}:generateContent?key=${KEY}`, {
-          method: "POST", headers: { "Content-Type": "application/json" }, signal: timeout(Math.max(5_000, Math.min(30_000, 95_000 - (Date.now() - t0)))),
+          method: "POST", headers: { "Content-Type": "application/json" }, signal: timeout(Math.max(5_000, Math.min(22_000, 95_000 - (Date.now() - t0)))),
           body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], ...(grounded ? { tools: [{ google_search: {} }] } : {}),
             generationConfig: { temperature: 0, maxOutputTokens: 4096,
               ...(fast ? { thinkingConfig: /gemini-2\./.test(model) ? { thinkingBudget: 0 } : { thinkingLevel: "low" } } : {}) } }),
