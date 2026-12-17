@@ -1,9 +1,9 @@
 // Pages for visitors: home, log in, create account, verify phone, forgot password, register a pharmacy.
-import { pub, session } from '../api.js?v=23';
-import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=23';
-import { icon } from '../icons.js?v=23';
-import { makeMap } from './common.js?v=23';
-import { PLACES, DEFAULT_PLACE } from '../config.js?v=23';
+import { pub, session } from '../api.js?v=24';
+import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=24';
+import { icon } from '../icons.js?v=24';
+import { makeMap } from './common.js?v=24';
+import { PLACES, DEFAULT_PLACE } from '../config.js?v=24';
 
 const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
 const PENDING = 'mawjood.pendingQuery';

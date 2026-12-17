@@ -1,11 +1,11 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call, learnMedicine } from '../api.js?v=23';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=23';
-import { icon } from '../icons.js?v=23';
-import { makeMap, pinIcon, meIcon } from './common.js?v=23';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=23';
-import { RADII, ALL_CITY_KM } from '../config.js?v=23';
-import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=23';
+import { call, learnMedicine } from '../api.js?v=24';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=24';
+import { icon } from '../icons.js?v=24';
+import { makeMap, pinIcon, meIcon } from './common.js?v=24';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=24';
+import { RADII, ALL_CITY_KM } from '../config.js?v=24';
+import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=24';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
@@ -192,7 +192,7 @@ function draw() {
         ${alternatives.length ? `<p class="note small" style="margin:4px 0 12px">Same medicine under another name (${esc(med.active_ingredient)} ${esc(med.strength)}). Ask your doctor or pharmacist before you change the medicine.</p>
           ${alternatives.map(a => `<div class="alt-row">${medPhoto(a, true)}
             <div style="flex:1;min-width:0"><strong>${esc(a.trade_name)} ${esc(a.strength)}</strong>${a.name_ar ? ` <span class="ar" lang="ar">${esc(a.name_ar)}</span>` : ''}
-              <div class="muted small">${esc(a.form)}${a.price != null ? ` · <span>${egp(a.price)}</span>` : ''}</div>
+              <div class="muted small"><span>${esc(a.form)}</span>${a.price != null ? ` · <span>${egp(a.price)}</span>` : ''}</div>
               <div class="small ${a.pharmacies_nearby ? 'ok-text' : 'muted'}">${a.pharmacies_nearby ? `${a.pharmacies_nearby} ${a.pharmacies_nearby === 1 ? 'pharmacy has' : 'pharmacies have'} it near you`
                 : a.nearest_name ? `Nearest: ${esc(a.nearest_name)}, ${a.nearest_km} km` : 'No pharmacy has it now'}</div></div>
             <button class="small ${a.pharmacies_nearby || a.nearest_name ? '' : 'ghost'}" data-alt="${a.id}" data-name="${esc(a.trade_name + ' ' + a.strength)}">${a.pharmacies_nearby || a.nearest_name ? 'Use this instead' : 'Open'}</button></div>`).join('')}`

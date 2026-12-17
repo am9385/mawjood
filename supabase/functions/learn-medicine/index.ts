@@ -156,6 +156,8 @@ function similar(q: string, en: string, ar: string) {
 }
 // without a model answer, guess "needs a prescription" from the page category (the admin checks every new medicine)
 const rxGuess = (cat: string) => /antibiot|antibacter|penicil|cephalo|antivir|antifung|diabet|insulin|hypertens|cardi|psych|depress|epilep|steroid|hormon|thyro|anticoag|antipsych/i.test(cat);
+// strips in a pack only when the page says so clearly: 2 to 20 strips with at least 2 tablets in each
+const stripsOf = (p: any) => p.strips && p.units && p.strips >= 2 && p.strips <= 20 && p.units / p.strips >= 2 && /tab|cap/i.test(p.nameEn) ? p.strips : null;
 const normStrength = (s: string) => s.replace(/\s+/g, "").toLowerCase();
 
 Deno.serve(async req => {
@@ -241,7 +243,7 @@ Deno.serve(async req => {
   const med = page ? {
     trade_name: cap(String(d.trade_name).trim()), name_ar: d.name_ar || page.nameAr.replace(/\s*\d.*$/, ""),
     active_ingredient: cap(page.active || d.active_ingredient), strength: page.strength || d.strength, form,
-    pack: packOf(page.nameEn) || d.pack || "", strips_per_pack: d.strips_per_pack ?? (page.strips && page.strips > 1 ? page.strips : null),
+    pack: packOf(page.nameEn) || d.pack || "", strips_per_pack: d.strips_per_pack ?? stripsOf(page),
     rx_only: !!d.rx_only, category: d.category || "", price: page.price, images: page.image ? [page.image] : [], source: page.page,
   } : {
     trade_name: cap(String(d.trade_name).trim()), name_ar: d.name_ar ?? "", active_ingredient: cap(d.active_ingredient), strength: d.strength,
@@ -266,7 +268,7 @@ Deno.serve(async req => {
         const name = p.nameEn.replace(/\s+\d[\s\S]*$/, "").trim();
         const r = await db.rpc("learn_save", { p_lookup: lookup, p_med: {
           trade_name: cap(name), name_ar: p.nameAr.replace(/\s*\d.*$/, ""), active_ingredient: cap(p.active || med.active_ingredient),
-          strength: p.strength, form, pack: packOf(p.nameEn), strips_per_pack: p.strips && p.strips > 1 ? p.strips : null,
+          strength: p.strength, form, pack: packOf(p.nameEn), strips_per_pack: stripsOf(p),
           rx_only: med.rx_only, category: med.category, price: p.price, images: p.image ? [p.image] : [], source: p.page } });
         if (!r.error) added++;
       } catch { /* skip this one */ }
