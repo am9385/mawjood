@@ -56,13 +56,15 @@ Answer with ONE JSON object only, no other text:
  "price_egp": the current price of one pack in Egyptian pounds or null,
  "dwaprices_url": "the med.php page URL you found, or empty"}`;
   if (!listed) await moreModels();
+  const t0 = Date.now();           // the whole request must end before the 150 s limit of an edge function
   // first with Google Search; if no model may use it (quota), then from what the model knows (the price is then marked "not checked")
   for (const grounded of [true, false]) {
     for (const model of MODELS.slice(0, grounded ? 6 : 4)) {
+      if (Date.now() - t0 > 85_000) break;
       try {
         // little thinking makes the answer fast; a model that does not know the setting (400) gets the request again without it
         const send = (fast: boolean) => fetch(`${API}/models/${model}:generateContent?key=${KEY}`, {
-          method: "POST", headers: { "Content-Type": "application/json" }, signal: timeout(30_000),
+          method: "POST", headers: { "Content-Type": "application/json" }, signal: timeout(Math.max(5_000, Math.min(30_000, 95_000 - (Date.now() - t0)))),
           body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], ...(grounded ? { tools: [{ google_search: {} }] } : {}),
             generationConfig: { temperature: 0, maxOutputTokens: 4096,
               ...(fast ? { thinkingConfig: /gemini-2\./.test(model) ? { thinkingBudget: 0 } : { thinkingLevel: "low" } } : {}) } }),
