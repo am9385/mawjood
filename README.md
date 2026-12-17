@@ -1,10 +1,14 @@
 # Mawjood (موجود)
 
-Mawjood helps patients in **Alexandria** find a scarce medicine in the nearest pharmacy **before** they go out.
-The search covers every district of the city, from Abu Qir to Hanoville (20 sample pharmacies, one per district).
-The patient searches by trade name or active ingredient, sees which nearby pharmacies have it (list or map),
-reserves 1 to 3 packs and picks them up with a 4-digit code within 2 hours. Pharmacists keep their stock up to date
-and handle the reservations. The admin verifies pharmacies, manages the medicine catalog and reads the shortage report.
+Mawjood helps patients in **Alexandria and Cairo** find a scarce medicine in the nearest pharmacy **before** they go out.
+The search covers every district of both cities (21 districts of Alexandria, 15 of Cairo, a demo pharmacy in each).
+The patient searches by trade name or active ingredient, sees which nearby pharmacies have it (list or map), and orders
+packs or single strips with a 4-digit code: pickup, delivery, or shipping from another city.
+When the medicine is missing, Mawjood answers like a pharmacist: first a medicine with the same active ingredient and
+strength near the patient, then the same medicine in the nearest other cities (Giza, Beheira, Kafr El Sheikh, Gharbia,
+Menoufia, Dakahlia, Matrouh), with the shipping fee and days. A prescription photo becomes a plan that covers every medicine.
+Pharmacists keep their stock up to date and handle the orders. The admin verifies pharmacies, manages the medicine catalog
+(which also learns new medicines from the web) and reads the shortage report.
 
 CSE251 Software Engineering project, Alamein International University.
 Student: **Anas Mohamed (22101300)**. I worked on this project alone.
@@ -57,7 +61,7 @@ web/  HTML + CSS + JavaScript   --rpc-->  Postgres functions (backend)  -->  Pos
   `reserve` = BookingManager + PrescriptionManager rules (1 to 3 packs, photo for prescription medicines),
   `decide` = ReservationManager with AcceptDecision / RejectDecision (pickup code or reason),
   `expire_old` = ExpiryManager (runs every 5 minutes with pg_cron, expires reservations after 2 hours).
-* **Database** (`supabase/migrations/001_schema.sql`): 13 tables. Row level security is on and there are no
+* **Database** (`supabase/migrations/001_schema.sql`): 17 tables. Row level security is on and there are no
   policies, so the browser can not read or change any table directly. Only the backend functions can.
   Passwords are hashed with bcrypt (pgcrypto).
 
@@ -72,6 +76,21 @@ The patient types the amount (up to 10 packs or 30 strips, and never more than t
 The pharmacist sees deliveries and pickups, sends a delivery out (`send_out`), can cancel an order with a reason
 (`cancel_order`), and closes each order with the patient's code (`confirm_pickup`). Prescription medicines still need the
 photo, and the pharmacist checks the paper prescription before giving the medicine.
+
+### Two cities and shipping between governorates (US-37 to US-41)
+
+Migration `028_cities_and_governorates.sql` adds the table `governorates` (Alexandria and Cairo are full cities, the others
+have demo pharmacies) and a governorate for every pharmacy. Migration `029_search_beyond_the_city.sql`:
+* `search_medicine` keeps "All the city" inside the patient's city. When nobody near has the medicine it returns the
+  pharmacist's suggestion (same active ingredient and strength near you), the same medicine farther away nearest first
+  (`farther`, with `ship_fee` and `ship_days` for other governorates) and other strengths (the doctor must agree).
+* Shipping fee: 25 EGP + 0.25 EGP a km, rounded up to 5, at least 40 EGP; 1 day up to 120 km, 2 days up to 300 km, else 3.
+  `place_order` takes `p_fulfil = 'shipping'` only for a pharmacy in another governorate; `send_out` hands it to the courier.
+* `prescription_plan` plans the city first, then the medicines outside it (the pharmacist's suggestion first, then the
+  nearest pharmacies with shipping), and turns on an alert for anywhere in Egypt for a medicine found nowhere.
+* `lookup_hint` gives the active ingredient of a medicine the web lookup could not confirm, and the medicines in our list
+  with the same ingredient.
+Demo data: Mixtard 30 and Marevan are out in all of Alexandria but found in Damanhour, Tanta, Kafr El Sheikh, Mansoura and Cairo.
 
 ### Prescription reading
 
