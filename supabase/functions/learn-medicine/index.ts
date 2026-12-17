@@ -154,8 +154,9 @@ function similar(q: string, en: string, ar: string) {
   const n = Math.max(a.length, b.length);
   return 1 - dist(a, b.slice(0, Math.max(a.length, Math.min(b.length, a.length + 2)))) / n >= 0.75;
 }
-// without a model answer, guess "needs a prescription" from the page category (the admin checks every new medicine)
-const rxGuess = (cat: string) => /antibiot|antibacter|penicil|cephalo|antivir|antifung|diabet|insulin|hypertens|cardi|psych|depress|epilep|steroid|hormon|thyro|anticoag|antipsych/i.test(cat);
+// without a model answer, the safe choice: it needs a prescription, unless the page category is a usual
+// over-the-counter group (pain and fever, vitamins, stomach, cough and cold, skin care). The admin checks every new medicine.
+const rxGuess = (cat: string) => !/analges|antipyret|vitamin|supplement|antacid|cough|cold|expector|mucolyt|laxative|antidiarr|antiflatul|carminat|dermat|moistur|emollient|mouth|lozenge|antiseptic|zinc|calcium|iron/i.test(cat);
 // strips in a pack only when the page says so clearly: 2 to 20 strips with at least 2 tablets in each
 const stripsOf = (p: any) => p.strips && p.units && p.strips >= 2 && p.strips <= 20 && p.units / p.strips >= 2 && /tab|cap/i.test(p.nameEn) ? p.strips : null;
 const normStrength = (s: string) => s.replace(/\s+/g, "").toLowerCase();

@@ -331,7 +331,7 @@ const P = [
   [/^Looking for it on the web: name, active ingredient, official price and pack photo…$/, () => 'بندور عليه على النت: الاسم، المادة الفعالة، السعر الرسمي وصورة العلبة…'],
   [/^(.+) is not on the market in Egypt now$/, m => `${m[1]} مش موجود في السوق المصري دلوقتي`],
   [/^Pharmacies can not get it at the moment\. Below are medicines with the same active ingredient and strength\.$/, () => 'الصيدليات مش لاقياه دلوقتي. تحت أدوية ليها نفس المادة الفعالة ونفس التركيز.'],
-  [/^Same medicine under another name \((.+)\)\. Ask your doctor or pharmacist before you change the medicine\.$/, m => `نفس الدواء باسم تاني (${m[1]}). اسأل دكتورك أو الصيدلي قبل ما تغير الدواء.`],
+  [/^Same medicine under another name \((.+)\)\. Ask your doctor or pharmacist before you change the medicine\.$/, m => `نفس الدواء باسم تاني (\u2068${m[1]}\u2069). اسأل دكتورك أو الصيدلي قبل ما تغير الدواء.`],
   [/^(\d+) pharmacy has it near you$/, () => 'صيدلية واحدة قريبة منك عندها'],
   [/^(\d+) pharmacies have it near you$/, m => `${m[1] === '2' ? 'صيدليتين' : m[1] + ' صيدليات'} قريبة منك عندها`],
   [/^Nearest: (.+), ([\d.]+) km$/, m => `الأقرب: ${m[1]}، ${m[2]} كم`],
