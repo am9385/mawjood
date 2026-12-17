@@ -1,11 +1,11 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call, learnMedicine } from '../api.js?v=32';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=32';
-import { icon } from '../icons.js?v=32';
-import { makeMap, pinIcon, meIcon } from './common.js?v=32';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=32';
-import { RADII, ALL_CITY_KM } from '../config.js?v=32';
-import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=32';
+import { call, learnMedicine } from '../api.js?v=33';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=33';
+import { icon } from '../icons.js?v=33';
+import { makeMap, pinIcon, meIcon } from './common.js?v=33';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=33';
+import { RADII, ALL_CITY_KM } from '../config.js?v=33';
+import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=33';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
@@ -204,7 +204,7 @@ function draw() {
         ${btn}</div>`;
     const useBtn = a => `<button class="small ${a.pharmacies_nearby || a.nearest_name ? '' : 'ghost'}" data-alt="${a.id}" data-name="${esc(a.trade_name + ' ' + a.strength)}">${a.pharmacies_nearby || a.nearest_name ? 'Use this instead' : 'Open'}</button>`;
     out.innerHTML = head + `<div class="notfound">
-      <div class="panel"><h3>${offMarket ? `${esc(med.trade_name)} is not on the market in Egypt now` : `No pharmacy ${place} has ${esc(med.trade_name)} now`}</h3>
+      <div class="panel nf-head"><h3>${offMarket ? `${esc(med.trade_name)} is not on the market in Egypt now` : `No pharmacy ${place} has ${esc(med.trade_name)} now`}</h3>
         <p class="muted">${offMarket ? 'Pharmacies can not get it at the moment.' : 'Here is what a pharmacist would tell you: first a medicine with the same active ingredient near you, then the same medicine in other cities.'}</p></div>
       ${near.length ? `<div class="panel pharmacist"><h3>${icon('store', 18)} The pharmacist's suggestion</h3>
         <p class="note small" style="margin:4px 0 12px">"We don't have ${esc(med.trade_name)}, but we have the same medicine under another name": ${esc(med.active_ingredient)} ${esc(med.strength)}. Ask your doctor or pharmacist before you change the medicine.</p>

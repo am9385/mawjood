@@ -702,3 +702,5 @@ td .ar { text-align: left; }
 .rx-cover-list li.ok svg { color: var(--ok, #1E7B4F); }
 .rx-cover-list li.warn svg { color: #B7791F; }
 .rx-cover-list li.bad svg { color: var(--bad); }
+.notfound .nf-head { grid-column: 1 / -1; }
+.notfound .nf-head h3 { margin-bottom: 4px; }
