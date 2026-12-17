@@ -284,6 +284,70 @@ const D = {
   'Stanley': 'ستانلي', 'Roushdy': 'رشدي', 'Kafr Abdo': 'كفر عبده', 'Sidi Gaber': 'سيدي جابر', 'Cleopatra': 'كليوباترا', 'Smouha': 'سموحة',
   'Ibrahimia': 'الإبراهيمية', 'Raml Station': 'محطة الرمل', 'Mansheya': 'المنشية', 'Bahary': 'بحري', 'Moharam Bek': 'محرم بك', 'Dekheila': 'الدخيلة',
   'Agami': 'العجمي', 'Hanoville': 'الهانوفيل',
+  'Alexandria': 'الإسكندرية',
+  'Cairo': 'القاهرة',
+  'Giza': 'الجيزة',
+  'Beheira': 'البحيرة',
+  'Kafr El Sheikh': 'كفر الشيخ',
+  'Gharbia': 'الغربية',
+  'Menoufia': 'المنوفية',
+  'Dakahlia': 'الدقهلية',
+  'Matrouh': 'مطروح',
+  'El Marg': 'المرج',
+  'Ain Shams': 'عين شمس',
+  'Shubra': 'شبرا',
+  'Heliopolis': 'مصر الجديدة',
+  'Abbassia': 'العباسية',
+  'Zamalek': 'الزمالك',
+  'Nasr City': 'مدينة نصر',
+  'Downtown': 'وسط البلد',
+  'Garden City': 'جاردن سيتي',
+  'Sayeda Zeinab': 'السيدة زينب',
+  'New Cairo': 'القاهرة الجديدة',
+  'Mokattam': 'المقطم',
+  'Old Cairo': 'مصر القديمة',
+  'Maadi': 'المعادي',
+  'Helwan': 'حلوان',
+  'Dokki': 'الدقي',
+  'Haram': 'الهرم',
+  'Damanhour': 'دمنهور',
+  'Tanta': 'طنطا',
+  'Shebin El Kom': 'شبين الكوم',
+  'Mansoura': 'المنصورة',
+  'Marsa Matrouh': 'مرسى مطروح',
+  'All Cairo': 'القاهرة كلها',
+  'All the city': 'المدينة كلها',
+  'Anywhere in Egypt': 'في أي حتة في مصر',
+  'Which pharmacy near you has your medicine right now?': 'أنهي صيدلية قريبة منك عندها الدواء بتاعك دلوقتي؟',
+  'Search once and see every pharmacy in Alexandria or Cairo that has it. Not in your city? We look in the nearest cities and ship it to you. Order a pack or single strips and get a code at once: pick it up, or get it delivered.': 'دور مرة واحدة وشوف كل صيدلية في إسكندرية أو القاهرة عندها الدواء. مش موجود في مدينتك؟ بندور عليه في أقرب المدن ونشحنهولك. اطلب علبة أو شرايط وخد كود على طول: استلمه بنفسك أو يوصلك.',
+  'Mawjood searches the pharmacies of your city and shows the nearest first, then the nearest cities around it.': 'موجود بيدور في صيدليات مدينتك ويوريك الأقرب الأول، وبعدين أقرب المدن حواليها.',
+  'Alexandria, east to west along the coast': 'إسكندرية، من الشرق للغرب على البحر',
+  'Your district': 'منطقتك',
+  'The admin checks the license first. After that, your pharmacy appears in the search of your city.': 'الأدمن بيراجع الترخيص الأول. بعدها صيدليتك تظهر في البحث في مدينتك.',
+  'Pharmacies can not get it at the moment.': 'الصيدليات مش قادرة تجيبه دلوقتي.',
+  'Here is what a pharmacist would tell you: first a medicine with the same active ingredient near you, then the same medicine in other cities.': 'ده اللي الصيدلي هيقولهولك: الأول دواء بنفس المادة الفعالة قريب منك، وبعدين نفس الدواء في مدن تانية.',
+  "The pharmacist's suggestion": 'اقتراح الصيدلي',
+  'Nearest first. A pharmacy in another city ships it to you.': 'الأقرب الأول. الصيدلية اللي في مدينة تانية بتشحنهولك.',
+  'Order with shipping': 'اطلبه بالشحن',
+  'Shipping': 'الشحن',
+  'Shipped': 'اتشحن',
+  'Shipping to you': 'شحن لحد عندك',
+  'Hand to the courier': 'سلّمه لشركة الشحن',
+  'Not near you now, but here is where they are.': 'مش قريب منك دلوقتي، بس دي أماكنه.',
+  'Not near you now.': 'مش قريب منك دلوقتي.',
+  'Same active ingredient, another strength': 'نفس المادة الفعالة بتركيز تاني',
+  'A different strength changes the dose. Use one only if your doctor says so.': 'التركيز المختلف بيغير الجرعة. استخدمه بس لو دكتورك قال كده.',
+  'Tell me when it is back': 'بلغني لما يرجع',
+  'We send you a notification when a pharmacy has it again. The alert stays on for 30 days.': 'هنبعتلك إشعار لما صيدلية يبقى عندها تاني. التنبيه شغال 30 يوم.',
+  'Your address (for the medicines shipped from other cities)': 'عنوانك (للأدوية اللي هتتشحن من مدن تانية)',
+  'Not found anywhere now': 'مش موجود في أي حتة دلوقتي',
+  "The pharmacist's suggestion: the same active ingredient and strength near you": 'اقتراح الصيدلي: نفس المادة الفعالة والتركيز قريب منك',
+  'Or the same medicine from another city': 'أو نفس الدواء من مدينة تانية',
+  'The same medicine in other cities, nearest first': 'نفس الدواء في مدن تانية، الأقرب الأول',
+  'Shipped to you from other cities': 'يتشحنلك من مدن تانية',
+  'No pharmacy in Egypt on Mawjood has it now': 'مفيش صيدلية على موجود في مصر عندها الدواء دلوقتي',
+  'We turned on an alert: you get a notification when any pharmacy on Mawjood has it.': 'شغلنالك تنبيه: هيوصلك إشعار أول ما أي صيدلية على موجود يبقى عندها.',
+  'Write your address first.': 'اكتب عنوانك الأول.',
 };
 
 const MON = { Jan: 'يناير', Feb: 'فبراير', Mar: 'مارس', Apr: 'أبريل', May: 'مايو', Jun: 'يونيو', Jul: 'يوليو', Aug: 'أغسطس', Sep: 'سبتمبر', Oct: 'أكتوبر', Nov: 'نوفمبر', Dec: 'ديسمبر' };
@@ -298,8 +362,34 @@ const agoFull = s => { const a = ago(s); return a === s ? null : `من ${a}`; };
 
 // [regex, (match) => Arabic]
 const P = [
+  [/^No pharmacy (?:in (.+)|within (\d+) km) has (.+) now$/, m => `مفيش صيدلية ${m[1] ? 'في ' + tr(m[1]) : `في حدود ${m[2]} كم`} عندها ${m[3]} دلوقتي`],
+  [/^"We don't have (.+), but we have the same medicine under another name": (.+)\. Ask your doctor or pharmacist before you change the medicine\.$/, m => `"مش عندنا ${m[1]}، بس عندنا نفس الدواء باسم تاني": \u2068${m[2]}\u2069. اسأل دكتورك أو الصيدلي قبل ما تغير الدواء.`],
+  [/^(.+) in other places$/, m => `${m[1]} في أماكن تانية`],
+  [/^· arrives in (\d+) days?$/, m => `· يوصل في ${m[1] === '1' ? 'يوم' : m[1] === '2' ? 'يومين' : m[1] + ' أيام'}`],
+  [/^· (\d+) days?$/, m => `· ${m[1] === '1' ? 'يوم' : m[1] === '2' ? 'يومين' : m[1] + ' أيام'}`],
+  [/^(\d+) km · shipping$/, m => `${m[1]} كم · شحن`],
+  [/^In (.+), outside your search distance$/, m => `في ${tr(m[1])}، بره مسافة البحث`],
+  [/^, (?:(.+), )?(\d+(?:\.\d+)?) km$/, m => `، ${m[1] ? tr(m[1]) + '، ' : ''}${m[2]} كم`],
+  [/^There is no other medicine with (.+) in our list\.$/, m => `مفيش دواء تاني فيه \u2068${m[1]}\u2069 عندنا.`],
+  [/^Search all (Alexandria|Cairo)$/, m => `دور في ${m[1] === 'Cairo' ? 'القاهرة' : 'إسكندرية'} كلها`],
+  [/^From (.+), (\d+) km\. Shipping ([\d,.]+) EGP, arrives in (\d+) days?\. Pay cash when it arrives\.$/, m => `من ${tr(m[1])}، ${m[2]} كم. الشحن ${m[3]} جنيه، يوصل في ${m[4] === '1' ? 'يوم' : m[4] === '2' ? 'يومين' : m[4] + ' أيام'}. ادفع كاش لما يوصل.`],
+  [/^At the pharmacy in (.+), within 2 hours\.$/, m => `من الصيدلية في ${tr(m[1])}، خلال ساعتين.`],
+  [/^Order confirmed\. It arrives in (\d+) days?\. Give the code (\d+) to the courier\.$/, m => `الطلب اتأكد. هيوصل في ${m[1] === '1' ? 'يوم' : m[1] === '2' ? 'يومين' : m[1] + ' أيام'}. ادي الكود ${m[2]} لمندوب الشحن.`],
+  [/^Shipped from (.+)\. It arrives in (\d+) days?$/, m => `اتشحن من ${tr(m[1])}. هيوصل في ${m[2] === '1' ? 'يوم' : m[2] === '2' ? 'يومين' : m[2] + ' أيام'}`],
+  [/^The pharmacy in (.+) is preparing your order$/, m => `الصيدلية اللي في ${tr(m[1])} بتجهز طلبك`],
+  [/^Your order from (.+) was shipped\.$/, m => `طلبك من ${m[1]} اتشحن.`],
+  [/^Ship to (.*)$/, m => `شحن لـ${tr(m[1]) || ''}`],
+  [/^Your prescription: (\d+) of (\d+) medicines found$/, m => `روشتتك: لقينا ${m[1]} من ${m[2]} أدوية`],
+  [/^In (Alexandria|Cairo)$/, m => `في ${tr(m[1])}`],
+  [/^Shipped from (.+)$/, m => `هيتشحن من ${tr(m[1])}`],
+  [/^Outside (Alexandria|Cairo)$/, m => `بره ${tr(m[1])}`],
+  [/^Not in (Alexandria|Cairo) now \((\d+)\)$/, m => `مش موجود في ${tr(m[1])} دلوقتي (${m[2]})`],
+  [/^No pharmacy in (Alexandria|Cairo) has it now$/, m => `مفيش صيدلية في ${tr(m[1])} عندها الدواء دلوقتي`],
+  [/^The nearest pharmacy outside (Alexandria|Cairo) for each medicine\. Pay cash when it arrives\.$/, m => `أقرب صيدلية بره ${tr(m[1])} لكل دواء. ادفع كاش لما يوصل.`],
+  [/^Order (it|all (\d+)) with shipping$/, m => (m[2] ? `اطلب الـ${m[2]} بالشحن` : 'اطلبه بالشحن')],
+  [/^(\d+) districts in 2 cities, one search$/, m => `${m[1]} منطقة في مدينتين، بحث واحد`],
   [/^(\d+) (pharmacies have|pharmacy has) it$/, m => (m[1] === '1' ? 'صيدلية واحدة عندها الدواء' : `${m[1]} صيدليات عندها الدواء`)],
-  [/^in (all Alexandria|\d+ km), nearest to (.+) first\.$/, m => `في ${m[1] === 'all Alexandria' ? 'إسكندرية كلها' : m[1].replace('km', 'كم')}، الأقرب لـ${m[2] === 'your location' ? 'مكانك' : tr(m[2])} الأول.`],
+  [/^in (all Alexandria|all Cairo|\d+ km), nearest to (.+) first\.$/, m => `في ${m[1] === 'all Alexandria' ? 'إسكندرية كلها' : m[1] === 'all Cairo' ? 'القاهرة كلها' : m[1].replace('km', 'كم')}، الأقرب لـ${m[2] === 'your location' ? 'مكانك' : tr(m[2])} الأول.`],
   [/^No pharmacy within (\d+) km has it now$/, m => `مفيش صيدلية في حدود ${m[1]} كم عندها الدواء دلوقتي`],
   [/^(\d+(?:\.\d+)?) km$/, m => `${m[1]} كم`],
   [/^(\d+(?:[.,]\d+)*) EGP$/, m => `${m[1]} جنيه`],
@@ -451,7 +541,7 @@ function doText(n) {
   done.set(n, n.nodeValue);
 }
 function doEl(el) {
-  for (const a of ['placeholder', 'aria-label', 'title']) {
+  for (const a of ['placeholder', 'aria-label', 'title', 'label']) {
     const v = el.getAttribute && el.getAttribute(a);
     if (v && !el.dataset['i18n' + a.replace('-', '')]) {
       const r = translate(v);
@@ -473,7 +563,7 @@ export function startI18n() {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   if (lang !== 'ar') return;
-  document.title = 'موجود | لاقي دواك في إسكندرية';
+  document.title = 'موجود | لاقي دواك في إسكندرية والقاهرة';
   const nativeConfirm = window.confirm.bind(window);
   window.confirm = m => nativeConfirm(translate(m) ?? m);
   walk(document.body);
@@ -483,5 +573,5 @@ export function startI18n() {
       else if (r.type === 'attributes') { if (r.target.dataset) delete r.target.dataset['i18n' + r.attributeName.replace('-', '')]; doEl(r.target); }
       else r.addedNodes.forEach(walk);
     }
-  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title'] });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title', 'label'] });
 }

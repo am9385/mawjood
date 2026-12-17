@@ -1,15 +1,16 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call, learnMedicine } from '../api.js?v=28';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=28';
-import { icon } from '../icons.js?v=28';
-import { makeMap, pinIcon, meIcon } from './common.js?v=28';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=28';
-import { RADII, ALL_CITY_KM } from '../config.js?v=28';
-import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=28';
+import { call, learnMedicine } from '../api.js?v=29';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=29';
+import { icon } from '../icons.js?v=29';
+import { makeMap, pinIcon, meIcon } from './common.js?v=29';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=29';
+import { RADII, ALL_CITY_KM } from '../config.js?v=29';
+import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=29';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
-const radiusText = r => (r >= ALL_CITY_KM ? 'all Alexandria' : `${r} km`);
+const radiusText = r => (r >= ALL_CITY_KM ? `all ${myCity()}` : `${r} km`);
+const radiusLabel = (r, t) => (r >= ALL_CITY_KM ? `All ${myCity()}` : t);
 
 let CATALOG = null;                                                           // the medicine list, loaded once
 const norm = t => String(t || '').toLowerCase().trim();
@@ -43,7 +44,7 @@ export async function search(el, params) {
     <div class="filters">
       ${whereField()}
       <div class="seg" role="group" aria-label="Search distance">
-        ${RADII.map(([r, t]) => `<button type="button" data-r="${r}" class="${r === state.radius ? 'on' : ''}" aria-pressed="${r === state.radius}">${t}</button>`).join('')}</div>
+        ${RADII.map(([r, t]) => `<button type="button" data-r="${r}" class="${r === state.radius ? 'on' : ''}" aria-pressed="${r === state.radius}">${radiusLabel(r, t)}</button>`).join('')}</div>
     </div>
     ${whereLineBox()}
   </form>
@@ -81,7 +82,7 @@ export async function search(el, params) {
 
   const catalogReady = (CATALOG ? Promise.resolve(CATALOG) : call('list_medicines', { p_query: '' }, false)).then(l => (CATALOG = l));
 
-  wireWhere(() => { if (state.query) run(); });
+  wireWhere(() => { const b = $(`.seg [data-r="${ALL_CITY_KM}"]`); if (b) b.textContent = radiusLabel(ALL_CITY_KM); if (state.query) run(); });
   $$('.seg [data-r]').forEach(b => (b.onclick = () => {                      // 7.2
     state.radius = Number(b.dataset.r);
     $$('.seg [data-r]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
@@ -159,10 +160,21 @@ function draw() {
     learnMedicine(q).then(r => {
       if (state.query !== q) return;
       if (r.medicine_id) window.mawjoodSearch(q, r.medicine_id, true);
-    }).catch(err => {
+    }).catch(async err => {
       if (state.query !== q) return;
+      // 41.1: we may still know what it is made of, and have the same active ingredient under another name
+      const hint = await call('lookup_hint', { p_query: q }).catch(() => ({}));
+      const ing = hint.active_ingredient || err.info?.active_ingredient || '';
+      const same = (hint.same || []).map(id => (CATALOG || []).find(m => m.id === id)).filter(Boolean);
       out.innerHTML = `<div class="empty" style="margin-top:24px">${icon('search', 30)}<strong>"${esc(q)}" is not in our medicine list</strong>
-        <span>${esc(err.message)}</span> Check the spelling, or try the active ingredient instead of the trade name.</div>`;
+        <span>${esc(err.message)}</span> Check the spelling, or try the active ingredient instead of the trade name.</div>
+        ${ing ? `<div class="panel pharmacist" style="margin-top:14px"><h3>${icon('store', 18)} The pharmacist's suggestion</h3>
+          <p class="muted small">Active ingredient: <bdi data-noi18n>${esc(ing)}</bdi></p>
+          ${same.length ? same.map(m => `<div class="alt-row">${medPhoto(m, true)}<div style="flex:1;min-width:0"><strong>${esc(m.trade_name)} ${esc(m.strength)}</strong>
+              <div class="muted small"><span>${esc(m.form)}</span>${m.price != null ? ` · <span>${egp(m.price)}</span>` : ''}</div></div>
+              <button class="small" data-same="${m.id}" data-name="${esc(m.trade_name + ' ' + m.strength)}">Open</button></div>`).join('')
+            : '<p class="muted">No medicine in our list has the same active ingredient. Ask the pharmacist or the doctor for another one.</p>'}</div>` : ''}`;
+      $$('[data-same]').forEach(b => (b.onclick = () => window.mawjoodSearch(b.dataset.name, Number(b.dataset.same))));
     });
     return;
   }
@@ -178,34 +190,53 @@ function draw() {
         ${priceBox(med)}
         ${med.auto_added ? `<p class="hint learned-note">${icon('search', 14)} Added to Mawjood from the web when a patient searched for it.${med.needs_review ? ' Our team has not checked it yet.' : ''}</p>` : ''}</div></article>`;
   const wirePack = () => wireGallery($('.med-card-big'), med);
-  if (!results.length) {                                                     // 8.1 - 8.3, 17.1
+  if (!results.length) {                                                     // 8.1 - 8.3, 17.1, 38.1 - 38.3
     setTimeout(() => wirePack());
     const offMarket = med.on_market === false;
+    const farther = state.last.farther || [], others = state.last.other_strengths || [];
+    const near = alternatives.filter(a => a.pharmacies_nearby), notNear = alternatives.filter(a => !a.pharmacies_nearby);
+    const place = state.radius >= ALL_CITY_KM ? `in ${myCity()}` : `within ${state.radius} km`;
+    const altRow = (a, btn) => `<div class="alt-row">${medPhoto(a, true)}
+        <div style="flex:1;min-width:0"><strong>${esc(a.trade_name)} ${esc(a.strength)}</strong>${a.name_ar ? ` <span class="ar" lang="ar">${esc(a.name_ar)}</span>` : ''}
+          <div class="muted small"><span>${esc(a.form)}</span>${a.price != null ? ` · <span>${egp(a.price)}</span>` : ''}</div>
+          <div class="small ${a.pharmacies_nearby ? 'ok-text' : 'muted'}">${a.pharmacies_nearby ? `${a.pharmacies_nearby} ${a.pharmacies_nearby === 1 ? 'pharmacy has' : 'pharmacies have'} it near you`
+            : a.nearest_name ? `Nearest: <span data-noi18n>${esc(a.nearest_name)}</span>, ${govText(a.nearest_gov)}${Math.round(a.nearest_km)} km` : 'No pharmacy has it now'}</div></div>
+        ${btn}</div>`;
+    const useBtn = a => `<button class="small ${a.pharmacies_nearby || a.nearest_name ? '' : 'ghost'}" data-alt="${a.id}" data-name="${esc(a.trade_name + ' ' + a.strength)}">${a.pharmacies_nearby || a.nearest_name ? 'Use this instead' : 'Open'}</button>`;
     out.innerHTML = head + `<div class="notfound">
-      ${offMarket ? `<div class="panel"><h3>${esc(med.trade_name)} is not on the market in Egypt now</h3>
-        <p class="muted">Pharmacies can not get it at the moment. Below are medicines with the same active ingredient and strength.</p></div>`
-      : `<div class="panel"><h3>No pharmacy ${state.radius >= ALL_CITY_KM ? 'in Alexandria' : 'within ' + state.radius + ' km'} has it now</h3>
-        <p class="muted">Turn on an alert and we will send you a notification when a pharmacy near you has it again. The alert stays on for 30 days.</p>
+      <div class="panel"><h3>${offMarket ? `${esc(med.trade_name)} is not on the market in Egypt now` : `No pharmacy ${place} has ${esc(med.trade_name)} now`}</h3>
+        <p class="muted">${offMarket ? 'Pharmacies can not get it at the moment.' : 'Here is what a pharmacist would tell you: first a medicine with the same active ingredient near you, then the same medicine in other cities.'}</p></div>
+      ${near.length ? `<div class="panel pharmacist"><h3>${icon('store', 18)} The pharmacist's suggestion</h3>
+        <p class="note small" style="margin:4px 0 12px">"We don't have ${esc(med.trade_name)}, but we have the same medicine under another name": ${esc(med.active_ingredient)} ${esc(med.strength)}. Ask your doctor or pharmacist before you change the medicine.</p>
+        ${near.map(a => altRow(a, useBtn(a))).join('')}</div>` : ''}
+      ${!offMarket && farther.length ? `<div class="panel"><h3>${icon('truck', 18)} ${esc(med.trade_name)} in other places</h3>
+        <p class="muted small" style="margin-top:2px">Nearest first. A pharmacy in another city ships it to you.</p>
+        ${farther.map((f, i) => `<div class="alt-row far-row"><div class="dist"><b>${Math.round(f.distance_km)}</b><span>km</span></div>
+          <div style="flex:1;min-width:0"><strong>${esc(f.name)}</strong> <span class="gov-tag">${esc(f.governorate)}</span>
+            <div class="muted small">${esc(f.address)}</div>
+            <div class="small">${f.outside ? `${icon('truck', 14)} Shipping <span>${egp(f.ship_fee)}</span> · arrives in ${daysText(f.ship_days)}` : `${icon('store', 14)} In ${esc(f.governorate)}, outside your search distance`}</div></div>
+          <button class="small" data-far="${i}">${f.outside ? 'Order with shipping' : 'Reserve'}</button></div>`).join('')}</div>` : ''}
+      ${notNear.length ? `<div class="panel"><h3>Same active ingredient and strength</h3>
+        <p class="muted small" style="margin-top:2px">Not near you now${notNear.some(a => a.nearest_name) ? ', but here is where they are' : ''}.</p>
+        ${notNear.map(a => altRow(a, useBtn(a))).join('')}</div>` : ''}
+      ${!near.length && !notNear.length ? `<div class="panel"><h3>Same active ingredient and strength</h3><p class="muted">There is no other medicine with ${esc(med.active_ingredient)} ${esc(med.strength)} in our list.</p></div>` : ''}
+      ${others.length ? `<div class="panel"><h3>Same active ingredient, another strength</h3>
+        <p class="note small warn-note" style="margin:4px 0 12px">${icon('warn', 15)} A different strength changes the dose. Use one only if your doctor says so.</p>
+        ${others.map(a => altRow(a, `<button class="small ghost" data-alt="${a.id}" data-name="${esc(a.trade_name + ' ' + a.strength)}">Open</button>`)).join('')}</div>` : ''}
+      ${offMarket ? '' : `<div class="panel"><h3>${icon('alarm', 18)} Tell me when it is back</h3>
+        <p class="muted">We send you a notification when a pharmacy has it again. The alert stays on for 30 days.</p>
         <div class="row"><button id="notify">${icon('alarm', 18)} Notify me when it is available</button>
-          ${state.radius < ALL_CITY_KM ? '<button class="ghost" id="widen">Search all Alexandria</button>' : ''}</div></div>`}
-      <div class="panel"><h3>Same active ingredient and strength</h3>
-        ${alternatives.length ? `<p class="note small" style="margin:4px 0 12px">Same medicine under another name (${esc(med.active_ingredient)} ${esc(med.strength)}). Ask your doctor or pharmacist before you change the medicine.</p>
-          ${alternatives.map(a => `<div class="alt-row">${medPhoto(a, true)}
-            <div style="flex:1;min-width:0"><strong>${esc(a.trade_name)} ${esc(a.strength)}</strong>${a.name_ar ? ` <span class="ar" lang="ar">${esc(a.name_ar)}</span>` : ''}
-              <div class="muted small"><span>${esc(a.form)}</span>${a.price != null ? ` · <span>${egp(a.price)}</span>` : ''}</div>
-              <div class="small ${a.pharmacies_nearby ? 'ok-text' : 'muted'}">${a.pharmacies_nearby ? `${a.pharmacies_nearby} ${a.pharmacies_nearby === 1 ? 'pharmacy has' : 'pharmacies have'} it near you`
-                : a.nearest_name ? `Nearest: ${esc(a.nearest_name)}, ${a.nearest_km} km` : 'No pharmacy has it now'}</div></div>
-            <button class="small ${a.pharmacies_nearby || a.nearest_name ? '' : 'ghost'}" data-alt="${a.id}" data-name="${esc(a.trade_name + ' ' + a.strength)}">${a.pharmacies_nearby || a.nearest_name ? 'Use this instead' : 'Open'}</button></div>`).join('')}`
-          : '<p class="muted">There is no other medicine with the same active ingredient and strength in our list.</p>'}</div></div>`;
+          ${state.radius < ALL_CITY_KM ? `<button class="ghost" id="widen">Search all ${esc(myCity())}</button>` : ''}</div></div>`}</div>`;
     if ($('#notify')) $('#notify').onclick = e => busy(e.currentTarget, async () => {
       await call('create_alert', { p_medicine: med.id, p_lat: state.lat, p_lng: state.lng, p_radius_km: state.radius });
       toast('Alert on. You will find it under Notifications.');
     });
     const w = $('#widen');
     if (w) w.onclick = () => $(`.seg [data-r="${ALL_CITY_KM}"]`).click();
+    $$('[data-far]').forEach(b => (b.onclick = () => orderDialog(med, farther[Number(b.dataset.far)])));
     $$('[data-alt]').forEach(b => (b.onclick = () => {
-      const a = alternatives.find(x => x.id === Number(b.dataset.alt));
-      if (a && !a.pharmacies_nearby && a.nearest_name && state.radius < ALL_CITY_KM) {   // only far away: search all Alexandria
+      const a = [...alternatives, ...others].find(x => x.id === Number(b.dataset.alt));
+      if (a && !a.pharmacies_nearby && a.nearest_name && state.radius < ALL_CITY_KM) {   // only far away: search all the city
         state.radius = ALL_CITY_KM;
         $$('.seg [data-r]').forEach(x => { const on = Number(x.dataset.r) === ALL_CITY_KM; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
       }
@@ -285,6 +316,9 @@ export function routeDialog(r) {
     }).catch(() => { const info = $('#route-info'); if (info) info.textContent = 'The route could not be drawn. The pin shows where the pharmacy is.'; });
 }
 
+// "Damanhour, " before the distance when the pharmacy is in another governorate
+export const govText = g => (g && g !== myCity() ? `${g}, ` : '');
+export const daysText = n => (Number(n) === 1 ? '1 day' : `${n} days`);
 export const unitText = (n, u = 'pack') => `${n} ${u === 'strip' ? (n === 1 ? 'strip' : 'strips') : (n === 1 ? 'pack' : 'packs')}`;
 export const egp = n => `${Number(n).toLocaleString('en-EG', { maximumFractionDigits: 2 })} EGP`;
 function priceBox(m) {
@@ -309,7 +343,7 @@ export function orderDialog(med, ph, done) {
   const canDeliver = ph.delivers !== false && (ph.delivery_km == null || Number(ph.distance_km) <= Number(ph.delivery_km));
   const box = modal(`<div class="row" style="gap:14px;flex-wrap:nowrap;align-items:center;margin-bottom:6px">${medPhoto(med, true)}
     <div><h2 style="margin:0">Reserve ${esc(med.trade_name)} ${esc(med.strength)}</h2>
-    <p class="muted" style="margin:2px 0 0">${esc(ph.name)} · ${Number(ph.distance_km).toFixed(1)} km · <span class="ltr">${esc(ph.hours || '')}</span></p></div></div>
+    <p class="muted" style="margin:2px 0 0">${esc(ph.name)}${ph.outside ? `, ${esc(ph.governorate)}` : ''} · ${Number(ph.distance_km) < 10 ? Number(ph.distance_km).toFixed(1) : Math.round(ph.distance_km)} km · <span class="ltr">${esc(ph.hours || '')}</span></p></div></div>
     <form id="rf" novalidate>
       ${med.strips_per_pack ? `<label>Buy a whole pack or strips?</label>
         <div class="seg unit-seg" role="group" aria-label="Pack or strip">
@@ -323,9 +357,11 @@ export function orderDialog(med, ph, done) {
       <div class="hint" id="qmax"></div>
       <label>How do you want to get it?</label>
       <div class="fulfil">
-        <label class="opt"><input type="radio" name="how" value="pickup" checked><span>${icon('store', 20)}<b>Pick up</b><small>Show your code at the pharmacy within 2 hours.</small></span></label>
-        <label class="opt ${canDeliver ? '' : 'off'}"><input type="radio" name="how" value="delivery" ${canDeliver ? '' : 'disabled'}><span>${icon('truck', 20)}<b>Delivery</b>
-          <small>${ph.delivers === false ? 'This pharmacy does not deliver.' : canDeliver ? `Delivery fee ${egp(deliveryFee(ph.distance_km))} for ${Number(ph.distance_km).toFixed(1)} km. Pay cash at the door.` : `This pharmacy delivers within ${Number(ph.delivery_km)} km only.`}</small></span></label>
+        ${ph.outside ? `<label class="opt"><input type="radio" name="how" value="shipping" checked><span>${icon('truck', 20)}<b>Shipping to you</b>
+          <small>From ${esc(ph.governorate)}, ${Math.round(ph.distance_km)} km. Shipping ${egp(ph.ship_fee)}, arrives in ${daysText(ph.ship_days)}. Pay cash when it arrives.</small></span></label>` : ''}
+        <label class="opt"><input type="radio" name="how" value="pickup" ${ph.outside ? '' : 'checked'}><span>${icon('store', 20)}<b>Pick up</b><small>${ph.outside ? `At the pharmacy in ${esc(ph.governorate)}, within 2 hours.` : 'Show your code at the pharmacy within 2 hours.'}</small></span></label>
+        ${ph.outside ? '' : `<label class="opt ${canDeliver ? '' : 'off'}"><input type="radio" name="how" value="delivery" ${canDeliver ? '' : 'disabled'}><span>${icon('truck', 20)}<b>Delivery</b>
+          <small>${ph.delivers === false ? 'This pharmacy does not deliver.' : canDeliver ? `Delivery fee ${egp(deliveryFee(ph.distance_km))} for ${Number(ph.distance_km).toFixed(1)} km. Pay cash at the door.` : `This pharmacy delivers within ${Number(ph.delivery_km)} km only.`}</small></span></label>`}
       </div>
       <div id="addr-box" hidden><label for="addr">Delivery address</label>
         <textarea id="addr" name="addr" rows="2" placeholder="Street, building, floor, flat, a landmark">${esc(lastAddress() || (loc.where === 'me' && loc.label ? loc.label + ', ' : ''))}</textarea>
@@ -343,13 +379,14 @@ export function orderDialog(med, ph, done) {
     q.max = m;
     $('#qlabel', box).textContent = unit === 'strip' ? 'How many strips?' : 'How many packs?';
     $('#qmax', box).textContent = `You can order up to ${unitText(m, unit)} here.`;
-    $('#addr-box', box).hidden = how() !== 'delivery';
+    const away = how() === 'delivery' || how() === 'shipping';
+    $('#addr-box', box).hidden = !away;
     const tot = $('#tot', box); if (!tot) return;
     const n = Number(q.value) >= 1 ? Math.min(Math.round(Number(q.value)), m) : 0;
     const each = unit === 'strip' ? med.price / med.strips_per_pack : Number(med.price);
-    const fee = how() === 'delivery' ? deliveryFee(ph.distance_km) : 0;
+    const fee = how() === 'delivery' ? deliveryFee(ph.distance_km) : how() === 'shipping' ? Number(ph.ship_fee) : 0;
     tot.innerHTML = n ? `<div><span>${unitText(n, unit)} × <span>${egp(each)}</span></span><b>${egp(each * n)}</b></div>
-      ${fee ? `<div><span>Delivery</span><b>${egp(fee)}</b></div>` : ''}
+      ${fee ? `<div><span>${how() === 'shipping' ? 'Shipping' : 'Delivery'}</span><b>${egp(fee)}</b></div>` : ''}
       <div class="sum"><span>Total</span><b>${egp(each * n + fee)}</b></div>` : '<div class="muted">Write how many you need.</div>';
   };
   $$('[data-u]', box).forEach(b => (b.onclick = () => {
@@ -359,7 +396,7 @@ export function orderDialog(med, ph, done) {
   }));
   $$('[data-step]', box).forEach(b => (b.onclick = () => { q.value = Math.min(most(unit), Math.max(1, fix() + Number(b.dataset.step))); total(); }));
   q.oninput = total; q.onblur = () => { q.value = fix(); total(); };
-  $$('[name=how]', box).forEach(r => (r.onchange = () => { total(); if (how() === 'delivery') $('#addr', box).focus(); }));
+  $$('[name=how]', box).forEach(r => (r.onchange = () => { total(); if (how() !== 'pickup') $('#addr', box).focus(); }));
   total();
   form.onsubmit = e => {
     e.preventDefault();
@@ -367,15 +404,16 @@ export function orderDialog(med, ph, done) {
       const n = Number(q.value);
       if (!Number.isInteger(n) || n < 1) throw new Error('Write how many you need.');
       if (n > most(unit)) throw new Error(`You can order up to ${unitText(most(unit), unit)} here.`);
-      const address = how() === 'delivery' ? form.addr.value.trim() : '';
-      if (how() === 'delivery' && !address) throw new Error('Write the delivery address.');
+      const address = how() !== 'pickup' ? form.addr.value.trim() : '';
+      if (how() !== 'pickup' && !address) throw new Error('Write the delivery address.');
       if (med.rx_only && !form.photo.files[0]) throw new Error('This medicine needs a prescription photo.');
       const photo = med.rx_only ? await readImage(form.photo.files[0]) : '';
       const r = await call('place_order', { p_pharmacy: ph.pharmacy_id, p_medicine: med.id, p_qty: n, p_photo: photo, p_unit: unit,
         p_fulfil: how(), p_address: address || null, p_lat: loc.lat, p_lng: loc.lng });
       if (address) keepAddress(address);
       closeModal();
-      toast(how() === 'delivery' ? `Order confirmed. Give the code ${r.code} to the delivery person.` : `Order confirmed. Your pickup code is ${r.code}.`);
+      toast(how() === 'shipping' ? `Order confirmed. It arrives in ${daysText(ph.ship_days)}. Give the code ${r.code} to the courier.`
+        : how() === 'delivery' ? `Order confirmed. Give the code ${r.code} to the delivery person.` : `Order confirmed. Your pickup code is ${r.code}.`);
       if (done) done(r); else location.hash = '#/patient/reservations';
     });
   };
@@ -403,7 +441,7 @@ export async function reservations(el) {                                     // 
   list.forEach(r => {                                                        // tell the patient when something changed
     const was = lastStatus[r.id];
     if (was && was !== r.status) {
-      if (r.status === 'on_the_way') toast(`Your order from ${r.pharmacy} is on the way.`);
+      if (r.status === 'on_the_way') toast(r.fulfil === 'shipping' ? `Your order from ${r.pharmacy} was shipped.` : `Your order from ${r.pharmacy} is on the way.`);
       if (r.status === 'delivered') toast('Your order was delivered.');
       if (r.status === 'accepted' && was === 'waiting') toast(`${r.pharmacy} accepted your reservation.`);
       if (r.status === 'rejected') toast(`${r.pharmacy} cancelled your order.`, true);
@@ -412,7 +450,9 @@ export async function reservations(el) {                                     // 
   });
   const open = list.filter(r => OPEN.includes(r.status));
   const past = list.filter(r => !OPEN.includes(r.status));
-  const flow = r => r.fulfil === 'delivery'
+  const flow = r => r.fulfil === 'shipping'
+    ? { steps: ['Confirmed', 'Shipped', 'Delivered'], at: { accepted: 1, on_the_way: 2, delivered: 3 } }
+    : r.fulfil === 'delivery'
     ? { steps: ['Confirmed', 'On the way', 'Delivered'], at: { accepted: 1, on_the_way: 2, delivered: 3 } }
     : { steps: ['Confirmed', 'Picked up'], at: { waiting: 0, accepted: 1, picked_up: 2 } };
   const steps = r => {
@@ -423,8 +463,9 @@ export async function reservations(el) {                                     // 
   };
   const label = s => ({ picked_up: 'picked up', on_the_way: 'on the way', accepted: 'confirmed', rejected: 'cancelled by the pharmacy' }[s] || s);
   const ticket = r => {
-    if (r.fulfil === 'delivery') return `<div class="ticket"><div class="code-side"><div class="label">Delivery code</div><div class="code">${esc(r.pickup_code)}</div></div>
-      <div class="time-side"><b>${r.status === 'on_the_way' ? 'On the way to you' : 'The pharmacy is preparing your order'}</b>
+    if (r.fulfil !== 'pickup') return `<div class="ticket"><div class="code-side"><div class="label">Delivery code</div><div class="code">${esc(r.pickup_code)}</div></div>
+      <div class="time-side"><b>${r.fulfil === 'shipping' ? (r.status === 'on_the_way' ? `Shipped from ${esc(r.governorate)}. It arrives in ${daysText(r.ship_days)}` : `The pharmacy in ${esc(r.governorate)} is preparing your order`)
+        : r.status === 'on_the_way' ? 'On the way to you' : 'The pharmacy is preparing your order'}</b>
       <span class="small">${icon('pin', 14)} <bdi data-noi18n>${esc(r.delivery_address || '')}</bdi></span>
       <span class="small">Give this code to the delivery person when you get the medicine.${r.total != null ? ` Pay <b>${egp(r.total)}</b> cash, delivery included.` : ''}</span></div></div>`;
     return `<div class="ticket"><div class="code-side"><div class="label">Pickup code</div><div class="code">${esc(r.pickup_code)}</div></div>
@@ -433,7 +474,7 @@ export async function reservations(el) {                                     // 
   };
   const card = r => `<div class="res"><div class="res-top">${medPhoto({ ...r, trade_name: r.medicine, strength: '' }, true)}<span class="med">${esc(r.medicine)}</span><span class="muted">${unitText(r.packs, r.unit)}</span>
       ${pill(r.status, label(r.status))}
-      <span class="fulfil-tag">${r.fulfil === 'delivery' ? `${icon('truck', 14)} Delivery` : `${icon('store', 14)} Pickup`}</span>
+      <span class="fulfil-tag">${r.fulfil === 'shipping' ? `${icon('truck', 14)} Shipping` : r.fulfil === 'delivery' ? `${icon('truck', 14)} Delivery` : `${icon('store', 14)} Pickup`}</span>
       <span class="spacer"></span><span class="muted small">${when(r.created_at)}</span></div>
     <div class="where">${icon('pin', 15)}${esc(r.pharmacy)}, ${esc(r.address)}
       ${OPEN.includes(r.status) ? `<span class="res-links"><button type="button" class="linkish" data-route="${r.id}">Directions</button> · <a class="linkish" href="tel:${esc(r.pharmacy_phone || '')}">Call the pharmacy</a></span>` : ''}</div>
@@ -462,7 +503,7 @@ export async function reservations(el) {                                     // 
   // while an order is open, check again so a change shows up by itself (every 15 seconds for deliveries)
   if (open.length) {
     resTimer = setTimeout(() => { if (location.hash.startsWith('#/patient/reservations') && document.body.contains(el)) reservations(el); },
-      open.some(r => r.status === 'waiting' || r.fulfil === 'delivery') ? 15000 : 60000);
+      open.some(r => r.status === 'waiting' || r.fulfil !== 'pickup') ? 15000 : 60000);
   }
 }
 
@@ -475,7 +516,7 @@ export async function inbox(el) {
   el.innerHTML = `<div class="page-head"><div><h1>Notifications</h1><p class="sub">Order updates and restock messages arrive here.</p></div></div>
     <h2 style="margin-top:0">Restock alerts <span class="count">${active.length}</span></h2>
     ${list.length ? `<div class="table-wrap"><table><tr><th>Medicine</th><th>Area</th><th>Status</th><th>Ends</th><th></th></tr>
-    ${list.map(a => `<tr><td><strong>${esc(a.medicine)}</strong></td><td>${Number(a.radius_km) >= ALL_CITY_KM ? 'All Alexandria' : a.radius_km + ' km'}</td>
+    ${list.map(a => `<tr><td><strong>${esc(a.medicine)}</strong></td><td>${Number(a.radius_km) >= 1000 ? 'Anywhere in Egypt' : Number(a.radius_km) >= ALL_CITY_KM ? 'All the city' : a.radius_km + ' km'}</td>
       <td>${alertState(a)}</td><td>${a.active ? when(a.expires_at) : '-'}</td>
       <td>${a.active ? `<button class="small text" data-c="${a.id}">Turn off</button>` : ''}</td></tr>`).join('')}</table></div>`
       : `<div class="start">${icon('alarm', 26)}<div><strong>No alerts.</strong><span class="muted">When a search finds nothing, press

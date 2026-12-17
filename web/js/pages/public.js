@@ -1,9 +1,9 @@
 // Pages for visitors: home, log in, create account, verify phone, forgot password, register a pharmacy.
-import { pub, session } from '../api.js?v=28';
-import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=28';
-import { icon } from '../icons.js?v=28';
-import { makeMap } from './common.js?v=28';
-import { PLACES, DEFAULT_PLACE } from '../config.js?v=28';
+import { pub, session } from '../api.js?v=29';
+import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=29';
+import { icon } from '../icons.js?v=29';
+import { makeMap } from './common.js?v=29';
+import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=29';
 
 const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
 const PENDING = 'mawjood.pendingQuery';
@@ -12,7 +12,7 @@ const takePending = () => { try { const q = sessionStorage.getItem(PENDING); ses
 
 // the districts drawn as stops of one tram line (schematic, east to west, 3 rows)
 function tramLine() {
-  const names = Object.keys(PLACES);
+  const names = Object.keys(CITIES.Alexandria);
   const perRow = 7, W = 580, x0 = 52, gap = (W - 2 * x0) / (perRow - 1), rowH = 92, y0 = 30;
   const pts = names.map((n, i) => {
     const r = Math.floor(i / perRow), c = i % perRow;
@@ -38,8 +38,8 @@ export function home(el) {
   el.innerHTML = `
   <section class="hero">
     <div>
-      <h1>Which pharmacy in Alexandria has your medicine right now?</h1>
-      <p class="lead">Search once and see every pharmacy in the city that has it, from Abu Qir to Hanoville.
+      <h1>Which pharmacy near you has your medicine right now?</h1>
+      <p class="lead">Search once and see every pharmacy in Alexandria or Cairo that has it. Not in your city? We look in the nearest cities and ship it to you.
         Order a pack or single strips and get a code at once: pick it up, or get it delivered.</p>
       <form class="hero-search" id="hs" role="search">
         <input id="hq" placeholder="Medicine name, e.g. Concor or كونكور" aria-label="Medicine name" autocomplete="off" required>
@@ -48,10 +48,11 @@ export function home(el) {
       <div class="hero-links"><a href="#/register">Create a patient account</a><a href="#/register-pharmacy">Register your pharmacy</a></div>
     </div>
     <div class="line-card">
-      <h3>${Object.keys(PLACES).length} districts, one search</h3>
-      <p>Mawjood searches the pharmacies of all Alexandria and shows the nearest first.</p>
+      <h3>${Object.keys(PLACES).length} districts in 2 cities, one search</h3>
+      <p>Mawjood searches the pharmacies of your city and shows the nearest first, then the nearest cities around it.</p>
       ${tramLine()}
-      <div class="line-legend"><span><i class="dot" style="background:#F4C430"></i>East to west along the coast</span></div>
+      <div class="line-legend"><span><i class="dot" style="background:#F4C430"></i>Alexandria, east to west along the coast</span></div>
+      <div class="city-chips"><b>Cairo</b>${Object.keys(CITIES.Cairo).map(p => `<span>${esc(p)}</span>`).join('')}</div>
     </div>
   </section>
 
@@ -87,7 +88,7 @@ function afterLogin(r) {
   location.hash = '#' + HOME[r.role] + (r.role === 'patient' && q ? `?q=${encodeURIComponent(q)}` : '');
 }
 
-const areaOptions = sel => Object.keys(PLACES).map(p => `<option ${p === sel ? 'selected' : ''}>${p}</option>`).join('');
+const areaOptions = sel => Object.entries(CITIES).map(([c, ps]) => `<optgroup label="${c}">${Object.keys(ps).map(p => `<option ${p === sel ? 'selected' : ''}>${p}</option>`).join('')}</optgroup>`).join('');
 
 export function login(el) {
   el.innerHTML = `<div class="auth">
@@ -119,7 +120,7 @@ export function register(el) {
     <form class="panel form" id="f">
       <label for="nm">Full name</label><input id="nm" name="name" autocomplete="name" required>
       <label for="ph">Phone number</label><input id="ph" name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" required>
-      <label for="ar">Your district in Alexandria</label><select id="ar" name="area">${areaOptions(DEFAULT_PLACE)}</select>
+      <label for="ar">Your district</label><select id="ar" name="area">${areaOptions(DEFAULT_PLACE)}</select>
       <label for="pw">Password</label><input id="pw" name="password" type="password" minlength="8" autocomplete="new-password" required>
       <div class="hint">At least 8 characters.</div>
       <button type="submit">Create account</button>
@@ -219,7 +220,7 @@ export function phone(el, params) {
 
 export function registerPharmacy(el) {
   el.innerHTML = `<div class="page-head"><div><h1>Register your pharmacy</h1>
-    <p class="sub">The admin checks the license first. After that, your pharmacy appears in the search of all Alexandria.</p></div></div>
+    <p class="sub">The admin checks the license first. After that, your pharmacy appears in the search of your city.</p></div></div>
   <form class="panel" id="f"><div class="grid">
     <div><h3>The pharmacy</h3>
       <label for="n">Pharmacy name</label><input id="n" name="name" required>

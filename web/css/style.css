@@ -684,3 +684,21 @@ td .ar { text-align: left; }
 .ok-text { color: var(--ok); font-weight: 600; }
 .learned-note { display: flex; gap: 6px; align-items: center; margin-top: 10px; }
 .empty.learning span { display: block; }
+
+/* cities and shipping (US-37 to US-40) */
+.gov-tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 99px; background: var(--blue-soft); color: var(--blue); font-size: 12px; font-weight: 600; vertical-align: middle; }
+.far-row .dist { min-width: 52px; text-align: center; }
+.far-row .dist b { display: block; font-size: 18px; color: var(--blue); }
+.far-row .dist span { font-size: 11px; color: var(--muted); }
+.panel.pharmacist { border-inline-start: 4px solid var(--yellow); }
+.warn-note { background: var(--yellow-soft); border-radius: 10px; padding: 8px 10px; }
+.city-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 12px; font-size: 12.5px; }
+.city-chips b { margin-inline-end: 4px; }
+.city-chips span { padding: 2px 9px; border-radius: 99px; background: var(--blue-soft); color: var(--blue-deep); }
+.rx-cover { margin-bottom: 14px; }
+.rx-cover-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+.rx-cover-list li { display: flex; align-items: center; gap: 8px; }
+.rx-cover-list li .muted { margin-inline-start: auto; }
+.rx-cover-list li.ok svg { color: var(--ok, #1E7B4F); }
+.rx-cover-list li.warn svg { color: #B7791F; }
+.rx-cover-list li.bad svg { color: var(--bad); }

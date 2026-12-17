@@ -1,11 +1,11 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription, learnMedicine } from '../api.js?v=28';
-import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=28';
-import { icon } from '../icons.js?v=28';
-import { medPhoto } from '../photo.js?v=28';
-import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=28';
-import { egp, unitText, routeDialog, deliveryFee } from './patient.js?v=28';
+import { call, session, readPrescription, learnMedicine } from '../api.js?v=29';
+import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=29';
+import { icon } from '../icons.js?v=29';
+import { medPhoto } from '../photo.js?v=29';
+import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=29';
+import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=29';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null, how: 'pickup', address: '' };
@@ -155,7 +155,8 @@ async function learnMissing() {
   if (!it) return;
   LEARNING = true; it.learn = 'busy'; drawList();
   try {
-    const r = await learnMedicine([it.name, it.strength].filter(Boolean).join(' ') || it.written);
+    var q = [it.name, it.strength].filter(Boolean).join(' ') || it.written;
+    const r = await learnMedicine(q);
     if (r.medicine_id) {
       CATALOG = await call('list_medicines', { p_query: '' }, false);
       if (!rx.items.some(x => x !== it && x.medicine_id === r.medicine_id)) Object.assign(it, { medicine_id: r.medicine_id, sure: true });
@@ -163,10 +164,11 @@ async function learnMissing() {
     } else it.learn = 'fail';
   } catch (e) {
     it.learn = 'fail';
-    // the web knows what it is made of: offer medicines in our list with the same active ingredient (8.1)
-    const ing = norm(e.info?.active_ingredient).split(/[+,(]/)[0].trim();
-    it.same = ing.length >= 4 ? CATALOG.filter(m => norm(m.active_ingredient).includes(ing)).slice(0, 4).map(m => m.id) : [];
-    it.ingredient = e.info?.active_ingredient || '';
+    // the web knows what it is made of: offer medicines in our list with the same active ingredient (8.1, 41.1)
+    const hint = await call('lookup_hint', { p_query: q }).catch(() => ({}));
+    it.ingredient = hint.active_ingredient || e.info?.active_ingredient || '';
+    const ing = norm(it.ingredient).split(/[+,(]/)[0].trim();
+    it.same = hint.same?.length ? hint.same : ing.length >= 4 ? CATALOG.filter(m => norm(m.active_ingredient).includes(ing)).slice(0, 4).map(m => m.id) : [];
   }
   LEARNING = false;
   if (rx.items.includes(it) && !rx.plan && $('.rx-list')) drawList();      // drawList starts the next one
@@ -179,34 +181,44 @@ const lineCost = m => { const it = itemOf(m.medicine_id); if (m.price == null) r
 const deliverable = ph => ph.delivers !== false && Number(ph.distance_km) <= Number(ph.delivery_km ?? 7);
 const PHS = {};                                             // pharmacies on the plan, by id, for the buttons
 
-function groupCard(ph, medIds, best) {
+function groupCard(ph, medIds, best, ship) {
   PHS[ph.pharmacy_id] = ph;
   const meds = medIds.map(id => rx.plan.items.find(m => m.medicine_id === id)).filter(Boolean);
   const costs = meds.map(lineCost); const total = costs.every(c => c != null) ? costs.reduce((a, b) => a + b, 0) : null;
   return `<div class="card rx-ph ${best ? 'best' : ''}">
-    <div class="rx-ph-head"><div><h3>${esc(ph.name)}</h3><div class="muted small">${icon('pin', 15)} ${esc(ph.address)} · ${icon('clock', 15)} <span class="ltr">${esc(ph.hours || '')}</span></div></div>
-      <div class="dist"><b>${Number(ph.distance_km).toFixed(1)}</b><span>km</span></div></div>
+    <div class="rx-ph-head"><div><h3>${esc(ph.name)}${ship ? ` <span class="gov-tag">${esc(ph.governorate)}</span>` : ''}</h3><div class="muted small">${icon('pin', 15)} ${esc(ph.address)} · ${icon('clock', 15)} <span class="ltr">${esc(ph.hours || '')}</span></div></div>
+      <div class="dist"><b>${Number(ph.distance_km) < 10 ? Number(ph.distance_km).toFixed(1) : Math.round(ph.distance_km)}</b><span>km</span></div></div>
     <ul class="rx-mini">${meds.map(m => { const it = itemOf(m.medicine_id); const c = lineCost(m);
       return `<li>${medPhoto(m, true)}<span class="nm"><b>${esc(m.trade_name)} ${esc(m.strength)}</b></span><span class="muted">${unitText(it.qty, it.unit)}</span>${c != null ? `<span>${egp(c)}</span>` : ''}</li>`; }).join('')}</ul>
-    ${rx.how === 'delivery' ? (deliverable(ph) ? `<div class="small muted">${icon('truck', 14)} Delivery fee <span>${egp(deliveryFee(ph.distance_km))}</span></div>`
+    ${ship ? `<div class="small">${icon('truck', 14)} Shipping <span>${egp(ph.ship_fee)}</span> · arrives in ${daysText(ph.ship_days)}</div>` : rx.how === 'delivery' ? (deliverable(ph) ? `<div class="small muted">${icon('truck', 14)} Delivery fee <span>${egp(deliveryFee(ph.distance_km))}</span></div>`
         : `<div class="small warn-text">${icon('warn', 14)} ${ph.delivers === false ? 'This pharmacy does not deliver.' : `This pharmacy delivers within ${Number(ph.delivery_km)} km only.`} You can pick it up.</div>`) : ''}
-    <div class="rx-ph-foot">${total != null ? `<span>Total: <b>${egp(total + (rx.how === 'delivery' && deliverable(ph) ? deliveryFee(ph.distance_km) : 0))}</b></span>` : '<span></span>'}
-      <div class="row" style="gap:8px"><button class="ghost" data-dir="${esc(ph.pharmacy_id)}">${icon('route', 17)} Directions</button>
-      <button data-resv="${esc(ph.pharmacy_id)}" data-ids="${medIds.join(',')}">${icon('ticket', 17)} Reserve ${meds.length === 1 ? 'it' : `all ${meds.length}`} here</button></div></div></div>`;
+    <div class="rx-ph-foot">${total != null ? `<span>Total: <b>${egp(total + (ship ? Number(ph.ship_fee) : rx.how === 'delivery' && deliverable(ph) ? deliveryFee(ph.distance_km) : 0))}</b></span>` : '<span></span>'}
+      <div class="row" style="gap:8px">${ship ? '' : `<button class="ghost" data-dir="${esc(ph.pharmacy_id)}">${icon('route', 17)} Directions</button>`}
+      <button data-resv="${esc(ph.pharmacy_id)}" data-ids="${medIds.join(',')}" ${ship ? 'data-ship="1"' : ''}>${icon(ship ? 'truck' : 'ticket', 17)} ${ship
+        ? `Order ${meds.length === 1 ? 'it' : `all ${meds.length}`} with shipping` : `Reserve ${meds.length === 1 ? 'it' : `all ${meds.length}`} here`}</button></div></div></div>`;
 }
 
 function drawPlan() {
   step(3);
   const p = rx.plan, found = p.items.filter(m => m.found).length;
+  const farGroups = p.far_groups || [], notLocal = p.not_local || [];
+  const needAddr = rx.how === 'delivery' || farGroups.length;
+  const city = p.city || myCity();
   let html = found ? `<div class="card rx-how"><b>How do you want to get the medicines?</b>
     <div class="seg" role="group" aria-label="Pickup or delivery">
       <button type="button" data-how="pickup" class="${rx.how === 'pickup' ? 'on' : ''}">${icon('store', 16)} Pick up</button>
       <button type="button" data-how="delivery" class="${rx.how === 'delivery' ? 'on' : ''}">${icon('truck', 16)} Delivery</button></div>
-    ${rx.how === 'delivery' ? `<label for="rx-addr" style="margin-top:10px">Delivery address</label>
+    ${needAddr ? `<label for="rx-addr" style="margin-top:10px">${rx.how === 'delivery' ? 'Delivery address' : 'Your address (for the medicines shipped from other cities)'}</label>
       <textarea id="rx-addr" rows="2" placeholder="Street, building, floor, flat, a landmark">${esc(rx.address)}</textarea>
       <div class="hint">Pay cash at the door. Give the code to the delivery person.</div>` : '<div class="hint">Show your code at the pharmacy within 2 hours.</div>'}</div>` : '';
+  // every medicine and where it comes from, so the patient sees that nothing is left behind (40.1)
+  const where = m => { if (!m.found) return ['bad', 'Not found anywhere now']; if (m.local) return ['ok', `In ${city}`];
+    const g = farGroups.find(f => f.medicine_ids.includes(m.medicine_id)); return ['warn', g ? `Shipped from ${g.governorate}` : `Outside ${city}`]; };
+  html += `<div class="card rx-cover"><b>Your prescription: ${p.items.filter(m => m.found).length} of ${p.items.length} medicines found</b>
+    <ul class="rx-cover-list">${p.items.map(m => { const [k, t] = where(m);
+      return `<li class="${k}">${icon(k === 'ok' ? 'check' : k === 'warn' ? 'truck' : 'x', 15)}<span><b>${esc(m.trade_name)} ${esc(m.strength)}</b></span><span class="muted small">${t}</span></li>`; }).join('')}</ul></div>`;
   if (p.all_in_one.length) {
-    html += `<div class="rx-banner ok">${icon('check', 20)}<span><b>${esc(p.all_in_one[0].name)}</b> has all ${found} medicines you can get now, ${Number(p.all_in_one[0].distance_km).toFixed(1)} km from ${loc.where === 'me' ? 'you' : esc(loc.where)}.</span></div>`;
+    html += `<div class="rx-banner ok">${icon('check', 20)}<span><b>${esc(p.all_in_one[0].name)}</b> has all ${p.items.filter(m => m.local !== false && m.found).length} medicines you can get in ${esc(city)}, ${Number(p.all_in_one[0].distance_km).toFixed(1)} km from ${loc.where === 'me' ? 'you' : esc(loc.where)}.</span></div>`;
     html += groupCard(p.all_in_one[0], p.all_in_one[0].medicine_ids, true);
     // the pharmacy with everything can be far; if the nearest pharmacy for each medicine is clearly closer, offer that too
     const far = Number(p.all_in_one[0].distance_km), near = Math.max(...(p.closer || []).map(c => Number(c.distance_km)));
@@ -220,16 +232,39 @@ function drawPlan() {
     html += `<div class="rx-banner warn">${icon('warn', 20)}<span>No single pharmacy has all of them. You can get them from <b>${p.split.length} pharmacies</b>:</span></div>`;
     html += p.split.map((ph, i) => groupCard(ph, ph.medicine_ids, i === 0)).join('');
   }
+  if (notLocal.length) {
+    html += `<h2 class="rx-sub">Not in ${esc(city)} now (${notLocal.length})</h2>` + notLocal.map(n => `<div class="card rx-miss">
+      <div><b>${esc(n.trade_name)} ${esc(n.strength)}</b> <span class="pill-no">No pharmacy in ${esc(city)} has it now</span></div>
+      ${n.local_alts.length ? `<p class="small" style="margin:10px 0 6px"><b>${icon('store', 15)} The pharmacist's suggestion: the same active ingredient and strength near you</b></p>
+        <ul class="rx-alts">${n.local_alts.map(a => `<li>
+          <span><b>${esc(a.trade_name)} ${esc(a.strength)}</b> <span class="muted small">${esc(a.form)}</span>${a.price != null ? ` · <span>${egp(a.price)}</span>` : ''}</span>
+          <span class="muted small"><span data-noi18n>${esc(a.pharmacy)}</span>, ${Number(a.distance_km).toFixed(1)} km</span>
+          <button class="small" data-swap="${n.medicine_id}" data-to="${a.id}">Use this instead</button></li>`).join('')}</ul>
+        <p class="hint">Ask your doctor or pharmacist before you change the medicine.</p>` : ''}
+      ${n.far.length ? `<p class="small" style="margin:10px 0 6px"><b>${icon('truck', 15)} ${n.local_alts.length ? 'Or the same medicine from another city' : 'The same medicine in other cities, nearest first'}</b></p>
+        <ul class="rx-alts">${n.far.map(f => `<li><span><b data-noi18n>${esc(f.name)}</b> <span class="gov-tag">${esc(f.governorate)}</span></span>
+          <span class="muted small">${Math.round(f.distance_km)} km · shipping <span>${egp(f.ship_fee)}</span> · ${daysText(f.ship_days)}</span></li>`).join('')}</ul>` : ''}</div>`).join('');
+  }
+  if (farGroups.length) {
+    html += `<h3 class="rx-sub">${icon('truck', 18)} Shipped to you from other cities</h3>
+      <p class="hint" style="margin-top:-4px">The nearest pharmacy outside ${esc(city)} for each medicine. Pay cash when it arrives.</p>`
+      + farGroups.map(ph => groupCard(ph, ph.medicine_ids, false, true)).join('');
+  }
   if (p.missing.length) {
     html += `<h2 class="rx-sub">Not found ${p.missing.length > 1 ? `(${p.missing.length})` : ''}</h2>` + p.missing.map(ms => `<div class="card rx-miss">
-      <div><b>${esc(ms.trade_name)} ${esc(ms.strength)}</b> <span class="pill-no">${ms.reason === 'off_market' ? 'Not on the market now' : 'No pharmacy in Alexandria has it now'}</span></div>
+      <div><b>${esc(ms.trade_name)} ${esc(ms.strength)}</b> <span class="pill-no">${ms.reason === 'off_market' ? 'Not on the market now' : 'No pharmacy in Egypt on Mawjood has it now'}</span></div>
       ${ms.alternatives.length ? `<p class="small" style="margin:10px 0 6px"><b>Same active ingredient and strength:</b></p><ul class="rx-alts">${ms.alternatives.map(a => `<li>
           <span><b>${esc(a.trade_name)} ${esc(a.strength)}</b> <span class="muted small">${esc(a.form)}</span>${a.price != null ? ` · <span>${egp(a.price)}</span>` : ''}</span>
-          <span class="muted small">${a.pharmacy ? `Nearest: <span data-noi18n>${esc(a.pharmacy)}</span>, ${Number(a.distance_km).toFixed(1)} km` : 'not available now'}</span>
+          <span class="muted small">${a.pharmacy ? `Nearest: <span data-noi18n>${esc(a.pharmacy)}</span>, ${govText(a.governorate)}${Number(a.distance_km) < 10 ? Number(a.distance_km).toFixed(1) : Math.round(a.distance_km)} km` : 'not available now'}</span>
           <button class="ghost small" data-swap="${ms.medicine_id}" data-to="${a.id}">Use this instead</button></li>`).join('')}</ul>
           <p class="hint">Ask your doctor or pharmacist before you change the medicine.</p>`
         : '<p class="muted small" style="margin:8px 0 0">There is no other medicine with the same active ingredient and strength.</p>'}
-      ${ms.reason === 'not_available' ? `<button class="ghost small" data-alert="${ms.medicine_id}">${icon('alarm', 16)} Notify me when it is available</button>` : ''}</div>`).join('');
+      ${(ms.other_strengths || []).length ? `<p class="small" style="margin:10px 0 6px"><b>Same active ingredient, another strength</b></p>
+        <p class="note small warn-note">${icon('warn', 14)} A different strength changes the dose. Use one only if your doctor says so.</p>
+        <ul class="rx-alts">${ms.other_strengths.map(a => `<li><span><b>${esc(a.trade_name)} ${esc(a.strength)}</b> <span class="muted small">${esc(a.form)}</span></span>
+          <span class="muted small">${a.pharmacy ? `<span data-noi18n>${esc(a.pharmacy)}</span>, ${govText(a.governorate)}${Math.round(a.distance_km)} km` : 'not available now'}</span></li>`).join('')}</ul>` : ''}
+      ${ms.reason === 'not_available' ? (ms.alerted ? `<p class="ok-text small" style="margin:10px 0 0">${icon('alarm', 15)} We turned on an alert: you get a notification when any pharmacy on Mawjood has it.</p>`
+        : `<button class="ghost small" data-alert="${ms.medicine_id}">${icon('alarm', 16)} Notify me when it is available</button>`) : ''}</div>`).join('');
   }
   if (!found && !p.missing.length) html += '<div class="empty">Nothing to show.</div>';
   html += `<div class="row" style="margin-top:18px"><button class="ghost" id="back">Change the list</button></div>`;
@@ -243,7 +278,7 @@ function drawPlan() {
     toast('Changed. Here are the pharmacies again.'); drawPlan();
   })));
   $$('[data-alert]').forEach(b => (b.onclick = () => busy(b, async () => {
-    await call('create_alert', { p_medicine: Number(b.dataset.alert), p_lat: loc.lat, p_lng: loc.lng, p_radius_km: 50 });
+    await call('create_alert', { p_medicine: Number(b.dataset.alert), p_lat: loc.lat, p_lng: loc.lng, p_radius_km: 2000 });
     toast('Alert on. You will find it under Notifications.'); b.disabled = true;
   })));
   $$('[data-resv]').forEach(b => (b.onclick = () => reserveAll(b)));
@@ -256,17 +291,17 @@ async function reserveAll(btn) {
   const ids = btn.dataset.ids.split(',').map(Number);
   const meds = ids.map(id => rx.plan.items.find(m => m.medicine_id === id));
   if (meds.some(m => m.rx_only) && !rx.photo) { toast('Some of these medicines need a prescription. Add a photo of the prescription first.', true); return; }
-  const how = rx.how === 'delivery' && deliverable(PHS[btn.dataset.resv]) ? 'delivery' : 'pickup';
-  if (how === 'delivery' && !rx.address.trim()) { toast('Write the delivery address.', true); $('#rx-addr')?.focus(); return; }
+  const how = btn.dataset.ship ? 'shipping' : rx.how === 'delivery' && deliverable(PHS[btn.dataset.resv]) ? 'delivery' : 'pickup';
+  if (how !== 'pickup' && !rx.address.trim()) { toast('Write your address first.', true); $('#rx-addr')?.focus(); return; }
   await busy(btn, async () => {
-    if (how === 'delivery') { try { localStorage.setItem('mawjood.address', rx.address.trim()); } catch { /* private mode */ } }
+    if (how !== 'pickup') { try { localStorage.setItem('mawjood.address', rx.address.trim()); } catch { /* private mode */ } }
     const photo = rx.photo ? await shrink(rx.photo) : '';
     const done = [], failed = [];
     for (const m of meds) {
       const it = itemOf(m.medicine_id);
       try {
         await call('place_order', { p_pharmacy: btn.dataset.resv, p_medicine: m.medicine_id, p_qty: it.qty, p_photo: m.rx_only ? photo : '',
-          p_unit: it.unit, p_fulfil: how, p_address: how === 'delivery' ? rx.address.trim() : null, p_lat: loc.lat, p_lng: loc.lng });
+          p_unit: it.unit, p_fulfil: how, p_address: how !== 'pickup' ? rx.address.trim() : null, p_lat: loc.lat, p_lng: loc.lng });
         done.push(m);
       } catch (e) { failed.push(`${m.trade_name}: ${e.message}`); }
     }

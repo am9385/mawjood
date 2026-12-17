@@ -1,15 +1,17 @@
 // Where the search starts: a district, or the patient's current location.
 // For the current location we show the street and district (OpenStreetMap Nominatim) and a pin the patient can move.
-import { $, esc, toast, modal, closeModal } from './ui.js?v=28';
-import { icon } from './icons.js?v=28';
-import { makeMap, meIcon } from './pages/common.js?v=28';
-import { PLACES, DEFAULT_PLACE } from './config.js?v=28';
-import { getLang, translate } from './i18n.js?v=28';
-import { call, session } from './api.js?v=28';
+import { $, esc, toast, modal, closeModal } from './ui.js?v=29';
+import { icon } from './icons.js?v=29';
+import { makeMap, meIcon } from './pages/common.js?v=29';
+import { PLACES, CITIES, DEFAULT_PLACE, cityOf } from './config.js?v=29';
+import { getLang, translate } from './i18n.js?v=29';
+import { call, session } from './api.js?v=29';
 
 export const loc = { where: DEFAULT_PLACE, lat: PLACES[DEFAULT_PLACE][0], lng: PLACES[DEFAULT_PLACE][1], label: '', accuracy: null };
 
 export const whereName = () => (loc.where === 'me' ? 'your location' : loc.where);
+// the city the patient searches in (Alexandria or Cairo)
+export const myCity = () => cityOf(loc.lat, loc.lng);
 
 // The chosen place is kept for the account: on the server (same account on any device or language)
 // and in this browser (so the page opens with it at once).
@@ -48,7 +50,8 @@ async function loadSaved(repaint) {
 
 export function whereField() {
   return `<label class="where" for="where" style="margin:0;font-weight:500">${icon('pin', 17)} Near
-    <select id="where">${Object.keys(PLACES).map(p => `<option ${p === loc.where ? 'selected' : ''}>${p}</option>`).join('')}
+    <select id="where">${Object.entries(CITIES).map(([c, ps]) => `<optgroup label="${c}">${Object.keys(ps).map(p =>
+        `<option ${p === loc.where ? 'selected' : ''}>${p}</option>`).join('')}</optgroup>`).join('')}
       <option value="me" ${loc.where === 'me' ? 'selected' : ''}>My current location</option></select></label>`;
 }
 export const whereLineBox = () => '<div id="hereline" class="hereline" hidden></div>';

@@ -1,8 +1,8 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call } from '../api.js?v=28';
-import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal, filePick } from '../ui.js?v=28';
-import { icon } from '../icons.js?v=28';
-import { medPhoto } from '../photo.js?v=28';
+import { call } from '../api.js?v=29';
+import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal, filePick } from '../ui.js?v=29';
+import { icon } from '../icons.js?v=29';
+import { medPhoto } from '../photo.js?v=29';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
@@ -22,17 +22,17 @@ export async function requests(el) {                                         // 
   const { p, html } = await pharmacyBanner();
   const list = p ? await call('pending_requests') : [];
   const waiting = list.filter(r => r.status === 'waiting');
-  const deliveries = list.filter(r => r.fulfil === 'delivery' && r.status !== 'waiting');
-  const pickups = list.filter(r => r.fulfil !== 'delivery' && r.status === 'accepted');
+  const deliveries = list.filter(r => r.fulfil !== 'pickup' && r.status !== 'waiting');
+  const pickups = list.filter(r => r.fulfil === 'pickup' && r.status === 'accepted');
   const old = p ? (await call('stock_list', { p_query: '' })).filter(x => x.outdated).length : 0;
   const orderCard = r => `<div class="req"><div class="row">${medPhoto({ ...r, trade_name: r.medicine, strength: '' }, true)}
       <strong style="font-size:16px">${esc(r.medicine)}</strong><span class="muted">${amount(r)}</span>
       ${r.rx_only ? '<span class="pill rx">Prescription</span>' : ''}
       ${r.status === 'on_the_way' ? pill('on_the_way', 'on the way') : ''}<span class="spacer"></span><span class="muted small">${ago(r.created_at)}</span></div>
     <div class="muted small" style="margin-top:4px">${esc(r.patient)} · <a href="tel:${esc(r.patient_phone)}">${esc(r.patient_phone)}</a></div>
-    ${r.fulfil === 'delivery' ? `<div class="small" style="margin-top:4px">${icon('pin', 14)} <bdi data-noi18n>${esc(r.delivery_address || '')}</bdi></div>` : ''}
+    ${r.fulfil !== 'pickup' ? `<div class="small" style="margin-top:4px">${r.fulfil === 'shipping' ? `<span class="gov-tag">${icon('truck', 13)} Ship to ${esc(r.patient_city || '')}</span> ` : ''}${icon('pin', 14)} <bdi data-noi18n>${esc(r.delivery_address || '')}</bdi></div>` : ''}
     <div class="row" style="margin-top:12px">${r.photo ? `<button class="small ghost" data-photo="${r.id}">View prescription</button>` : ''}
-      ${r.fulfil === 'delivery' && r.status === 'accepted' ? `<button class="small" data-out="${r.id}">${icon('truck', 16)} Send out for delivery</button>` : ''}
+      ${r.fulfil !== 'pickup' && r.status === 'accepted' ? `<button class="small" data-out="${r.id}">${icon('truck', 16)} ${r.fulfil === 'shipping' ? 'Hand to the courier' : 'Send out for delivery'}</button>` : ''}
       ${r.status === 'waiting' ? `<button class="small" data-acc="${r.id}">${icon('check', 16)} Confirm</button>` : ''}
       <button class="small ghost" data-rej="${r.id}">Cancel order</button></div></div>`;
   el.innerHTML = `<div class="page-head"><div><h1>Orders</h1>
@@ -81,7 +81,7 @@ export async function requests(el) {                                         // 
     e.preventDefault();
     busy(e.submitter, async () => {
       const r = await call('confirm_pickup', { p_code: e.target.code.value });
-      toast(r.fulfil === 'delivery' ? 'Delivery confirmed.' : 'Pickup confirmed.'); requests(el);
+      toast(r.fulfil !== 'pickup' ? 'Delivery confirmed.' : 'Pickup confirmed.'); requests(el);
     });
   };
 }

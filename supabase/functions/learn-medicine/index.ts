@@ -239,7 +239,7 @@ Deno.serve(async req => {
 
   // Only medicines confirmed on a real page are added. Without a page a model can invent a name that looks right.
   if (!page && !g.grounded) {
-    await finish(null, "no page found for " + d.trade_name);
+    await finish(null, "no page found for " + d.trade_name + "; ingredient: " + String(d.active_ingredient));
     // still tell the app what the medicine is made of, so it can offer catalog medicines with the same active ingredient
     return out({ error: `We could not confirm a medicine sold in Egypt called "${q}" on the web. Check the spelling, or ask the pharmacist.`,
                  active_ingredient: String(d.active_ingredient), strength: String(d.strength ?? "") }, 404);

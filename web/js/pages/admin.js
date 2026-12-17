@@ -1,9 +1,9 @@
 // Admin pages: verify pharmacies (5), medicine catalog (18), wrong-stock reports (19), shortage report (20).
-import { call } from '../api.js?v=28';
-import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=28';
-import { makeMap, pinIcon } from './common.js?v=28';
-import { icon } from '../icons.js?v=28';
-import { medPhoto } from '../photo.js?v=28';
+import { call } from '../api.js?v=29';
+import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=29';
+import { makeMap, pinIcon } from './common.js?v=29';
+import { icon } from '../icons.js?v=29';
+import { medPhoto } from '../photo.js?v=29';
 
 export async function pharmacies(el) {                                       // 5.1 - 5.3
   const list = await call('pending_pharmacies');
@@ -142,7 +142,7 @@ export async function shortage(el, params) {                                 // 
       <form id="mf" class="row inline"><input type="month" name="m" value="${month}"><button type="submit">Show</button></form>
       <button class="ghost" id="pdf">${icon('file', 17)} Export PDF</button></div>
     <div class="panel" style="margin-top:16px"><h2 style="margin-top:0">Shortage report, ${esc(rep.month)}</h2>
-      <p class="muted small">Medicines that patients searched for and did not find, per Alexandria district, from the saved searches. Made by Mawjood on ${now.toLocaleDateString('en-GB')}.</p>
+      <p class="muted small">Medicines that patients searched for and did not find, per district of Alexandria and Cairo, from the saved searches. Made by Mawjood on ${now.toLocaleDateString('en-GB')}.</p>
       ${areas.length ? areas.map(a => `<h2>${esc(a)}</h2><div class="table-wrap"><table><tr><th>Medicine</th><th>Searches</th><th>Not found</th></tr>
         ${rep.rows.filter(r => r.area === a).map(r => `<tr><td>${esc(r.medicine)}</td><td>${r.searches}</td><td><strong>${r.not_found}</strong></td></tr>`).join('')}
         </table></div>`).join('') : '<div class="empty">No shortages in this month.</div>'}</div>`;
