@@ -1,7 +1,7 @@
 // Real photos of the medicine pack (from the price source). When a medicine has no photo yet we say so;
 // we never draw a pack that pretends to be the real one.
-import { esc, modal } from './ui.js?v=21';
-import { icon } from './icons.js?v=21';
+import { esc, modal } from './ui.js?v=22';
+import { icon } from './icons.js?v=22';
 
 const FORM_ICON = f => (/(syrup|suspension|solution|drops|spray)/i.test(f) ? 'flask' : /(cream|ointment|gel)/i.test(f) ? 'tube'
   : /(inhaler|nebuliser)/i.test(f) ? 'inhaler' : /(vial|ampoule|syringe|pen)/i.test(f) ? 'syringe' : 'pill');

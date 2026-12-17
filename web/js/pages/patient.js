@@ -1,11 +1,11 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call } from '../api.js?v=21';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=21';
-import { icon } from '../icons.js?v=21';
-import { makeMap, pinIcon, meIcon } from './common.js?v=21';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=21';
-import { RADII, ALL_CITY_KM } from '../config.js?v=21';
-import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=21';
+import { call, learnMedicine } from '../api.js?v=22';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=22';
+import { icon } from '../icons.js?v=22';
+import { makeMap, pinIcon, meIcon } from './common.js?v=22';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=22';
+import { RADII, ALL_CITY_KM } from '../config.js?v=22';
+import { loc, whereField, whereLineBox, wireWhere, whereName } from '../where.js?v=22';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
@@ -100,7 +100,7 @@ export async function search(el, params) {
       draw();
     });
   }
-  window.mawjoodSearch = (q, id) => { qi.value = q; state.medId = id || null; state.pickedLabel = q; run(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  window.mawjoodSearch = (q, id, learned) => { qi.value = q; state.medId = id || null; state.pickedLabel = q; if (learned) CATALOG = null; run(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
 
   if (params?.q) { qi.value = params.q; history.replaceState(null, '', '#/patient/search'); run(); }
   else if (state.last) { qi.value = state.query; draw(); }
@@ -152,9 +152,18 @@ async function startState(catalogReady) {
 function draw() {
   const out = $('#out');
   const { medicine: med, results, alternatives } = state.last;
-  if (!med) {
-    out.innerHTML = `<div class="empty" style="margin-top:24px">${icon('search', 30)}<strong>"${esc(state.query)}" is not in our medicine list</strong>
-      Check the spelling, or try the active ingredient instead of the trade name.</div>`;
+  if (!med) {                                                                 // the catalog learns new medicines from the web
+    const q = state.query;
+    out.innerHTML = `<div class="empty learning" style="margin-top:24px">${icon('search', 30)}<strong>"${esc(q)}" is not in our medicine list yet</strong>
+      <span>Looking for it on the web: name, active ingredient, official price and pack photo…</span><div class="skel" style="width:100%;margin-top:12px"></div></div>`;
+    learnMedicine(q).then(r => {
+      if (state.query !== q) return;
+      if (r.medicine_id) window.mawjoodSearch(q, r.medicine_id, true);
+    }).catch(err => {
+      if (state.query !== q) return;
+      out.innerHTML = `<div class="empty" style="margin-top:24px">${icon('search', 30)}<strong>"${esc(q)}" is not in our medicine list</strong>
+        <span>${esc(err.message)}</span> Check the spelling, or try the active ingredient instead of the trade name.</div>`;
+    });
     return;
   }
   const head = `<article class="med-card-big">
@@ -166,29 +175,42 @@ function draw() {
         <dl class="facts-list"><div><dt>Active ingredient</dt><dd>${esc(med.active_ingredient)}</dd></div>
           <div><dt>Form</dt><dd>${esc(med.form)}</dd></div>${med.price_pack ? `<div><dt>Pack</dt><dd>${esc(med.price_pack)}</dd></div>` : ''}
           <div><dt>Sold by the strip</dt><dd>${med.strips_per_pack ? `Yes, ${med.strips_per_pack} strips in a pack` : 'No, whole pack only'}</dd></div></dl>
-        ${priceBox(med)}</div></article>`;
+        ${priceBox(med)}
+        ${med.auto_added ? `<p class="hint learned-note">${icon('search', 14)} Added to Mawjood from the web when a patient searched for it.${med.needs_review ? ' Our team has not checked it yet.' : ''}</p>` : ''}</div></article>`;
   const wirePack = () => wireGallery($('.med-card-big'), med);
   if (!results.length) {                                                     // 8.1 - 8.3, 17.1
     setTimeout(() => wirePack());
+    const offMarket = med.on_market === false;
     out.innerHTML = head + `<div class="notfound">
-      <div class="panel"><h3>No pharmacy ${state.radius >= ALL_CITY_KM ? 'in Alexandria' : 'within ' + state.radius + ' km'} has it now</h3>
+      ${offMarket ? `<div class="panel"><h3>${esc(med.trade_name)} is not on the market in Egypt now</h3>
+        <p class="muted">Pharmacies can not get it at the moment. Below are medicines with the same active ingredient and strength.</p></div>`
+      : `<div class="panel"><h3>No pharmacy ${state.radius >= ALL_CITY_KM ? 'in Alexandria' : 'within ' + state.radius + ' km'} has it now</h3>
         <p class="muted">Turn on an alert and we will send you a notification when a pharmacy near you has it again. The alert stays on for 30 days.</p>
         <div class="row"><button id="notify">${icon('alarm', 18)} Notify me when it is available</button>
-          ${state.radius < ALL_CITY_KM ? '<button class="ghost" id="widen">Search all Alexandria</button>' : ''}</div></div>
+          ${state.radius < ALL_CITY_KM ? '<button class="ghost" id="widen">Search all Alexandria</button>' : ''}</div></div>`}
       <div class="panel"><h3>Same active ingredient and strength</h3>
-        ${alternatives.length ? `<p class="note small" style="margin:4px 0 12px">Ask your doctor before you change the medicine.</p>
-          ${alternatives.map(a => `<div class="row" style="padding:10px 0;border-top:1px solid var(--line)">
-            <div style="flex:1"><strong>${esc(a.trade_name)} ${esc(a.strength)}</strong><div class="muted small">${esc(a.form)} ·
-              ${a.pharmacies_nearby ? `${a.pharmacies_nearby} ${a.pharmacies_nearby === 1 ? 'pharmacy has' : 'pharmacies have'} it` : 'not available now'}</div></div>
-            ${a.pharmacies_nearby ? `<button class="small ghost" data-alt="${a.id}" data-name="${esc(a.trade_name + ' ' + a.strength)}">Search</button>` : ''}</div>`).join('')}`
-          : '<p class="muted">There is no other medicine with the same active ingredient and strength.</p>'}</div></div>`;
-    $('#notify').onclick = e => busy(e.currentTarget, async () => {
+        ${alternatives.length ? `<p class="note small" style="margin:4px 0 12px">Same medicine under another name (${esc(med.active_ingredient)} ${esc(med.strength)}). Ask your doctor or pharmacist before you change the medicine.</p>
+          ${alternatives.map(a => `<div class="alt-row">${medPhoto(a, true)}
+            <div style="flex:1;min-width:0"><strong>${esc(a.trade_name)} ${esc(a.strength)}</strong>${a.name_ar ? ` <span class="ar" lang="ar">${esc(a.name_ar)}</span>` : ''}
+              <div class="muted small">${esc(a.form)}${a.price != null ? ` · <span>${egp(a.price)}</span>` : ''}</div>
+              <div class="small ${a.pharmacies_nearby ? 'ok-text' : 'muted'}">${a.pharmacies_nearby ? `${a.pharmacies_nearby} ${a.pharmacies_nearby === 1 ? 'pharmacy has' : 'pharmacies have'} it near you`
+                : a.nearest_name ? `Nearest: ${esc(a.nearest_name)}, ${a.nearest_km} km` : 'No pharmacy has it now'}</div></div>
+            <button class="small ${a.pharmacies_nearby || a.nearest_name ? '' : 'ghost'}" data-alt="${a.id}" data-name="${esc(a.trade_name + ' ' + a.strength)}">${a.pharmacies_nearby || a.nearest_name ? 'Use this instead' : 'Open'}</button></div>`).join('')}`
+          : '<p class="muted">There is no other medicine with the same active ingredient and strength in our list.</p>'}</div></div>`;
+    if ($('#notify')) $('#notify').onclick = e => busy(e.currentTarget, async () => {
       await call('create_alert', { p_medicine: med.id, p_lat: state.lat, p_lng: state.lng, p_radius_km: state.radius });
       toast('Alert on. You will find it under Notifications.');
     });
     const w = $('#widen');
     if (w) w.onclick = () => $(`.seg [data-r="${ALL_CITY_KM}"]`).click();
-    $$('[data-alt]').forEach(b => (b.onclick = () => window.mawjoodSearch(b.dataset.name, Number(b.dataset.alt))));
+    $$('[data-alt]').forEach(b => (b.onclick = () => {
+      const a = alternatives.find(x => x.id === Number(b.dataset.alt));
+      if (a && !a.pharmacies_nearby && a.nearest_name && state.radius < ALL_CITY_KM) {   // only far away: search all Alexandria
+        state.radius = ALL_CITY_KM;
+        $$('.seg [data-r]').forEach(x => { const on = Number(x.dataset.r) === ALL_CITY_KM; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+      }
+      window.mawjoodSearch(b.dataset.name, Number(b.dataset.alt));
+    }));
     return;
   }
   const where = whereName();

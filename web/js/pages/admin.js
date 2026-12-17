@@ -1,9 +1,9 @@
 // Admin pages: verify pharmacies (5), medicine catalog (18), wrong-stock reports (19), shortage report (20).
-import { call } from '../api.js?v=21';
-import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=21';
-import { makeMap, pinIcon } from './common.js?v=21';
-import { icon } from '../icons.js?v=21';
-import { medPhoto } from '../photo.js?v=21';
+import { call } from '../api.js?v=22';
+import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=22';
+import { makeMap, pinIcon } from './common.js?v=22';
+import { icon } from '../icons.js?v=22';
+import { medPhoto } from '../photo.js?v=22';
 
 export async function pharmacies(el) {                                       // 5.1 - 5.3
   const list = await call('pending_pharmacies');
@@ -43,15 +43,16 @@ export async function catalog(el, params) {                                  // 
   const all = await call('list_medicines', { p_query: '' }, false);
   const cats = [...new Set(all.map(m => m.category).filter(Boolean))].sort();
   const n = t => String(t || '').toLowerCase();
-  const list = all.filter(m => (!cat || m.category === cat) &&
+  const toCheck = all.filter(m => m.needs_review).length;
+  const list = all.filter(m => (cat === '_new' ? m.needs_review : !cat || m.category === cat) &&
     (!q || n(m.trade_name).includes(n(q)) || n(m.active_ingredient).includes(n(q)) || (m.name_ar || '').includes(q)));
-  el.innerHTML = `<div class="page-head"><div><h1>Medicine catalog <span class="count">${all.length}</span></h1><p class="sub">Pharmacies can only stock medicines from this list.</p></div>
+  el.innerHTML = `<div class="page-head"><div><h1>Medicine catalog <span class="count">${all.length}</span></h1><p class="sub">Pharmacies can only stock medicines from this list. When a patient searches for a medicine that is not here, Mawjood finds it on the web and adds it.${toCheck ? ` <a href="#/admin/catalog?c=_new">${toCheck} new ${toCheck === 1 ? 'medicine needs' : 'medicines need'} a check.</a>` : ''}</p></div>
     <button id="add">${icon('pill', 17)} Add medicine</button></div>
     <form class="stock-search" id="sf" role="search"><input name="q" value="${esc(q)}" placeholder="Trade name, active ingredient or Arabic name" aria-label="Search the catalog">
-      <select name="c" aria-label="Category" style="max-width:260px"><option value="">All categories</option>${cats.map(c => `<option ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <select name="c" aria-label="Category" style="max-width:260px"><option value="">All categories</option>${toCheck ? `<option value="_new" ${cat === '_new' ? 'selected' : ''}>Added from the web, not checked (${toCheck})</option>` : ''}${cats.map(c => `<option ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
       <button type="submit" class="ghost">${icon('search', 17)} Find</button></form>
     ${list.length ? `<div class="table-wrap"><table><tr><th>Trade name</th><th>Active ingredient</th><th>Strength and form</th><th>Category</th><th>Price</th><th>Prescription</th><th></th></tr>
-    ${list.map(m => `<tr><td><div class="row" style="flex-wrap:nowrap;gap:10px">${medPhoto(m, true)}<div><strong>${esc(m.trade_name)}</strong>${m.name_ar ? `<div class="ar small" lang="ar">${esc(m.name_ar)}</div>` : ''}</div></div></td><td>${esc(m.active_ingredient)}</td>
+    ${list.map(m => `<tr><td><div class="row" style="flex-wrap:nowrap;gap:10px">${medPhoto(m, true)}<div><strong>${esc(m.trade_name)}</strong>${m.needs_review ? ' <span class="pill low">Check</span>' : ''}${m.name_ar ? `<div class="ar small" lang="ar">${esc(m.name_ar)}</div>` : ''}</div></div></td><td>${esc(m.active_ingredient)}</td>
       <td>${esc(m.strength)}<div class="muted small">${esc(m.form)}</div></td><td class="small">${esc(m.category || '-')}</td><td>${m.price != null ? `${Number(m.price)} EGP<div class="muted small">${esc(m.price_pack || '')}</div>` : '<span class="muted">-</span>'}</td>
       <td>${m.rx_only ? '<span class="pill rx">Yes</span>' : '<span class="muted">No</span>'}</td><td><button class="small ghost" data-edit="${m.id}">Edit</button></td></tr>`).join('')}
     </table></div>` : `<div class="empty">${icon('pill', 30)}<strong>No medicine matches</strong>Change the search or the category.</div>`}`;
@@ -62,14 +63,17 @@ export async function catalog(el, params) {                                  // 
 }
 
 function editDialog(m, el, params, cats) {
-  const box = modal(`<h2>${m ? 'Edit medicine' : 'Add medicine'}</h2><form id="mf">
+  const box = modal(`<h2>${m ? 'Edit medicine' : 'Add medicine'}</h2>
+    ${m?.auto_added ? `<p class="note small">Added from the web when a patient searched for "${esc(m.added_from || m.trade_name)}".
+      ${/^https?:/.test(m.price_source || '') ? `Source: <a href="${esc(m.price_source)}" target="_blank" rel="noopener">${esc(m.price_source.replace(/^https?:\/\/(www\.)?/, '').slice(0, 40))}</a>.` : esc(m.price_source || '')}
+      ${m.needs_review ? 'Check the details, then press Save to mark it as checked.' : 'Checked.'}</p>` : ''}<form id="mf">
     <div class="grid" style="gap:0 14px;grid-template-columns:1fr 1fr">
       <div><label for="mt">Trade name</label><input id="mt" name="trade" value="${esc(m?.trade_name)}" required></div>
       <div><label for="ma">Arabic name</label><input id="ma" name="ar" lang="ar" dir="rtl" value="${esc(m?.name_ar)}"></div></div>
     <label for="mi">Active ingredient</label><input id="mi" name="active" value="${esc(m?.active_ingredient)}" required>
     <div class="grid" style="gap:0 14px;grid-template-columns:1fr 1fr">
       <div><label for="ms">Strength</label><input id="ms" name="strength" value="${esc(m?.strength)}" placeholder="500 mg" required></div>
-      <div><label for="mf2">Form</label><select id="mf2" name="form">${FORMS.map(f => `<option ${m?.form === f ? 'selected' : ''}>${f}</option>`).join('')}</select></div></div>
+      <div><label for="mf2">Form</label><select id="mf2" name="form">${[...new Set([...FORMS, ...(m?.form ? [m.form] : [])])].map(f => `<option ${m?.form === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></div></div>
     <label for="mc">Category</label><select id="mc" name="cat"><option value="">No category</option>${cats.map(c => `<option ${m?.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
     <div class="grid" style="gap:0 14px;grid-template-columns:1fr 1fr">
       <div><label for="mp">Official price (EGP)</label><input id="mp" name="price" type="number" min="0" step="0.25" value="${m?.price ?? ''}"></div>

@@ -1,11 +1,11 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription } from '../api.js?v=21';
-import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=21';
-import { icon } from '../icons.js?v=21';
-import { medPhoto } from '../photo.js?v=21';
-import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=21';
-import { egp, unitText, routeDialog, deliveryFee } from './patient.js?v=21';
+import { call, session, readPrescription } from '../api.js?v=22';
+import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=22';
+import { icon } from '../icons.js?v=22';
+import { medPhoto } from '../photo.js?v=22';
+import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=22';
+import { egp, unitText, routeDialog, deliveryFee } from './patient.js?v=22';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null, how: 'pickup', address: '' };
@@ -39,8 +39,7 @@ function drawPhoto() {
       <div class="row" style="margin-top:14px"><button id="read" ${rx.photo ? '' : 'disabled'}>${icon('search', 18)} Read the prescription</button>
         <button class="ghost" id="hand">Add the medicines by hand</button></div>
       <p class="hint" style="margin-top:12px">Reading takes up to a minute. You check the list before anything is sent to a pharmacy.</p>
-      <p class="hint rx-privacy">${icon('lock', 15)} The photo is sent to Google Gemini only to read the medicines, and Mawjood does not save it.
-        You can cover your name on the paper before you take the photo.</p></div>`;
+</div>`;
   $('#rxf').onchange = async e => {
     try { rx.photo = await readImage(e.target.files[0], 1600); drawPhoto(); } catch (err) { toast(err.message, true); }
   };

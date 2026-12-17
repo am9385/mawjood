@@ -675,3 +675,10 @@ td .ar { text-align: left; }
 .filepick label.btn { margin: 0; cursor: pointer; }
 .filepick input:focus-visible + label { outline: 3px solid var(--yellow); outline-offset: 2px; }
 .fp-name { overflow-wrap: anywhere; }
+
+/* alternatives with photo, price and the nearest pharmacy */
+.alt-row { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.alt-row .mc-photo, .alt-row img, .alt-row .ph { width: 52px; height: 52px; flex: none; }
+.ok-text { color: var(--ok); font-weight: 600; }
+.learned-note { display: flex; gap: 6px; align-items: center; margin-top: 10px; }
+.empty.learning span { display: block; }
