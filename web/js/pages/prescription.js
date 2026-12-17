@@ -1,11 +1,11 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription } from '../api.js?v=25';
-import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=25';
-import { icon } from '../icons.js?v=25';
-import { medPhoto } from '../photo.js?v=25';
-import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=25';
-import { egp, unitText, routeDialog, deliveryFee } from './patient.js?v=25';
+import { call, session, readPrescription, learnMedicine } from '../api.js?v=26';
+import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=26';
+import { icon } from '../icons.js?v=26';
+import { medPhoto } from '../photo.js?v=26';
+import { loc, whereField, whereLineBox, wireWhere } from '../where.js?v=26';
+import { egp, unitText, routeDialog, deliveryFee } from './patient.js?v=26';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null, how: 'pickup', address: '' };
@@ -73,6 +73,8 @@ function drawList() {
             : `<b data-noi18n>${esc(it.name || it.written)}</b> <span class="pill-no">Not in our list</span>`}
         ${it.written ? `<div class="small muted">On the prescription: <bdi data-noi18n>${esc(it.written)}</bdi></div>` : ''}
         ${m && !it.sure ? '<div class="small warn-text">Check this one: the handwriting was not clear.</div>' : ''}
+        ${!m && it.learn === 'busy' ? `<div class="small muted learning-line"><span class="spin"></span> Looking for it on the web: name, price and pack photo…</div>` : ''}
+        ${!m && it.learn === 'fail' ? `<div class="small warn-text">We could not find it on the web. Search our list for the right medicine.</div>` : ''}
         ${!m ? `<div class="rx-fix"><input data-fix="${i}" placeholder="Search our list for the right medicine" autocomplete="off"><ul class="suggest" data-sug="${i}" hidden></ul></div>` : ''}
       </div>
       ${m ? `<div class="rx-qty">
@@ -102,6 +104,7 @@ function drawList() {
     </aside></div>`;
 
   wireWhere(() => {});
+  learnMissing();
   $$('[data-del]').forEach(b => (b.onclick = () => { rx.items.splice(Number(b.dataset.del), 1); drawList(); }));
   const cap = it => (it.unit === 'strip' ? 30 : 10);
   const setQty = (i, n) => { const it = rx.items[i]; it.qty = Math.min(cap(it), Math.max(1, Math.round(Number(n)) || 1)); return it.qty; };
@@ -134,6 +137,25 @@ function drawList() {
     rx.plan = await call('prescription_plan', { p_items: items.map(i => ({ medicine_id: i.medicine_id, qty: i.qty, unit: i.unit })), p_lat: loc.lat, p_lng: loc.lng });
     drawPlan();
   });
+}
+
+// 6.5: a medicine on the prescription that is not in our list is looked up on the web and added, one at a time
+let LEARNING = false;
+async function learnMissing() {
+  if (LEARNING) return;
+  const it = rx.items.find(x => !x.medicine_id && !x.learn && (x.name || x.written));
+  if (!it) return;
+  LEARNING = true; it.learn = 'busy'; drawList();
+  try {
+    const r = await learnMedicine([it.name, it.strength].filter(Boolean).join(' ') || it.written);
+    if (r.medicine_id) {
+      CATALOG = await call('list_medicines', { p_query: '' }, false);
+      if (!rx.items.some(x => x !== it && x.medicine_id === r.medicine_id)) Object.assign(it, { medicine_id: r.medicine_id, sure: true });
+      it.learn = 'done';
+    } else it.learn = 'fail';
+  } catch { it.learn = 'fail'; }
+  LEARNING = false;
+  if (rx.items.includes(it) && !rx.plan && $('.rx-list')) drawList();      // drawList starts the next one
 }
 
 const itemOf = id => rx.items.find(i => i.medicine_id === id);
