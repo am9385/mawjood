@@ -1,17 +1,45 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call } from '../api.js?v=34';
-import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal, filePick } from '../ui.js?v=34';
-import { icon } from '../icons.js?v=34';
-import { medPhoto } from '../photo.js?v=34';
+import { call } from '../api.js?v=35';
+import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal, filePick } from '../ui.js?v=35';
+import { icon } from '../icons.js?v=35';
+import { medPhoto } from '../photo.js?v=35';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
   if (!p) return { p, html: '<div class="card note">No pharmacy is linked to this account.</div>' };
   if (p.status === 'approved') return { p, html: '' };
+  if (p.status === 'pending') return { p, html: `<div class="note" style="margin-bottom:18px">${icon('clock', 17)} Your pharmacy is waiting for the admin to approve it. <a href="#/pharmacist/requests">See your registration</a></div>` };
   const msg = { pending: 'Your pharmacy is waiting for the admin to check the license. It does not appear in search yet.',
     rejected: `Your registration was rejected. Reason: ${esc(p.reject_reason)}`,
     hidden: 'Your pharmacy is hidden from search after 3 confirmed wrong-stock reports. Please contact the admin.' }[p.status];
   return { p, html: `<div class="note" style="margin-bottom:18px"><div class="row"><strong>${esc(p.name)}</strong> ${pill(p.status)}</div>${msg}</div>` };
+}
+
+// 4.3, 5.1 - 5.3: while the admin has not approved the pharmacy, the Orders page shows the request and its steps.
+// It checks again every 15 seconds, so the page opens by itself as soon as the admin approves.
+let statusTimer = null;
+function statusPage(el, p) {
+  const step = { pending: 2, approved: 3, rejected: 3, hidden: 3 }[p.status] || 2;
+  const dot = (n, label, sub) => `<li class="${n < step || (n === step && p.status !== 'pending') ? 'done' : n === step ? 'now' : ''}"><b>${label}</b><span class="muted small">${sub}</span></li>`;
+  el.innerHTML = `<div class="page-head"><div><h1>Your registration</h1><p class="sub">${esc(p.name)}, ${esc(p.area)}</p></div></div>
+    <div class="card reg-status">
+      <div class="row"><strong>${esc(p.name)}</strong> ${pill(p.status)}</div>
+      ${p.status === 'rejected' ? `<p>Your registration was rejected. Reason: <bdi data-noi18n>${esc(p.reject_reason || '')}</bdi></p><p class="muted small">Fix the problem and register again, or contact the admin.</p>`
+        : p.status === 'hidden' ? '<p>Your pharmacy is hidden from search after 3 confirmed wrong-stock reports. Please contact the admin.</p>'
+        : `<ol class="reg-steps">${dot(1, 'Registration sent', 'Your details and the license photo reached Mawjood.')}
+             ${dot(2, 'The admin checks the license', 'This page opens by itself when the admin approves. You also get an SMS.')}
+             ${dot(3, 'Your pharmacy is live', 'Then you can update your stock and receive orders.')}</ol>`}
+    </div>`;
+  clearInterval(statusTimer);
+  if (p.status === 'pending') statusTimer = setInterval(async () => {
+    if (!document.body.contains(el) || !location.hash.startsWith('#/pharmacist')) return clearInterval(statusTimer);
+    const now = await call('my_pharmacy').catch(() => null);
+    if (now && now.status !== 'pending') {
+      clearInterval(statusTimer);
+      if (now.status === 'approved') toast('Your pharmacy was approved. Patients can find it now.');
+      requests(el);
+    }
+  }, 15000);
 }
 
 const amount = r => `${r.packs} ${r.unit === 'strip' ? (r.packs === 1 ? 'strip' : 'strips') : (r.packs === 1 ? 'pack' : 'packs')}`;
@@ -20,6 +48,7 @@ const amount = r => `${r.packs} ${r.unit === 'strip' ? (r.packs === 1 ? 'strip' 
 // and closes each one with the code the patient (or the delivery person) gives.
 export async function requests(el) {                                         // 11.1 - 11.3, 12.1
   const { p, html } = await pharmacyBanner();
+  if (p && p.status !== 'approved') return statusPage(el, p);
   const list = p ? await call('pending_requests') : [];
   const waiting = list.filter(r => r.status === 'waiting');
   const deliveries = list.filter(r => r.fulfil !== 'pickup' && r.status !== 'waiting');
