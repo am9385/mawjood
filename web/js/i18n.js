@@ -36,6 +36,15 @@ const D = {
   'and pharmacist': 'والصيدلي', '. The admin': '. الأدمن', 'logs in from the': 'بيدخل من', 'admin page': 'صفحة الأدمن',
   'Patients and pharmacists use the same page. Each one goes to their own pages after logging in.':
     'المريض والصيدلي بيدخلوا من نفس الصفحة، وكل واحد بيروح لصفحاته بعد الدخول.',
+  'Change your password': 'غيّر كلمة السر', 'Current password': 'كلمة السر الحالية',
+  'New password': 'كلمة السر الجديدة', 'New password again': 'كلمة السر الجديدة تاني', 'At least 8 characters.': '8 حروف على الأقل.',
+  'Save the new password': 'احفظ كلمة السر الجديدة', 'The two new passwords are not the same.': 'كلمتين السر الجداد مش زي بعض.',
+  'Password saved. Use the new one next time you log in.': 'كلمة السر اتحفظت. استخدم الجديدة المرة الجاية.',
+  'Write your current password, then the new one two times. After the change, any other device where the admin is logged in has to log in again.':
+    'اكتب كلمة السر الحالية، وبعدين الجديدة مرتين. بعد التغيير، أي جهاز تاني داخل بحساب الأدمن هيحتاج يدخل من جديد.',
+  'Your current password is not right.': 'كلمة السر الحالية مش صح.', 'The new password must have at least 8 characters.': 'كلمة السر الجديدة لازم تكون 8 حروف على الأقل.',
+  'The new password must be different from the current one.': 'كلمة السر الجديدة لازم تختلف عن الحالية.',
+  'The password of a shared demo account can not be changed.': 'كلمة سر حساب الديمو المشترك مينفعش تتغير.',
   'Mawjood admin': 'أدمن موجود', 'Log in as admin': 'ادخل كأدمن', 'Back to Mawjood': 'ارجع لموجود',
   'This page is only for the Mawjood admin. From here you approve new pharmacies, keep the medicine list right and answer reports.':
     'الصفحة دي للأدمن بس. من هنا بتوافق على الصيدليات الجديدة، وتظبط قائمة الأدوية، وترد على البلاغات.',

@@ -21,15 +21,15 @@ Student: **Anas Mohamed (22101300)**. I worked on this project alone.
 
 ## Demo accounts
 
-All demo accounts use the password `Mawjood2026`.
+The demo patient and pharmacist use the password `Mawjood2026`.
 
 | User type | Phone | What to try |
 |---|---|---|
 | Patient | 01000000001 | Search "Concor" in All Alexandria (found in many districts), "Augmentin" with 5 km (not found, alternatives, notify me) then All Alexandria (found in Abu Qir), reserve, my reservations |
 | Pharmacist | 01000000002 | Accept / reject the reservation, confirm the pickup code, update stock, upload a stock file, local demand |
-| Admin | 01000000003 | Approve "Nour Pharmacy", edit the catalog, confirm a wrong-stock report, shortage report of last month |
 
 The admin has his own log in link: https://am9385.github.io/mawjood/web/admin/ (it opens `#/admin`).
+Only the project owner has the admin account, and he can change its password from the admin page "Password".
 Patients and pharmacists log in from the normal page, and an admin account is refused there.
 
 You can also create a new patient account or register a new pharmacy from the home page.

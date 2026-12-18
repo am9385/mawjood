@@ -1,9 +1,9 @@
 // Admin pages: verify pharmacies (5), medicine catalog (18), wrong-stock reports (19), shortage report (20).
-import { call } from '../api.js?v=38';
-import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=38';
-import { makeMap, pinIcon } from './common.js?v=38';
-import { icon } from '../icons.js?v=38';
-import { medPhoto } from '../photo.js?v=38';
+import { call } from '../api.js?v=39';
+import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=39';
+import { makeMap, pinIcon } from './common.js?v=39';
+import { icon } from '../icons.js?v=39';
+import { medPhoto } from '../photo.js?v=39';
 
 export async function pharmacies(el) {                                       // 5.1 - 5.3
   const list = await call('pending_pharmacies');
@@ -148,4 +148,26 @@ export async function shortage(el, params) {                                 // 
         </table></div>`).join('') : '<div class="empty">No shortages in this month.</div>'}</div>`;
   $('#mf').onsubmit = e => { e.preventDefault(); location.hash = `#/admin/shortage?m=${e.target.m.value}`; };
   $('#pdf').onclick = () => window.print();                                  // 20.2: the browser saves the page as PDF
+}
+
+export function account(el) {                                                 // the admin changes his own password
+  el.innerHTML = `<div class="page-head"><div><h1>Change your password</h1><p class="sub">Write your current password, then the new one two times.
+    After the change, any other device where the admin is logged in has to log in again.</p></div></div>
+    <form class="panel form" id="pw-form" style="max-width:460px">
+      <label for="old">Current password</label><input id="old" name="old" type="password" autocomplete="current-password" required>
+      <label for="new1">New password</label><input id="new1" name="new1" type="password" autocomplete="new-password" minlength="8" required>
+      <p class="muted small">At least 8 characters.</p>
+      <label for="new2">New password again</label><input id="new2" name="new2" type="password" autocomplete="new-password" minlength="8" required>
+      <button type="submit">Save the new password</button>
+    </form>`;
+  $('#pw-form').onsubmit = e => {
+    e.preventDefault();
+    const v = values(e.target);
+    busy(e.submitter, async () => {
+      if (v.new1 !== v.new2) throw new Error('The two new passwords are not the same.');
+      await call('change_password', { p_old: v.old, p_new: v.new1 });
+      e.target.reset();
+      toast('Password saved. Use the new one next time you log in.');
+    });
+  };
 }

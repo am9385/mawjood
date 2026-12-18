@@ -1,14 +1,14 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js?v=38';
-import { $, esc, toast, passwordToggles } from './ui.js?v=38';
-import { icon } from './icons.js?v=38';
-import * as publicPages from './pages/public.js?v=38';
-import * as patient from './pages/patient.js?v=38';
-import { prescription } from './pages/prescription.js?v=38';
-import * as pharmacist from './pages/pharmacist.js?v=38';
-import * as admin from './pages/admin.js?v=38';
-import { notifications } from './pages/common.js?v=38';  // pharmacist inbox
-import { getLang, setLang, startI18n } from './i18n.js?v=38';
+import { session, call } from './api.js?v=39';
+import { $, esc, toast, passwordToggles } from './ui.js?v=39';
+import { icon } from './icons.js?v=39';
+import * as publicPages from './pages/public.js?v=39';
+import * as patient from './pages/patient.js?v=39';
+import { prescription } from './pages/prescription.js?v=39';
+import * as pharmacist from './pages/pharmacist.js?v=39';
+import * as admin from './pages/admin.js?v=39';
+import { notifications } from './pages/common.js?v=39';  // pharmacist inbox
+import { getLang, setLang, startI18n } from './i18n.js?v=39';
 
 const ROUTES = {
   '/': { page: publicPages.home },
@@ -36,6 +36,7 @@ const ROUTES = {
   '/admin/catalog': { role: 'admin', page: admin.catalog },
   '/admin/reports': { role: 'admin', page: admin.reports },
   '/admin/shortage': { role: 'admin', page: admin.shortage },
+  '/admin/account': { role: 'admin', page: admin.account },
 };
 
 // Few, clear places per user type. Each item: [path, label, icon, other paths that belong to it]
@@ -46,7 +47,7 @@ const MENUS = {
   pharmacist: [['/pharmacist/requests', 'Orders', 'inbox'], ['/pharmacist/stock', 'Stock', 'box', ['/pharmacist/upload']],
                ['/pharmacist/demand', 'Local demand', 'chart'], ['/pharmacist/notifications', 'Notifications', 'bell']],
   admin: [['/admin/pharmacies', 'Pharmacies', 'store'], ['/admin/catalog', 'Catalog', 'pill'], ['/admin/reports', 'Reports', 'flag'],
-          ['/admin/shortage', 'Shortage', 'file']],
+          ['/admin/shortage', 'Shortage', 'file'], ['/admin/account', 'Password', 'lock']],
 };
 
 // small numbers on the menu, so the user sees where something is waiting

@@ -1,9 +1,9 @@
 // Pages for visitors: home, log in, create account, verify phone, forgot password, register a pharmacy.
-import { pub, session } from '../api.js?v=38';
-import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=38';
-import { icon } from '../icons.js?v=38';
-import { makeMap } from './common.js?v=38';
-import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=38';
+import { pub, session } from '../api.js?v=39';
+import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=39';
+import { icon } from '../icons.js?v=39';
+import { makeMap } from './common.js?v=39';
+import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=39';
 
 const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
 const PENDING = 'mawjood.pendingQuery';
@@ -72,7 +72,7 @@ export function home(el) {
   </section>
 
   <div class="demo">${icon('user', 18)}<span><b style="color:var(--ink)">Try the demo.</b> Password <code>Mawjood2026</code> for
-    patient <code>01000000001</code> and pharmacist <code>01000000002</code>. The admin <code>01000000003</code> logs in from the <a href="admin/">admin page</a>.</span></div>`;
+    patient <code>01000000001</code> and pharmacist <code>01000000002</code>.</span></div>`;
   $('#hs').onsubmit = e => {
     e.preventDefault();
     keep($('#hq').value.trim());
