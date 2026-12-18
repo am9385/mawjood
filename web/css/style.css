@@ -713,3 +713,7 @@ td .ar { text-align: left; }
   display: grid; place-items: center; font-weight: 700; font-size: 13px; background: var(--line, #E3E8F2); color: var(--muted); }
 .reg-steps li.done::before { content: '\2713'; background: var(--blue); color: #fff; }
 .reg-steps li.now::before { background: var(--yellow); color: var(--ink, #14213D); }
+
+/* the admin's own log in page (#/admin, link .../web/admin/) */
+.admin-auth .side { border-inline-start: 4px solid var(--ink); padding-inline-start: 18px; }
+.admin-mark { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--ink); color: #fff; margin-bottom: 10px; }

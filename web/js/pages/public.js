@@ -1,9 +1,9 @@
 // Pages for visitors: home, log in, create account, verify phone, forgot password, register a pharmacy.
-import { pub, session } from '../api.js?v=36';
-import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=36';
-import { icon } from '../icons.js?v=36';
-import { makeMap } from './common.js?v=36';
-import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=36';
+import { pub, session } from '../api.js?v=37';
+import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=37';
+import { icon } from '../icons.js?v=37';
+import { makeMap } from './common.js?v=37';
+import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=37';
 
 const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
 const PENDING = 'mawjood.pendingQuery';
@@ -72,7 +72,7 @@ export function home(el) {
   </section>
 
   <div class="demo">${icon('user', 18)}<span><b style="color:var(--ink)">Try the demo.</b> Password <code>Mawjood2026</code> for
-    patient <code>01000000001</code>, pharmacist <code>01000000002</code> and admin <code>01000000003</code>.</span></div>`;
+    patient <code>01000000001</code> and pharmacist <code>01000000002</code>. The admin <code>01000000003</code> logs in from the <a href="admin/">admin page</a>.</span></div>`;
   $('#hs').onsubmit = e => {
     e.preventDefault();
     keep($('#hq').value.trim());
@@ -90,28 +90,42 @@ function afterLogin(r) {
 
 const areaOptions = sel => Object.entries(CITIES).map(([c, ps]) => `<optgroup label="${c}">${Object.keys(ps).map(p => `<option ${p === sel ? 'selected' : ''}>${p}</option>`).join('')}</optgroup>`).join('');
 
-export function login(el) {
-  el.innerHTML = `<div class="auth">
-    <div class="side"><h1>Log in to Mawjood</h1><p class="sub">Patients, pharmacists and the admin use the same page.
-      Each one goes to their own pages after logging in.</p></div>
+function loginForm(el, admin) {
+  el.innerHTML = `<div class="auth${admin ? ' admin-auth' : ''}">
+    <div class="side">${admin
+      ? `<span class="admin-mark">${icon('lock', 26)}</span><h1>Mawjood admin</h1><p class="sub">This page is only for the Mawjood admin.
+      From here you approve new pharmacies, keep the medicine list right and answer reports.</p>`
+      : `<h1>Log in to Mawjood</h1><p class="sub">Patients and pharmacists use the same page.
+      Each one goes to their own pages after logging in.</p>`}</div>
     <form class="panel form" id="f">
       <label for="ph">Phone number</label><input id="ph" name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" required>
       <label for="pw">Password</label><input id="pw" name="password" type="password" autocomplete="current-password" required>
-      <button type="submit">Log in</button>
-      <div class="auth-links"><a href="#/forgot">Forgot your password?</a><a href="#/register">Create an account</a></div>
+      <button type="submit">${admin ? 'Log in as admin' : 'Log in'}</button>
+      ${admin ? '<div class="auth-links"><a href="#/">Back to Mawjood</a></div>'
+              : '<div class="auth-links"><a href="#/forgot">Forgot your password?</a><a href="#/register">Create an account</a></div>'}
     </form></div>`;
   $('#f').onsubmit = e => {
     e.preventDefault();
     const v = values(e.target);
     busy(e.submitter, async () => {
-      try { afterLogin(await pub('login', { p_phone: v.phone.trim(), p_password: v.password })); }
+      let r;
+      try { r = await pub('login', { p_phone: v.phone.trim(), p_password: v.password }); }
       catch (err) {
-        if (err.data?.verify) { location.hash = `#/verify?phone=${encodeURIComponent(v.phone.trim())}`; }
+        if (err.data?.verify && !admin) { location.hash = `#/verify?phone=${encodeURIComponent(v.phone.trim())}`; }
         throw err;
       }
+      if ((r.role === 'admin') !== admin) {                     // the admin has his own link, the others use the normal page
+        try { await pub('logout', { p_token: r.token }); } catch { /* the session ends by itself */ }
+        throw new Error(admin ? 'This page is only for the admin. Patients and pharmacists log in from the normal page.'
+                              : 'Admin accounts log in from the admin page.');
+      }
+      afterLogin(r);
     });
   };
 }
+
+export const login = el => loginForm(el, false);
+export const adminLogin = el => loginForm(el, true);
 
 export function register(el) {
   el.innerHTML = `<div class="auth">

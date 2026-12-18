@@ -1,5 +1,5 @@
 // Client side of the backend. Every call goes to a Postgres function with supabase.rpc().
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=36';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=37';
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 const KEY = 'mawjood.session';
@@ -16,7 +16,7 @@ export async function call(name, args = {}, withToken = true) {
   if (withToken) params.p_token = session.get()?.token || '';
   const { data, error } = await db.rpc(name, params);
   if (error) {
-    if (/log in again/i.test(error.message)) { session.clear(); location.hash = '#/login'; }
+    if (/log in again/i.test(error.message)) { const a = session.get()?.role === 'admin'; session.clear(); location.hash = a ? '#/admin' : '#/login'; }
     throw new Error(error.message);
   }
   if (data && data.error) { const e = new Error(data.error); e.data = data; throw e; }

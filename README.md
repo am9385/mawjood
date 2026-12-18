@@ -29,6 +29,9 @@ All demo accounts use the password `Mawjood2026`.
 | Pharmacist | 01000000002 | Accept / reject the reservation, confirm the pickup code, update stock, upload a stock file, local demand |
 | Admin | 01000000003 | Approve "Nour Pharmacy", edit the catalog, confirm a wrong-stock report, shortage report of last month |
 
+The admin has his own log in link: https://am9385.github.io/mawjood/web/admin/ (it opens `#/admin`).
+Patients and pharmacists log in from the normal page, and an admin account is refused there.
+
 You can also create a new patient account or register a new pharmacy from the home page.
 There is no paid SMS service, so the verification and reset codes go to a demo phone page (`#/phone`), not to the form page.
 

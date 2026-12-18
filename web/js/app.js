@@ -1,18 +1,19 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js?v=36';
-import { $, esc, toast, passwordToggles } from './ui.js?v=36';
-import { icon } from './icons.js?v=36';
-import * as publicPages from './pages/public.js?v=36';
-import * as patient from './pages/patient.js?v=36';
-import { prescription } from './pages/prescription.js?v=36';
-import * as pharmacist from './pages/pharmacist.js?v=36';
-import * as admin from './pages/admin.js?v=36';
-import { notifications } from './pages/common.js?v=36';  // pharmacist inbox
-import { getLang, setLang, startI18n } from './i18n.js?v=36';
+import { session, call } from './api.js?v=37';
+import { $, esc, toast, passwordToggles } from './ui.js?v=37';
+import { icon } from './icons.js?v=37';
+import * as publicPages from './pages/public.js?v=37';
+import * as patient from './pages/patient.js?v=37';
+import { prescription } from './pages/prescription.js?v=37';
+import * as pharmacist from './pages/pharmacist.js?v=37';
+import * as admin from './pages/admin.js?v=37';
+import { notifications } from './pages/common.js?v=37';  // pharmacist inbox
+import { getLang, setLang, startI18n } from './i18n.js?v=37';
 
 const ROUTES = {
   '/': { page: publicPages.home },
   '/login': { page: publicPages.login },
+  '/admin': { page: publicPages.adminLogin },                               // the admin's own link: .../web/admin/
   '/register': { page: publicPages.register },
   '/verify': { page: publicPages.verify },
   '/forgot': { page: publicPages.forgot },
@@ -99,7 +100,8 @@ function drawHeader(path) {
   const lo = $('#logout');
   if (lo) lo.onclick = async () => {
     try { await call('logout'); } catch { /* already logged out */ }
-    session.clear(); toast('You logged out.'); location.hash = '#/login';
+    const wasAdmin = s.role === 'admin';
+    session.clear(); toast('You logged out.'); location.hash = wasAdmin ? '#/admin' : '#/login';
   };
 }
 
@@ -109,10 +111,10 @@ async function render() {
   const s = session.get();
   if (!route) { location.hash = '#/'; return; }
   if (route.role && (!s || s.role !== route.role)) {          // 2.2: each user sees only the pages of his role
-    location.hash = s ? '#' + HOME[s.role] : '#/login';
+    location.hash = s ? '#' + HOME[s.role] : (route.role === 'admin' ? '#/admin' : '#/login');
     return;
   }
-  if (!route.role && s && ['/login', '/register', '/'].includes(path)) { location.hash = '#' + HOME[s.role]; return; }
+  if (!route.role && s && ['/login', '/admin', '/register', '/'].includes(path)) { location.hash = '#' + HOME[s.role]; return; }
   drawHeader(path);
   const el = $('#app');
   el.innerHTML = '<div class="skel h1"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>';

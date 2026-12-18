@@ -33,6 +33,15 @@ const D = {
   'Checks every pharmacy license, keeps the medicine list, reviews reports and reads the monthly shortage report.':
     'بيراجع رخصة كل صيدلية، ويظبط قائمة الأدوية، ويراجع البلاغات، ويقرا تقرير النقص كل شهر.',
   'Try the demo.': 'جرّب الديمو.', 'for patient': 'للمريض', ', pharmacist': '، الصيدلي', 'and admin': 'والأدمن',
+  'and pharmacist': 'والصيدلي', '. The admin': '. الأدمن', 'logs in from the': 'بيدخل من', 'admin page': 'صفحة الأدمن',
+  'Patients and pharmacists use the same page. Each one goes to their own pages after logging in.':
+    'المريض والصيدلي بيدخلوا من نفس الصفحة، وكل واحد بيروح لصفحاته بعد الدخول.',
+  'Mawjood admin': 'أدمن موجود', 'Log in as admin': 'ادخل كأدمن', 'Back to Mawjood': 'ارجع لموجود',
+  'This page is only for the Mawjood admin. From here you approve new pharmacies, keep the medicine list right and answer reports.':
+    'الصفحة دي للأدمن بس. من هنا بتوافق على الصيدليات الجديدة، وتظبط قائمة الأدوية، وترد على البلاغات.',
+  'This page is only for the admin. Patients and pharmacists log in from the normal page.':
+    'الصفحة دي للأدمن بس. المريض والصيدلي بيدخلوا من صفحة الدخول العادية.',
+  'Admin accounts log in from the admin page.': 'حساب الأدمن بيدخل من صفحة الأدمن.',
 
   // auth
   'Log in to Mawjood': 'الدخول لموجود',
