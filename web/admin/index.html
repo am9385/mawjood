@@ -1,6 +1,22 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Mawjood admin</title>
 <meta name="robots" content="noindex">
-<meta http-equiv="refresh" content="0; url=../?a=38#/admin">
-<script>location.replace('../?a=38#/admin');</script></head>
-<body><a href="../?a=38#/admin">Open the Mawjood admin page</a></body></html>
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<script type="module">
+// The admin link. Only the admin goes in from here: if a patient or a pharmacist is logged in
+// in this browser, his session ends first. A new number in the address makes the browser load the newest app.
+import { SUPABASE_URL, SUPABASE_KEY } from '../js/config.js?v=admin';
+const KEY = 'mawjood.session';
+let s = null;
+try { s = JSON.parse(localStorage.getItem(KEY)); } catch { /* no session */ }
+if (s && s.role !== 'admin') {
+  try {
+    await fetch(`${SUPABASE_URL}/rest/v1/rpc/logout`, { method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+      body: JSON.stringify({ p_token: s.token }) });
+  } catch { /* the session ends by itself later */ }
+  try { localStorage.removeItem(KEY); } catch { /* private mode */ }
+}
+location.replace('../?t=' + Date.now() + '#/admin');
+</script></head>
+<body><a href="../#/admin">Open the Mawjood admin page</a></body></html>
