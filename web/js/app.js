@@ -1,14 +1,14 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js?v=37';
-import { $, esc, toast, passwordToggles } from './ui.js?v=37';
-import { icon } from './icons.js?v=37';
-import * as publicPages from './pages/public.js?v=37';
-import * as patient from './pages/patient.js?v=37';
-import { prescription } from './pages/prescription.js?v=37';
-import * as pharmacist from './pages/pharmacist.js?v=37';
-import * as admin from './pages/admin.js?v=37';
-import { notifications } from './pages/common.js?v=37';  // pharmacist inbox
-import { getLang, setLang, startI18n } from './i18n.js?v=37';
+import { session, call } from './api.js?v=38';
+import { $, esc, toast, passwordToggles } from './ui.js?v=38';
+import { icon } from './icons.js?v=38';
+import * as publicPages from './pages/public.js?v=38';
+import * as patient from './pages/patient.js?v=38';
+import { prescription } from './pages/prescription.js?v=38';
+import * as pharmacist from './pages/pharmacist.js?v=38';
+import * as admin from './pages/admin.js?v=38';
+import { notifications } from './pages/common.js?v=38';  // pharmacist inbox
+import { getLang, setLang, startI18n } from './i18n.js?v=38';
 
 const ROUTES = {
   '/': { page: publicPages.home },
@@ -81,7 +81,7 @@ function parse() {
 function drawHeader(path) {
   const s = session.get();
   const role = s?.role || 'guest';
-  const menu = MENUS[role];
+  const menu = path === '/admin' ? [] : MENUS[role];           // the admin page shows no site menu
   document.body.classList.toggle('logged', !!s);
   const on = (p, extra) => p === path || (extra || []).includes(path);
   const link = ([p, t, ic, extra], withIcon) => `<a href="#${p}" class="${on(p, extra) ? 'active' : ''} ${p === '/login' ? 'cta' : ''}"
@@ -113,6 +113,10 @@ async function render() {
   if (route.role && (!s || s.role !== route.role)) {          // 2.2: each user sees only the pages of his role
     location.hash = s ? '#' + HOME[s.role] : (route.role === 'admin' ? '#/admin' : '#/login');
     return;
+  }
+  if (path === '/admin' && s && s.role !== 'admin') {          // the admin link never lets a patient or pharmacist in:
+    try { await call('logout'); } catch { /* already ended */ } // their session ends and the admin log in shows
+    session.clear(); render(); return;
   }
   if (!route.role && s && ['/login', '/admin', '/register', '/'].includes(path)) { location.hash = '#' + HOME[s.role]; return; }
   drawHeader(path);
