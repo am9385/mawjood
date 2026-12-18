@@ -285,6 +285,8 @@ const D = {
   'Stanley': 'ستانلي', 'Roushdy': 'رشدي', 'Kafr Abdo': 'كفر عبده', 'Sidi Gaber': 'سيدي جابر', 'Cleopatra': 'كليوباترا', 'Smouha': 'سموحة',
   'Ibrahimia': 'الإبراهيمية', 'Raml Station': 'محطة الرمل', 'Mansheya': 'المنشية', 'Bahary': 'بحري', 'Moharam Bek': 'محرم بك', 'Dekheila': 'الدخيلة',
   'Agami': 'العجمي', 'Hanoville': 'الهانوفيل',
+  'Pharmacy approved': 'الصيدلية اتوافق عليها',
+  'Registration rejected': 'التسجيل اترفض',
   'Your registration': 'تسجيل صيدليتك',
   'Your details and the license photo reached Mawjood.': 'بياناتك وصورة الرخصة وصلت لموجود.',
   'The admin checks the license': 'الأدمن بيراجع الرخصة',

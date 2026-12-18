@@ -1,14 +1,14 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js?v=35';
-import { $, esc, toast, passwordToggles } from './ui.js?v=35';
-import { icon } from './icons.js?v=35';
-import * as publicPages from './pages/public.js?v=35';
-import * as patient from './pages/patient.js?v=35';
-import { prescription } from './pages/prescription.js?v=35';
-import * as pharmacist from './pages/pharmacist.js?v=35';
-import * as admin from './pages/admin.js?v=35';
-import { notifications } from './pages/common.js?v=35';  // pharmacist inbox
-import { getLang, setLang, startI18n } from './i18n.js?v=35';
+import { session, call } from './api.js?v=36';
+import { $, esc, toast, passwordToggles } from './ui.js?v=36';
+import { icon } from './icons.js?v=36';
+import * as publicPages from './pages/public.js?v=36';
+import * as patient from './pages/patient.js?v=36';
+import { prescription } from './pages/prescription.js?v=36';
+import * as pharmacist from './pages/pharmacist.js?v=36';
+import * as admin from './pages/admin.js?v=36';
+import { notifications } from './pages/common.js?v=36';  // pharmacist inbox
+import { getLang, setLang, startI18n } from './i18n.js?v=36';
 
 const ROUTES = {
   '/': { page: publicPages.home },

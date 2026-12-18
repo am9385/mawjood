@@ -1,7 +1,7 @@
 // Pieces shared by more than one user type.
-import { call, pub } from '../api.js?v=35';
-import { esc, when, ago, $ } from '../ui.js?v=35';
-import { icon } from '../icons.js?v=35';
+import { call, pub } from '../api.js?v=36';
+import { esc, when, ago, $ } from '../ui.js?v=36';
+import { icon } from '../icons.js?v=36';
 
 // in-app notifications = what the Notification Service pushes to the phone
 export async function notifications(el) {
