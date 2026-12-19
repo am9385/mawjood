@@ -46,7 +46,7 @@
 <body>
 <aside>
   <h1>Mawjood prototype</h1>
-  <p>Low-fidelity clickable wireframes made before building the site. Click the buttons in the screen to move between screens.</p>
+  <p>Low-fidelity clickable wireframes of every page of the site (guest, patient, pharmacist, admin). Click the buttons in the screen to move between screens.</p>
   <label class="small"><input type="checkbox" id="hot"> Show clickable areas</label>
   <div id="list"></div>
   <p style="margin-top:16px">Anas Mohamed (22101300) · CSE251</p>
@@ -57,26 +57,52 @@
 </main>
 <script>
 const P = (title, body, tabs = true) => `<div class="phone"><div class="bar">Mawjood <span>${title}</span></div><div class="body">${body}</div>
-  ${tabs ? `<div class="tabsbar"><div data-go="p2">Search</div><div data-go="p6">Reservations</div><div data-go="p9">Alerts</div></div>` : ''}</div>`;
+  ${tabs ? `<div class="tabsbar"><div data-go="p2">Find medicine</div><div data-go="p6">My orders</div><div data-go="p9">Notifications</div><div data-go="g0">Log out</div></div>` : ''}</div>`;
 const D = (who, menu, body) => `<div class="desk"><div class="bar">Mawjood <span>${who}</span>${menu}</div><div class="body">${body}</div></div>`;
-const phMenu = `<span data-go="f1">Reservations</span><span data-go="f3">Stock</span><span data-go="f4">Upload file</span><span data-go="f5">Local demand</span>`;
-const adMenu = `<span data-go="a1">Pharmacies</span><span data-go="a2">Catalog</span><span data-go="a3">Reports</span><span data-go="a4">Shortage report</span>`;
+const phMenu = `<span data-go="f1">Orders</span><span data-go="f3">Stock</span><span data-go="f4">Upload file</span><span data-go="f5">Local demand</span><span data-go="f6">Notifications</span><span data-go="p1">Log out</span>`;
+const adMenu = `<span data-go="a1">Pharmacies</span><span data-go="a2">Catalog</span><span data-go="a3">Reports</span><span data-go="a4">Shortage</span><span data-go="a5">Password</span><span data-go="a0">Log out</span>`;
+const guestMenu = `<span data-go="g0">Home</span><span data-go="g1">For pharmacies</span><span data-go="p1b">Create account</span><span data-go="p1">Log in</span>`;
 const result = (n, d, s, extra = '') => `<div class="box"><div class="row"><b class="grow">${n}</b><span class="tag">${s}</span></div>
   <div class="small">${d} km · open now · stock updated 2 h ago ${extra}</div>
-  <div class="row" style="margin-top:8px"><div class="btn dark grow" data-go="p5">Reserve</div><div class="btn grow" data-go="p4">Map</div></div></div>`;
+  <div class="row" style="margin-top:8px"><div class="btn dark grow" data-go="p5">Order</div><div class="btn grow" data-go="p4">Map</div></div></div>`;
 
 const S = {
-  p1: ['Patient', 'Log in', P('Log in', `<div class="img" style="height:120px">Logo</div>
+  g0: ['Guest', 'Home page', D('Find your medicine in Alexandria and Cairo', guestMenu, `<div class="row" style="align-items:stretch">
+      <div class="grow" style="display:flex;flex-direction:column;gap:10px"><b style="font-size:22px">Is your medicine there? Know before you go out.</b>
+      <div class="field">Medicine name or active ingredient</div><div class="field">District: Sidi Gaber, Alexandria</div>
+      <div class="btn dark" data-go="p1">Search</div><div class="small">You log in before you see the pharmacies.</div></div>
+      <div class="img grow" style="height:220px">Map of nearby pharmacies</div></div>
+      <div class="row"><div class="box grow"><b>Patients</b><div class="small">Search, order, get a message when it comes back.</div><u data-go="p1b">Create account</u></div>
+      <div class="box grow"><b>Pharmacies</b><div class="small">Keep your stock up to date and receive orders.</div><u data-go="g1">Register your pharmacy</u></div>
+      <div class="box grow"><b>Demo SMS inbox</b><div class="small">See the codes that the site sends by SMS.</div><u data-go="g3">Open the inbox</u></div></div>`)],
+  g1: ['Guest', 'Register a pharmacy', D('Register your pharmacy', guestMenu, `<div class="row" style="align-items:flex-start"><div class="grow" style="display:flex;flex-direction:column;gap:8px">
+      <div class="field">Owner full name</div><div class="field">Mobile number</div><div class="field">Password</div><div class="field">Pharmacy name</div>
+      <div class="field">City and district ▾</div><div class="field">Address</div><div class="field">Working hours (8 AM - 2 AM)</div>
+      <div class="img" style="height:70px">Upload the license photo</div></div>
+      <div class="grow"><div class="img" style="height:260px">Click the map to set the pharmacy location</div></div></div>
+      <div class="btn dark" style="width:220px" data-go="g2">Send registration</div>`)],
+  g2: ['Guest', 'Registration sent', D('Register your pharmacy', guestMenu, `<div class="box"><b>Registration sent</b><div class="small">The admin checks your license.
+      You can log in now with your mobile number to see the status.</div></div><div class="btn dark" style="width:160px" data-go="f0">Log in</div>`)],
+  g3: ['Guest', 'Demo SMS inbox', P('SMS inbox', `<div class="small">The SMS Gateway is simulated. Write a phone number to see the last messages sent to it.</div>
+      <div class="row"><div class="field grow">01xxxxxxxxx</div><div class="btn dark">Show</div></div>
+      <div class="box small">Mawjood: your verification code is 482913. It expires in 5 minutes.</div>
+      <div class="box small">Mawjood: your pharmacy Khalil was approved. Log in with your mobile number to update your stock.</div>
+      <div class="btn" data-go="g0">Back to home</div>`, false)],
+  p1: ['Patient', 'Log in (patients and pharmacists)', P('Log in', `<div class="img" style="height:110px">Logo</div>
       <div class="field">Phone number (01xxxxxxxxx)</div><div class="field">Password</div>
-      <div class="btn dark" data-go="p2">Log in</div><div class="small" style="text-align:center">Forgot password? · <u data-go="p1b">Create account</u></div>
-      <div class="small" style="text-align:center">Pharmacist? <u data-go="f1">Log in as pharmacist</u> · Admin? <u data-go="a1">Log in as admin</u></div>`, false)],
+      <div class="btn dark" data-go="p2">Log in as patient</div><div class="btn" data-go="f1">Log in as pharmacist (same form)</div>
+      <div class="small" style="text-align:center"><u data-go="p1f">Forgot password?</u> · <u data-go="p1b">Create account</u> · <u data-go="g0">Home</u></div>
+      <div class="small" style="text-align:center">The admin has his own link (.../web/admin/).</div>`, false)],
   p1b: ['Patient', 'Create account and verify phone', P('Create account', `<div class="field">Full name</div><div class="field">Phone number</div>
-      <div class="field">Area</div><div class="field">Password</div><div class="box small">We send a 6-digit code by SMS. It expires in 5 minutes.</div>
+      <div class="field">City and district ▾</div><div class="field">Password (8+ characters)</div><div class="box small">We send a 6-digit code by SMS. It expires in 5 minutes.</div>
       <div class="field">6-digit code</div><div class="btn dark" data-go="p2">Verify and continue</div><div class="btn" data-go="p1">Back</div>`, false)],
-  p2: ['Patient', 'Search', P('Search', `<div class="field">Medicine name or active ingredient</div>
-      <div class="row"><div class="field grow">Sidi Gaber, Alexandria</div><div class="field">All Alexandria</div></div>
-      <div class="btn dark" data-go="p3">Search</div><div class="small">Last searches:</div>
-      <div class="row"><span class="tag" data-go="p3">Concor</span><span class="tag" data-go="p8">Augmentin</span></div>`)],
+  p1f: ['Patient', 'Forgot password', P('Forgot password', `<div class="field">Phone number</div><div class="btn" >Send the code</div>
+      <div class="field">6-digit code from the SMS</div><div class="field">New password</div>
+      <div class="btn dark" data-go="p1">Save and log in</div><div class="btn" data-go="p1">Back</div>`, false)],
+  p2: ['Patient', 'Find medicine', P('Find medicine', `<div class="field">Medicine name or active ingredient</div>
+      <div class="row"><div class="field grow">Sidi Gaber, Alexandria ▾</div><div class="field">5 km ▾</div></div>
+      <div class="btn dark" data-go="p3">Search</div><div class="btn" data-go="pr1">Upload a prescription instead</div><div class="small">Last searches:</div>
+      <div class="row"><span class="tag" data-go="p3">Concor</span><span class="tag" data-go="p8">Mixtard 30</span></div>`)],
   p3: ['Patient', 'Results as a list', P('Concor 5 mg', `<div class="row"><div class="btn dark grow">List</div><div class="btn grow" data-go="p4">Map</div></div>
       ${result('Al Amal Pharmacy', '1.4', 'Available')}${result('El Shifa Pharmacy', '3.9', 'Low', '· <b>stock may be outdated</b>')}
       <div class="small" data-go="p3r"><u>Report wrong stock</u></div>`)],
@@ -84,56 +110,88 @@ const S = {
       <div class="field" style="height:80px">What was wrong?</div><div class="btn dark" data-go="p3">Send report</div><div class="btn" data-go="p3">Cancel</div></div></div>`)],
   p4: ['Patient', 'Results on a map', P('Map', `<div class="img" style="height:380px">Map with pharmacy pins and my location</div>
       <div class="box"><b>Al Amal Pharmacy</b><div class="small">1.4 km · Available</div><div class="row" style="margin-top:8px">
-      <div class="btn dark grow" data-go="p5">Reserve</div><div class="btn grow">Directions</div></div></div><div class="btn" data-go="p3">Back to list</div>`)],
-  p5: ['Patient', 'Reserve (prescription medicine)', P('Reserve', `<div class="overlay"><div class="dialog"><b>Reserve Concor 5 mg</b>
-      <div class="small">Al Amal Pharmacy · 1.4 km</div><div class="field">Packs: 1 / 2 / 3</div><div class="img" style="height:90px">Upload prescription photo</div>
-      <div class="small">The pharmacist accepts or rejects. Then you have 2 hours.</div><div class="btn dark" data-go="p6">Send reservation</div>
+      <div class="btn dark grow" data-go="p5">Order</div><div class="btn grow">Directions</div></div></div><div class="btn" data-go="p3">Back to list</div>`)],
+  p5: ['Patient', 'Order: pickup, delivery or shipping', P('Order', `<div class="overlay"><div class="dialog"><b>Order Concor 5 mg</b>
+      <div class="small">Al Amal Pharmacy · 1.4 km</div><div class="field">Packs: 1 / 2 / 3 · or single strips</div>
+      <div class="row"><span class="tag">Pickup</span><span class="tag">Delivery (+fee)</span><span class="tag" data-go="p5s">Shipping (other city)</span></div>
+      <div class="img" style="height:70px">Upload prescription photo (if needed)</div>
+      <div class="small">The pharmacy confirms. Pickup orders are kept for 2 hours.</div><div class="btn dark" data-go="p6">Send order</div>
       <div class="btn" data-go="p3">Cancel</div></div></div>`)],
-  p6: ['Patient', 'My reservations (waiting)', P('My reservations', `<div class="box"><div class="row"><b class="grow">Concor 5 mg × 2</b><span class="tag">Waiting</span></div>
-      <div class="small">Al Amal Pharmacy</div><div class="small">Waiting for the pharmacist.</div><div class="btn" style="margin-top:8px">Cancel reservation</div></div>
-      <div class="btn dark" data-go="p7">(Pharmacist accepts) Refresh</div>`)],
-  p7: ['Patient', 'Accepted: pickup code', P('My reservations', `<div class="box"><div class="row"><b class="grow">Concor 5 mg × 2</b><span class="tag">Accepted</span></div>
+  p5s: ['Patient', 'Order with shipping', P('Order', `<div class="overlay"><div class="dialog"><b>Mixtard 30 from Damanhour</b>
+      <div class="small">Beheira · 54 km away</div><div class="box small">Shipping fee 40 EGP · arrives in 1 day</div>
+      <div class="field">Address in Alexandria</div><div class="btn dark" data-go="p7">Order with shipping</div><div class="btn" data-go="p8">Back</div></div></div>`)],
+  p6: ['Patient', 'My orders (waiting)', P('My orders', `<div class="box"><div class="row"><b class="grow">Concor 5 mg × 2</b><span class="tag">Waiting</span></div>
+      <div class="small">Al Amal Pharmacy · pickup</div><div class="small">Waiting for the pharmacist.</div><div class="btn" style="margin-top:8px">Cancel order</div></div>
+      <div class="btn dark" data-go="p7">(Pharmacist confirms) Refresh</div>`)],
+  p7: ['Patient', 'Confirmed: code and tracking', P('My orders', `<div class="box"><div class="row"><b class="grow">Concor 5 mg × 2</b><span class="tag">Confirmed</span></div>
       <div class="small">Pickup code</div><div class="code">3257</div><div class="small">Pick it up within 118 minutes.</div></div>
-      <div class="box small">Push notification: "Al Amal Pharmacy accepted your reservation."</div><div class="btn" data-go="p2">New search</div>`)],
-  p8: ['Patient', 'Not found: alternatives and alert', P('Augmentin 1 g', `<div class="box"><b>No pharmacy within 5 km has it now.</b>
+      <div class="box"><div class="row"><b class="grow">Mixtard 30 × 1</b><span class="tag">Shipped</span></div><div class="small">Confirmed → Shipped → Delivered · code 4666</div></div>
+      <div class="btn" data-go="p2">New search</div>`)],
+  p8: ['Patient', 'Not found: pharmacist suggestion, other cities', P('Mixtard 30', `<div class="box"><b>No pharmacy in Alexandria has it now.</b>
       <div class="btn dark" style="margin-top:8px" data-go="p9">Notify me when available</div></div>
-      <b>Alternatives (same active ingredient and strength)</b><div class="box small">Please ask your doctor before changing the medicine.</div>
-      <div class="box row"><span class="grow">Hibiotic 1 g · 3 pharmacies</span><span class="tag" data-go="p3">Search</span></div>
-      <div class="box row"><span class="grow">Megamox 1 g · 2 pharmacies</span><span class="tag" data-go="p3">Search</span></div>`)],
-  p9: ['Patient', 'My restock alerts', P('My alerts', `<div class="box"><div class="row"><b class="grow">Augmentin 1 g</b><span class="tag">Active</span></div>
+      <b>The pharmacist's suggestion</b><div class="box small">Same active ingredient, strength and way of use. Ask your doctor before changing.</div>
+      <div class="box row"><span class="grow">Insulatard + Actrapid · 4 pharmacies near</span><span class="tag" data-go="p3">Search</span></div>
+      <b>Mixtard 30 in other places</b>
+      <div class="box row"><span class="grow">Damanhour · 54 km · 40 EGP · 1 day</span><span class="tag" data-go="p5s">Order with shipping</span></div>`)],
+  p9: ['Patient', 'Notifications and alerts', P('Notifications', `<div class="box small"><b>Al Amal Pharmacy confirmed your order.</b> · 10 min ago</div>
+      <b>My restock alerts</b><div class="box"><div class="row"><b class="grow">Augmentin 1 g</b><span class="tag">Active</span></div>
       <div class="small">5 km · ends after 30 days</div><div class="btn" style="margin-top:8px">Cancel alert</div></div>`)],
-  f1: ['Pharmacist', 'Reservation requests', D('Pharmacist · El Shifa Pharmacy', phMenu, `<div class="row box"><b>Confirm a pickup</b><div class="field grow">4-digit code</div><div class="btn dark">Confirm pickup</div></div>
-      <b>New requests</b><div class="box row"><div class="grow"><b>Concor 5 mg × 2</b> <span class="tag">Prescription</span><div class="small">Ahmed · 0100...</div></div>
-      <div class="btn">View prescription</div><div class="btn dark">Accept</div><div class="btn" data-go="f2">Reject</div></div>
-      <b>Accepted, waiting for pickup</b><table><tr><th>Medicine</th><th>Packs</th><th>Patient</th><th>Time left</th></tr><tr><td>Panadol 500 mg</td><td>1</td><td>Laila</td><td>90 min</td></tr></table>`)],
-  f2: ['Pharmacist', 'Reject with reason', D('Pharmacist', phMenu, `<div class="overlay"><div class="dialog" style="max-width:420px"><b>Reject reservation</b>
+  pr1: ['Patient', 'Upload a prescription', P('Prescription', `<div class="img" style="height:180px">Take a photo or choose the prescription</div>
+      <div class="box small">AI reads the medicines. You can fix the list or add a medicine by hand.</div>
+      <div class="box row"><span class="grow">Concor 5 mg · Mixtard 30 · Diax · Panadol</span><span class="tag">Edit</span></div>
+      <div class="btn dark" data-go="pr2">Find them all</div><div class="btn" data-go="p2">Back</div>`)],
+  pr2: ['Patient', 'Prescription plan', P('Your prescription', `<div class="box"><b>3 of 4 medicines found</b><div class="small">Al Amal Pharmacy has the medicines you can get in Alexandria.</div>
+      <div class="btn dark" style="margin-top:8px" data-go="p6">Order all from Al Amal</div></div>
+      <b>Not in Alexandria</b><div class="box row"><span class="grow">Mixtard 30 · Damanhour · 40 EGP · 1 day</span><span class="tag" data-go="p5s">Ship</span></div>
+      <b>Missing everywhere</b><div class="box small">Diax: we will tell you when it comes back (alert on).</div>`)],
+  f0: ['Pharmacist', 'Registration status (pending)', D('Pharmacist · Khalil (pending)', `<span data-go="f0">Orders</span><span data-go="f0">Stock</span><span data-go="f6">Notifications</span>`, `<b style="font-size:20px">Your registration</b>
+      <div class="box"><div>✓ <b>Registration sent</b> <span class="small">Your data and license photo reached Mawjood.</span></div>
+      <div>2 <b>The admin checks the license</b> <span class="small">This page opens by itself when the admin approves, and you get an SMS.</span></div>
+      <div>3 <b>Your pharmacy is live</b> <span class="small">Then you update your stock and receive orders.</span></div></div>
+      <div class="btn dark" style="width:240px" data-go="f1">(Admin approves) Open my orders</div>`)],
+  f1: ['Pharmacist', 'Orders', D('Pharmacist · El Shifa Pharmacy', phMenu, `<div class="row box"><b>Confirm a pickup</b><div class="field grow">4-digit code</div><div class="btn dark">Confirm pickup</div></div>
+      <b>New orders</b><div class="box row"><div class="grow"><b>Concor 5 mg × 2</b> <span class="tag">Prescription</span> <span class="tag">Pickup</span><div class="small">Ahmed · 0100...</div></div>
+      <div class="btn">View prescription</div><div class="btn dark">Confirm</div><div class="btn" data-go="f2">Reject</div></div>
+      <div class="box row"><div class="grow"><b>Mixtard 30 × 1</b> <span class="tag">Ship to Alexandria</span></div><div class="btn dark">Hand to the courier</div></div>
+      <b>Waiting for pickup</b><table><tr><th>Medicine</th><th>Packs</th><th>Patient</th><th>Time left</th></tr><tr><td>Panadol 500 mg</td><td>1</td><td>Laila</td><td>90 min</td></tr></table>`)],
+  f2: ['Pharmacist', 'Reject with reason', D('Pharmacist', phMenu, `<div class="overlay"><div class="dialog" style="max-width:420px"><b>Reject order</b>
       <div class="field">Reason (sent to the patient)</div><div class="btn dark" data-go="f1">Reject</div><div class="btn" data-go="f1">Cancel</div></div></div>`)],
-  f3: ['Pharmacist', 'Stock', D('Pharmacist', phMenu, `<div class="row"><div class="field grow">Search my stock</div><div class="btn dark">Search</div></div>
+  f3: ['Pharmacist', 'Stock', D('Pharmacist', phMenu, `<div class="row"><div class="field grow">Search my stock</div><div class="btn dark">Search</div><div class="btn" data-go="f4">Upload file</div></div>
       <div class="box small">3 medicines were not updated in the last 48 hours.</div>
       <table><tr><th>Medicine</th><th>Status</th><th>Quantity</th><th>Last update</th><th></th></tr>
       <tr><td>Augmentin 1 g</td><td>Out of stock ▾</td><td>0</td><td>today</td><td><span class="tag">Save</span></td></tr>
       <tr><td>Concor 5 mg</td><td>Available ▾</td><td>22</td><td><b>3 days ago</b></td><td><span class="tag">Save</span></td></tr></table>`)],
   f4: ['Pharmacist', 'Upload stock file', D('Pharmacist', phMenu, `<div class="btn" style="width:260px">Download Excel template</div>
-      <div class="img" style="height:120px">Drop the Excel / CSV file here</div><div class="btn dark" style="width:160px">Upload</div>
+      <div class="img" style="height:120px">Drop the Excel / CSV file here</div><div class="btn dark" style="width:160px" data-go="f3">Upload</div>
       <div class="box">28 rows were updated, 2 rows were not matched.</div>`)],
   f5: ['Pharmacist', 'Local demand', D('Pharmacist', phMenu, `<b>Top 10 searched and not found within 3 km (last 7 days)</b>
       <table><tr><th>#</th><th>Medicine</th><th>Searches</th></tr><tr><td>1</td><td>Augmentin 1 g</td><td>15</td></tr><tr><td>2</td><td>Mixtard 30</td><td>11</td></tr></table>`)],
-  a1: ['Admin', 'Verify pharmacies', D('Admin', adMenu, `<div class="box row" style="align-items:flex-start"><div class="grow"><b>Nour Pharmacy</b>
-      <div class="small">University District · Hany Saleh</div><div class="img" style="height:140px;margin-top:8px">Location on map</div></div>
-      <div class="grow"><div class="img" style="height:140px">License copy</div><div class="row" style="margin-top:8px"><div class="btn dark grow">Approve</div>
+  f6: ['Pharmacist', 'Notifications', D('Pharmacist', phMenu, `<div class="box small"><b>Pharmacy approved.</b> Khalil was approved. Patients can find it now. · today</div>
+      <div class="box small"><b>New order.</b> Concor 5 mg × 2 for pickup. <u data-go="f1">Open orders</u></div>`)],
+  a0: ['Admin', 'Admin log in (own link)', D('Mawjood admin', '', `<div class="row" style="align-items:flex-start"><div class="grow"><b style="font-size:20px">Mawjood admin</b>
+      <div class="small">This page is only for the admin. Patients and pharmacists are refused here. Link: .../web/admin/</div></div>
+      <div class="grow" style="display:flex;flex-direction:column;gap:8px"><div class="field">Phone number</div><div class="field">Password</div>
+      <div class="btn dark" data-go="a1">Log in as admin</div><u class="small" data-go="g0">Back to Mawjood</u></div></div>`)],
+  a1: ['Admin', 'Verify pharmacies', D('Admin', adMenu, `<div class="box row" style="align-items:flex-start"><div class="grow"><b>Khalil</b>
+      <div class="small">Louran, Alexandria · 8 AM - 2 AM</div><div class="img" style="height:140px;margin-top:8px">Location on map</div></div>
+      <div class="grow"><div class="img" style="height:140px">License copy</div><div class="row" style="margin-top:8px"><div class="btn dark grow" data-go="f0">Approve (SMS)</div>
       <div class="btn grow">Reject with reason (SMS)</div></div></div></div>`)],
   a2: ['Admin', 'Medicine catalog', D('Admin', adMenu, `<div class="row"><div class="field grow">Search catalog</div><div class="btn dark">Add medicine</div></div>
       <table><tr><th>Trade name</th><th>Active ingredient</th><th>Strength</th><th>Form</th><th>Rx</th><th></th></tr>
-      <tr><td>Augmentin</td><td>Amoxicillin + Clavulanic acid</td><td>1 g</td><td>Tablets</td><td>Yes</td><td><span class="tag">Edit</span></td></tr></table>`)],
+      <tr><td>Augmentin</td><td>Amoxicillin + Clavulanic acid</td><td>1 g</td><td>Tablets</td><td>Yes</td><td><span class="tag">Edit</span></td></tr>
+      <tr><td>Sinomarin <span class="tag">Learned from the web</span></td><td>Seawater</td><td>-</td><td>Nasal spray</td><td>No</td><td><span class="tag">Mark checked</span></td></tr></table>`)],
   a3: ['Admin', 'Wrong-stock reports', D('Admin', adMenu, `<table><tr><th>Pharmacy</th><th>Medicine</th><th>Note</th><th>Confirmed (30 days)</th><th></th></tr>
       <tr><td>Al Amal</td><td>Nexium 40 mg</td><td>Said available</td><td>2 / 3</td><td><span class="tag">Confirm</span> <span class="tag">Dismiss</span></td></tr></table>
       <div class="box small">At 3 confirmed reports in 30 days the pharmacy is hidden from search.</div>`)],
   a4: ['Admin', 'Monthly shortage report', D('Admin', adMenu, `<div class="row"><div class="field">Month: 2026-11</div><div class="btn dark">Show</div><div class="btn">Export PDF</div></div>
       <b>Sidi Gaber</b><table><tr><th>Medicine</th><th>Searches</th><th>Not found</th></tr><tr><td>Augmentin 1 g</td><td>22</td><td>22</td></tr></table>`)],
+  a5: ['Admin', 'Change password', D('Admin', adMenu, `<b style="font-size:20px">Change your password</b><div style="max-width:380px;display:flex;flex-direction:column;gap:8px">
+      <div class="field">Current password</div><div class="field">New password (8+ characters)</div><div class="field">New password again</div>
+      <div class="btn dark">Save the new password</div><div class="small">Other devices of the admin log in again.</div></div>`)],
 };
 
 function go(id) {
-  if (!S[id]) id = 'p1';
+  if (!S[id]) id = 'g0';
   const [who, name, html] = S[id];
   document.getElementById('screen').innerHTML = html;
   document.getElementById('title').textContent = `${who} · ${name}`;
@@ -148,7 +206,7 @@ document.getElementById('list').innerHTML = Object.entries(S).map(([id, [who, na
 document.addEventListener('click', e => { const t = e.target.closest('[data-go]'); if (t) go(t.dataset.go); });
 document.getElementById('hot').onchange = e => document.body.classList.toggle('showhot', e.target.checked);
 window.addEventListener('hashchange', () => go(location.hash.slice(1)));
-go(location.hash.slice(1) || 'p1');
+go(location.hash.slice(1) || 'g0');
 </script>
 </body>
 </html>
