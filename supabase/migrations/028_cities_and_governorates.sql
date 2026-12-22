@@ -92,7 +92,7 @@ begin
     select p.id into src from public.pharmacies p join public.users u on u.id = p.owner_id
      where p.governorate = 'Alexandria' and public._is_demo(u.phone) order by u.phone offset (i % 21) limit 1;
     insert into public.stock (pharmacy_id, medicine_id, status, quantity, updated_at)
-    select pid, s.medicine_id, s.status, s.quantity, now() - make_interval(hours => 2 + (abs(hashtext(r.pname)) + s.medicine_id) % 30)
+    select pid, s.medicine_id, s.status, s.quantity, now() - make_interval(hours => (2 + (abs(hashtext(r.pname)) + s.medicine_id) % 30)::int)
       from public.stock s where s.pharmacy_id = src;
     i := i + 1;
   end loop;

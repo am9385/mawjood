@@ -11,11 +11,12 @@ Pharmacists keep their stock up to date and handle the orders. The admin verifie
 (which also learns new medicines from the web) and reads the shortage report.
 
 CSE251 Software Engineering project, Alamein International University.
-Student: **Anas Mohamed (22101300)**. I worked on this project alone.
+Team members: **Anas Mohamed (22101300)**. I worked on this project alone.
 
 | | Link |
 |---|---|
 | Website | https://am9385.github.io/mawjood/web/ |
+| Admin log in | https://am9385.github.io/mawjood/web/admin/ |
 | Clickable prototype | https://am9385.github.io/mawjood/prototype/ |
 | Demo video | (link added after recording) |
 
@@ -25,8 +26,8 @@ The demo patient and pharmacist use the password `Mawjood2026`.
 
 | User type | Phone | What to try |
 |---|---|---|
-| Patient | 01000000001 | Search "Concor" in All Alexandria (found in many districts), "Augmentin" with 5 km (not found, alternatives, notify me) then All Alexandria (found in Abu Qir), reserve, my reservations |
-| Pharmacist | 01000000002 | Accept / reject the reservation, confirm the pickup code, update stock, upload a stock file, local demand |
+| Patient | 01000000001 | Search "Concor" in All Alexandria (found in many districts), "Augmentin" with 5 km (not found, alternatives, notify me) then All Alexandria (found in Abu Qir), "Mixtard 30" (only in other cities, with shipping), order, my reservations |
+| Pharmacist | 01000000002 | Orders: send a delivery out, cancel with a reason, close an order with its code; update stock, upload a stock file, local demand |
 
 The admin has his own log in link: https://am9385.github.io/mawjood/web/admin/ (it opens `#/admin`).
 Only the project owner has the admin account, and he can change its password from the admin page "Password".
@@ -40,9 +41,9 @@ There is no paid SMS service, so the verification and reset codes go to a demo p
 | User type | Pages | Requirements (PM1 numbering) |
 |---|---|---|
 | Visitor | Home, Log in, Create account + phone code, Forgot password, Register a pharmacy | 1, 2, 4 |
-| Patient | Search (list and map, outdated label, alternatives, notify me, report wrong stock, exact current location), Order a prescription (photo read by AI, nearest pharmacy with everything, alternatives), reserve packs or single strips, My reservations, Notifications. Every page in English or Arabic | 6, 7, 8, 9, 10, 15, 17, 19.1 |
-| Pharmacist | Reservations (accept, reject with reason, confirm pickup), Stock, Upload file (Excel / CSV), Local demand, Notifications | 11, 12, 13, 14, 15, 16 |
-| Admin | Pharmacies (license check), Catalog, Wrong-stock reports, Shortage report (PDF) | 5, 18, 19, 20 |
+| Patient | Search (list and map, outdated label, alternatives, notify me, report wrong stock, exact current location), Order a prescription (photo read by AI, nearest pharmacy with everything, alternatives), order packs or single strips (pickup, delivery or shipping), My reservations, Notifications. Every page in English or Arabic | 6, 7, 8, 9, 10, 15, 17, 19.1 |
+| Pharmacist | Registration status, Orders (send out, cancel with reason, confirm the code), Stock, Upload file (Excel / CSV), Local demand, Notifications | 11, 12, 13, 14, 15, 16 |
+| Admin | Pharmacies (license check), Catalog, Wrong-stock reports, Shortage report (PDF), Password. Own log in link | 5, 18, 19, 20 |
 
 Each page checks the role: a patient can not open the pharmacist or admin pages, and the backend refuses
 any call from the wrong role (requirement 2.2).
@@ -61,9 +62,11 @@ web/  HTML + CSS + JavaScript   --rpc-->  Postgres functions (backend)  -->  Pos
 * **Backend** (`supabase/migrations/002_backend.sql`): the business logic is written as Postgres functions
   (PL/pgSQL) and called with `supabase.rpc()`. Every function checks the session token and the role first.
   The functions follow the managers of the Level 2 architecture and the class diagram:
-  `reserve` = BookingManager + PrescriptionManager rules (1 to 3 packs, photo for prescription medicines),
-  `decide` = ReservationManager with AcceptDecision / RejectDecision (pickup code or reason),
-  `expire_old` = ExpiryManager (runs every 5 minutes with pg_cron, expires reservations after 2 hours).
+  `place_order` = BookingManager with the PrescriptionManager rules (up to 10 packs or 30 strips, photo for prescription
+  medicines) and Fulfilment (pickup, delivery or shipping fee), `prescription_plan` = PrescriptionManager,
+  `send_out`, `cancel_order` and `confirm_pickup` = ReservationManager,
+  `expire_old` = ExpiryManager (runs every 5 minutes with pg_cron, expires pickup orders after 2 hours).
+  The later migrations (003 to 033) add features on top and replace the older versions of these functions.
 * **Database** (`supabase/migrations/001_schema.sql`): 17 tables. Row level security is on and there are no
   policies, so the browser can not read or change any table directly. Only the backend functions can.
   Passwords are hashed with bcrypt (pgcrypto).
@@ -121,14 +124,11 @@ server is warm; the first burst after the free server sleeps had p95 2.5 s. In t
 
 ## Run it yourself
 
-1. Create a free Supabase project and run, in the SQL editor, `001_schema.sql`, `002_backend.sql`,
-   `003_cron.sql`, then `supabase/seed/demo_data.sql`, then `004_arabic_names.sql`, `005_demo_safety.sql`,
-   `006_alexandria.sql` (moves the sample data to Alexandria and adds a pharmacy in every district) and
-   `007_demo_fresh_stock.sql` (keeps the sample stock times recent, demo only), `008_catalog.sql` (the medicine catalog in 19 categories,
-   with Arabic names, stocked in every sample pharmacy) `009_catalog_admin.sql` (category and Arabic name in the admin catalog), `010`-`013` (sample pharmacies answer by themselves,
-   prices and photos columns) and `014_photos_prices_more.sql` (217 medicines on the Egyptian market with their official price,
-   checked on 16 Dec 2026 at dwaprices.com, and real pack photos from dwaprices.com and chefaa.com), `015`, `016_strips.sql` (single strips)
-   `017_prescription.sql`, `018_closer_and_indexes.sql` and `019`-`022` (instant orders with pickup or delivery). Deploy `supabase/functions/read-prescription` and add the `GEMINI_API_KEY` secret.
+1. Create a free Supabase project. In the SQL editor run `001_schema.sql`, `002_backend.sql` and `003_cron.sql`, then
+   `supabase/seed/demo_data.sql`, then all the other files of `supabase/migrations/` in the order of their numbers
+   (`004` to `033`). The seed must come before `004`, because the later files move and extend the demo data.
+   Deploy the two edge functions `read-prescription` and `learn-medicine`, and add the secret `GEMINI_API_KEY`
+   (without the key everything works except reading a prescription photo and learning new medicines).
 2. Put your project URL and publishable key in `web/js/config.js`.
 3. Serve the folder with any static server, for example `npx serve .`, and open `/web/`.
 
@@ -138,10 +138,10 @@ server is warm; the first burst after the free server sleeps had p95 2.5 s. In t
 web/                 the website (frontend)
   js/pages/          public.js, patient.js, prescription.js, pharmacist.js, admin.js, common.js
   js/i18n.js         Arabic version (right to left)
-supabase/functions/ read-prescription (edge function)
+supabase/functions/  read-prescription, learn-medicine (edge functions)
 supabase/migrations/ database schema, backend functions, cron job
 supabase/seed/       demo data
-prototype/           clickable low-fidelity prototype (made before the website)
+prototype/           clickable prototype: 32 linked screens, one for every page
 docs/diagrams/       architecture, class, DFD and sequence diagrams from the PM2 report
 ```
 

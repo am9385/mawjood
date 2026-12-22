@@ -1,14 +1,14 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js?v=39';
-import { $, esc, toast, passwordToggles } from './ui.js?v=39';
-import { icon } from './icons.js?v=39';
-import * as publicPages from './pages/public.js?v=39';
-import * as patient from './pages/patient.js?v=39';
-import { prescription } from './pages/prescription.js?v=39';
-import * as pharmacist from './pages/pharmacist.js?v=39';
-import * as admin from './pages/admin.js?v=39';
-import { notifications } from './pages/common.js?v=39';  // pharmacist inbox
-import { getLang, setLang, startI18n } from './i18n.js?v=39';
+import { session, call } from './api.js?v=40';
+import { $, esc, toast, passwordToggles, closeModal } from './ui.js?v=40';
+import { icon } from './icons.js?v=40';
+import * as publicPages from './pages/public.js?v=40';
+import * as patient from './pages/patient.js?v=40';
+import { prescription } from './pages/prescription.js?v=40';
+import * as pharmacist from './pages/pharmacist.js?v=40';
+import * as admin from './pages/admin.js?v=40';
+import { notifications } from './pages/common.js?v=40';  // pharmacist inbox
+import { getLang, setLang, startI18n } from './i18n.js?v=40';
 
 const ROUTES = {
   '/': { page: publicPages.home },
@@ -107,6 +107,7 @@ function drawHeader(path) {
 }
 
 async function render() {
+  closeModal();                                                               // an open window does not stay over the next page
   const { path, params } = parse();
   const route = ROUTES[path];
   const s = session.get();
