@@ -18,7 +18,7 @@ Team members: **Anas Mohamed (22101300)**. I worked on this project alone.
 | Website | https://am9385.github.io/mawjood/web/ |
 | Admin log in | https://am9385.github.io/mawjood/web/admin/ |
 | Clickable prototype | https://am9385.github.io/mawjood/prototype/ |
-| Demo video | (link added after recording) |
+| Demo video | https://am9385.github.io/mawjood/video/ |
 
 ## Demo accounts
 
