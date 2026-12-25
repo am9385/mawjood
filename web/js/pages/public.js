@@ -1,9 +1,9 @@
 // Pages for visitors: home, log in, create account, the code from the email, forgot password, register a pharmacy.
-import { pub, call, session, account, mailReady, NO_MAIL } from '../api.js?v=49';
-import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=49';
-import { icon } from '../icons.js?v=49';
-import { makeMap } from './common.js?v=49';
-import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=49';
+import { pub, call, session, account, mailReady, NO_MAIL } from '../api.js?v=53';
+import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=53';
+import { icon } from '../icons.js?v=53';
+import { areaOptions, pharmacyFields, licenseField, pinField, pinMap, wireHours, readHours } from './common.js?v=53';
+import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=53';
 
 const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
 const PENDING = 'mawjood.pendingQuery';
@@ -89,7 +89,6 @@ function afterLogin(r) {
   location.hash = '#' + HOME[r.role] + (r.role === 'patient' && q ? `?q=${encodeURIComponent(q)}` : '');
 }
 
-const areaOptions = sel => Object.entries(CITIES).map(([c, ps]) => `<optgroup label="${c}">${Object.keys(ps).map(p => `<option value="${p}" ${p === sel ? 'selected' : ''}>${p}</option>`).join('')}</optgroup>`).join('');
 
 function loginForm(el, admin) {
   el.innerHTML = `<div class="auth${admin ? ' admin-auth' : ''}">
@@ -284,11 +283,7 @@ export function registerPharmacy(el) {
     <p class="sub">We send a code to your email, then the admin checks the license. After that, your pharmacy appears in the search of your city.</p></div></div>
   <form class="panel" id="f"><div class="grid">
     <div><h3>The pharmacy</h3>
-      <label for="n">Pharmacy name</label><input id="n" name="name" required>
-      <label for="a">Address</label><input id="a" name="address" placeholder="Street, district" required>
-      <label for="ar">District</label><select id="ar" name="area">${areaOptions(DEFAULT_PLACE)}</select>
-      <label for="pp">Pharmacy phone</label><input id="pp" name="pphone" inputmode="tel" required>
-      <label for="h">Working hours</label><input id="h" name="hours" placeholder="9 AM - 2 AM" required></div>
+      ${pharmacyFields()}</div>
     <div><h3>The pharmacist</h3>
       <label for="o">Your name</label><input id="o" name="owner" required>
       <label for="ph">Your mobile (used to log in)</label><input id="ph" name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" required>
@@ -296,20 +291,11 @@ export function registerPharmacy(el) {
       <div class="hint">For the code now, and if you forget your password.</div>
       <label for="pw">Password</label><input id="pw" name="password" type="password" minlength="8" autocomplete="new-password" required>
       <div class="hint">At least 8 characters.</div>
-      <label for="lc">Copy of the pharmacy license (image)</label>${filePick({ id: 'lc', name: 'license', label: 'Choose the license photo', required: true })}</div>
+      ${licenseField(true)}</div>
   </div>
-  <label>Pin the pharmacy on the map</label>
-  <div id="pinmap" class="map small-map"></div><p class="hint" id="pin">Click on the map where the pharmacy is. Choosing the district moves the map there.</p>
+  ${pinField}
   <button type="submit" style="margin-top:14px">Send registration</button></form>`;
-  let pos = null, marker = null;
-  const [lat, lng] = PLACES[DEFAULT_PLACE];
-  const map = makeMap('pinmap', lat, lng, 14);
-  $('#ar').onchange = e => map.setView(PLACES[e.target.value], 15);
-  map.on('click', ev => {                                                     // 4.2
-    pos = ev.latlng;
-    if (marker) marker.setLatLng(pos); else marker = L.marker(pos).addTo(map);
-    $('#pin').textContent = `Location saved: ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
-  });
+  const place = pinMap(), form = $('#f'); wireHours(form);
   $('#f').onsubmit = e => {
     e.preventDefault();
     const v = values(e.target);
@@ -317,8 +303,8 @@ export function registerPharmacy(el) {
     busy(e.submitter, async () => {
       const license = await readImage(e.target.license.files[0], 1200);         // 4.3
       await account('register_pharmacy', { p_email: v.email.trim(), p_owner_name: v.owner, p_phone: v.phone.trim(), p_password: v.password, p_name: v.name,
-        p_address: v.address, p_pharmacy_phone: v.pphone, p_hours: v.hours, p_area: v.area,
-        p_lat: pos?.lat ?? null, p_lng: pos?.lng ?? null, p_license: license });
+        p_address: v.address, p_pharmacy_phone: v.pphone, p_area: v.area, ...readHours(form),
+        p_lat: place()?.lat ?? null, p_lng: place()?.lng ?? null, p_license: license });
       sentTo = v.email.trim();
       toast('One more step: enter the code we sent. Then the admin checks the license.');
       location.hash = `#/verify?phone=${encodeURIComponent(v.phone.trim())}&pharmacy=1`;

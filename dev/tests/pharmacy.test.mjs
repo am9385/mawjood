@@ -3,7 +3,7 @@ import { dbTest, assert, fails, accountTools, PATIENT, ADMIN, PHOTO } from './he
 
 export const PHONE = '01234567890';
 export const NEW_PHARMACY = { p_owner_name: 'Omar', p_phone: PHONE, p_password: 'long-password', p_name: 'New Test Pharmacy', p_address: '5 Test St',
-  p_pharmacy_phone: '034567890', p_hours: '9 AM - 2 AM', p_area: 'Smouha', p_lat: 31.21, p_lng: 29.95, p_license: PHOTO, p_email: 'omar@example.com' };
+  p_pharmacy_phone: '034567890', p_opens: '09:00', p_closes: '02:00', p_closed_days: [], p_area: 'Smouha', p_lat: 31.21, p_lng: 29.95, p_license: PHOTO, p_email: 'omar@example.com' };
 
 dbTest('a pharmacist opens the account with a code before the admin sees the pharmacy', async t => {
   const { act, code } = accountTools(t), p_token = await t.token(ADMIN);
@@ -20,7 +20,7 @@ dbTest('a pharmacist opens the account with a code before the admin sees the pha
 dbTest('the pharmacy registration refuses missing or wrong fields', async t => {
   const { act } = accountTools(t);
   for (const [change, message] of [[{ p_phone: '123' }, /11 digits/], [{ p_password: 'short' }, /8 characters/], [{ p_lat: null }, /pin the pharmacy/],
-    [{ p_license: '' }, /license/], [{ p_license: 'data:text/html;base64,AAAA' }, /license/], [{ p_name: ' ' }, /name of the pharmacy/], [{ p_email: 'x' }, /email/]])
+    [{ p_license: '' }, /license/], [{ p_license: 'data:text/html;base64,AAAA' }, /license/], [{ p_name: ' ' }, /name of the pharmacy/], [{ p_email: 'x' }, /email/], [{ p_opens: '' }, /opening times/]])
     assert.match((await act('register_pharmacy', { ...NEW_PHARMACY, ...change })).error, message);
   assert.equal((await t.sql('select 1 from users where phone = $1', PHONE)).length, 0);
 });

@@ -1,18 +1,19 @@
 // Admin pages: verify pharmacies (5), medicine catalog (18), wrong-stock reports (19), shortage report (20).
-import { call } from '../api.js?v=49';
-import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=49';
-import { makeMap, pinIcon } from './common.js?v=49';
-import { unitText } from './patient.js?v=49';
-import { icon } from '../icons.js?v=49';
-import { medPhoto } from '../photo.js?v=49';
+import { call } from '../api.js?v=53';
+import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=53';
+import { makeMap, pinIcon } from './common.js?v=53';
+import { unitText } from './patient.js?v=53';
+import { icon } from '../icons.js?v=53';
+import { medPhoto } from '../photo.js?v=53';
 
 export async function pharmacies(el) {                                       // 5.1 - 5.3
   const list = await call('pending_pharmacies');
   el.innerHTML = `<div class="page-head"><div><h1>Pharmacy registrations <span class="count">${list.length}</span></h1><p class="sub">Check the license, then approve or reject. The pharmacist sees the reason of a rejection after logging in.</p></div></div>
     ${list.length ? list.map((p, i) => `<div class="panel" style="margin-bottom:16px"><div class="grid">
       <div><h2 style="margin-top:0">${esc(p.name)}</h2>
-        <div class="small">${esc(p.address)} · ${esc(p.area)}</div><div class="small">Phone ${esc(p.phone)} · ${esc(p.hours)}</div>
+        <div class="small">${esc(p.address)} · ${esc(p.area)}</div><div class="small">Phone ${esc(p.phone)}</div><div class="small">${icon('clock', 14)} <span>${esc(p.hours)}</span></div>
         <div class="small">Pharmacist: ${esc(p.owner)} (${esc(p.owner_phone)})</div><div class="muted small">Sent ${when(p.created_at)}</div>
+        ${p.last_reason ? `<div class="note small" style="margin-top:8px">${icon('refresh', 14)} <span>Sent again after a rejection. The reason was:</span> <bdi data-noi18n>${esc(p.last_reason)}</bdi></div>` : ''}
         <div id="m${i}" class="map small-map" style="margin-top:10px"></div></div>
       <div><strong>License copy</strong><br><img class="photo" src="${esc(p.license)}" alt="License copy of ${esc(p.name)}">
         <div class="row" style="margin-top:14px"><button data-ok="${p.id}">${icon('check', 17)} Approve</button><button class="ghost" data-no="${p.id}">Reject</button></div></div>

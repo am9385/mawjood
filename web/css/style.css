@@ -743,3 +743,20 @@ td .ar { text-align: left; }
   .stock-table td:nth-child(5){grid-column:1/-1;grid-row:4}
   .stock-table td:nth-child(5) button{width:100%;min-height:44px}
 }
+
+/* opening times */
+.hours{border:1px solid var(--line);border-radius:14px;padding:4px 14px 14px;margin:16px 0 0;min-width:0}
+.hours legend{font-weight:600;padding:0 6px}
+.times{display:flex;gap:12px;margin-top:8px}
+.times[hidden]{display:none}
+.times label{flex:1;margin:0;min-width:0}
+.times input{width:100%}
+.days{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.days label{margin:0;position:relative}
+.days input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.days span{display:block;padding:9px 13px;border:1px solid var(--line);border-radius:99px;font-size:14px;font-weight:500;background:var(--white)}
+.days input:checked + span{background:var(--blue);border-color:var(--blue);color:#fff}
+.days input:focus-visible + span{outline:3px solid var(--yellow);outline-offset:2px}
+.open-tag{display:inline-block;font-weight:600;font-size:13px}
+.open-tag.on,.result .facts .open-tag.on{color:#11774A}
+.open-tag.off,.result .facts .open-tag.off{color:#8A5A00}

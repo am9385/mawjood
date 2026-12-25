@@ -36,6 +36,8 @@ function tools(c) {
     // the pharmacy of the demo pharmacist with an exact stock of one medicine
     shelf: async (medicine, quantity, status = 'available') => {
       const [p] = await sql('select p.* from pharmacies p join users u on u.id = p.owner_id where u.phone = $1', PHARMACIST);
+      // open all day, so a test gives the same result at any hour
+      await sql("update pharmacies set opens = '00:00', closes = '00:00', closed_days = '{}' where id = $1", p.id);
       const [m] = await sql("select * from medicines where trade_name || ' ' || strength = $1 order by id limit 1", medicine);
       if (!m) throw new Error('no medicine ' + medicine);
       await sql(`insert into stock (pharmacy_id, medicine_id, status, quantity) values ($1, $2, $3, $4)

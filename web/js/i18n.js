@@ -457,12 +457,49 @@ const D = {
   'They left the pharmacy but nobody confirmed that they arrived. Call both sides, then the pharmacist closes the order.': 'خرجت من الصيدلية ومحدش أكد إنها وصلت. كلّم الطرفين، وبعدها الصيدلي يقفل الطلب.',
   'No late orders': 'مفيش طلبات متأخرة',
   'Deliveries appear here after 3 days, shipments 5 days after their date.': 'التوصيل بيظهر هنا بعد 3 أيام، والشحن بعد ميعاده بـ 5 أيام.',
+  'Write the opening times of the pharmacy.': 'اكتب مواعيد الصيدلية.',
+  'The pharmacy must open at least one day a week.': 'لازم الصيدلية تفتح يوم واحد على الأقل في الأسبوع.',
+  'No pharmacy is linked to this account.': 'مفيش صيدلية على الحساب ده.',
+  'This registration is not rejected, so it can not be sent again.': 'الطلب ده مش مرفوض، فمش محتاج يتبعت تاني.',
+  'You did not pick up your reservation in time.': 'ماستلمتش الحجز في الوقت.',
+  'Opening times': 'مواعيد العمل',
+  'Open 24 hours': 'فاتحة 24 ساعة',
+  'From': 'من',
+  'To': 'لحد',
+  'A time after midnight is fine, for example 9:00 AM to 2:00 AM.': 'عادي لو بتقفل بعد نص الليل، مثلاً من 9 الصبح لـ 2 بالليل.',
+  'Days off (press the days when the pharmacy is closed)': 'أيام الإجازة (اضغط على الأيام اللي الصيدلية مقفولة فيها)',
+  'Saturday': 'السبت',
+  'Sunday': 'الأحد',
+  'Monday': 'الاتنين',
+  'Tuesday': 'التلات',
+  'Wednesday': 'الأربع',
+  'Thursday': 'الخميس',
+  'Friday': 'الجمعة',
+  'Open now': 'مفتوحة دلوقتي',
+  'If you pick it up yourself, your 2 hours start then.': 'لو هتستلم بنفسك، الساعتين بيبدأوا وقتها.',
+  'The rest of your 2 hours continue when it opens again.': 'والباقي من الساعتين بيكمّل لما تفتح تاني.',
+  'Correct the details, then send them again from this account.': 'صلّح البيانات وابعتها تاني من نفس الحساب.',
+  'Correct and send again': 'صلّح وابعت تاني',
+  'Pickup orders stay here until the patient comes or 2 opening hours pass.': 'طلبات الاستلام بتفضل هنا لحد ما المريض ييجي أو تعدي ساعتين من وقت العمل.',
+  'Correct your registration': 'صلّح طلب التسجيل',
+  'Change what is wrong, then send it to the admin again.': 'غيّر الغلط وابعته للأدمن تاني.',
+  'Reason of the rejection:': 'سبب الرفض:',
+  'Leave it empty to keep the photo you sent before.': 'سيبها فاضية لو الصورة القديمة مظبوطة.',
+  'Send again': 'ابعت تاني',
+  'Sent again. The admin checks it now.': 'اتبعت تاني. الأدمن هيراجعه.',
+  'My pharmacy': 'صيدليتي',
+  'Patients see if you are open now, and the 2 hours of a pickup count only while you are open.': 'المريض بيشوف إنت فاتح ولا لأ، وساعتين الاستلام بيتحسبوا وإنت فاتح بس.',
+  'Save the times': 'احفظ المواعيد',
+  'Saved. Patients see the new times now.': 'اتحفظ. المرضى شايفين المواعيد الجديدة.',
+  'Sent again after a rejection. The reason was:': 'اتبعت تاني بعد رفض. السبب كان:',
   // new words go above this line
 };
 
 const MON = { Jan: 'يناير', Feb: 'فبراير', Mar: 'مارس', Apr: 'أبريل', May: 'مايو', Jun: 'يونيو', Jul: 'يوليو', Aug: 'أغسطس', Sep: 'سبتمبر', Oct: 'أكتوبر', Nov: 'نوفمبر', Dec: 'ديسمبر' };
 const dateAr = s => s.replace(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\b/g, m => MON[m]);
 const tr = s => (s in D ? D[s] : s);
+// "Friday 2:00 AM" -> "الجمعة 2:00 ص"
+const clockAr = s => s.replace(/\b(Satur|Sun|Mon|Tues|Wednes|Thurs|Fri)day\b/g, d => D[d]).replace(/ AM\b/g, ' ص').replace(/ PM\b/g, ' م');
 const unit = (n, u) => { const k = Number(n), strip = u.startsWith('strip');
   if (k === 1) return strip ? 'شريط' : 'علبة';
   if (k === 2) return strip ? 'شريطين' : 'علبتين';
@@ -625,6 +662,12 @@ const P = [
   [/^(\d+) days on the way$/, m => `في الطريق من ${m[1] <= 10 ? m[1] + ' أيام' : m[1] + ' يوم'}`],
   [/^Your order of (.+) ended, because (.+) did not send it in (\d+) hours\. You paid nothing\. Please order from another pharmacy\.$/, m => `طلبك من ${m[1]} انتهى، لأن ${m[2]} مابعتتوش خلال ${m[3]} ساعة. مادفعتش حاجة. اطلبه من صيدلية تانية.`],
   [/^The order of (.+) ended, because it was not sent in (\d+) hours\. The amount is back in your stock\.$/, m => `طلب ${m[1]} انتهى لأنه ماتبعتش خلال ${m[2]} ساعة. الكمية رجعت لمخزنك.`],
+  [/^(24 hours|\d{1,2}(?::\d\d)? [AP]M - \d{1,2}(?::\d\d)? [AP]M)(?:, closed ([A-Z][a-z]+day(?:, [A-Z][a-z]+day)*))?$/, m => (m[1] === '24 hours' ? '24 ساعة' : `من ${clockAr(m[1]).replace(' - ', ' لـ ')}`)
+    + (m[2] ? `، إجازة ${clockAr(m[2]).replaceAll(', ', ' و')}` : '')],
+  [/^Open until (.+)$/, m => `مفتوحة لحد ${clockAr(m[1])}`], [/^Closed now, opens (.+?)(\.?)$/, m => `مقفولة دلوقتي، بتفتح ${clockAr(m[1])}${m[2]}`],
+  [/^The pharmacy closes (.+)\.$/, m => `الصيدلية بتقفل ${clockAr(m[1])}.`],
+  [/^Pick it up before (.+)$/, m => `استلمه قبل ${clockAr(m[1])}`], [/^Pickup until (.+)$/, m => `الاستلام لحد ${clockAr(m[1])}`],
+  [/^(.+) (is keeping|accepted your reservation of) (.+?)(?: for you)?\. Pickup code: (\d+)\. Please pick it up before (.+)\.$/, m => `${m[1]} ${m[2] === 'is keeping' ? `حاجزة ${m[3]} ليك` : `قبلت حجزك لـ ${m[3]}`}. كود الاستلام: ${m[4]}. استلمه قبل ${clockAr(m[5])}.`],
   // new patterns go above this line
 ];
 

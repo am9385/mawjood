@@ -1,11 +1,11 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call, learnMedicine } from '../api.js?v=49';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=49';
-import { icon } from '../icons.js?v=49';
-import { makeMap, pinIcon, meIcon } from './common.js?v=49';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=49';
-import { RADII, ALL_CITY_KM } from '../config.js?v=49';
-import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=49';
+import { call, learnMedicine } from '../api.js?v=53';
+import { $, $$, esc, pill, ago, when, clock, openTag, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=53';
+import { icon } from '../icons.js?v=53';
+import { makeMap, pinIcon, meIcon } from './common.js?v=53';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=53';
+import { RADII, ALL_CITY_KM } from '../config.js?v=53';
+import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=53';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
@@ -256,7 +256,7 @@ function draw() {
       <div class="list-col">${results.map((r, i) => `<article class="result" id="r${i}">
         <div class="dist"><b>${Number(r.distance_km) < 10 ? Number(r.distance_km).toFixed(1) : Math.round(r.distance_km)}</b><span>km away</span></div>
         <div><div class="row" style="gap:8px"><span class="name">${esc(r.name)}</span>${pill(r.status, r.status === 'low' ? 'few left' : r.status)}</div>
-          <div class="facts"><span>${icon('pin', 15)}${esc(r.address)}</span><span>${icon('clock', 15)}${esc(r.hours)}</span>
+          <div class="facts"><span>${icon('pin', 15)}${esc(r.address)}</span><span>${icon('clock', 15)}${esc(r.hours)}</span>${openTag(r.open)}
             <span>${icon('phone', 15)}${esc(r.phone)}</span></div>
           <div class="facts"><span>Stock updated ${ago(r.updated_at)}</span>
             ${r.outdated ? `<span class="warn-text">${icon('warn', 15)}Stock may be outdated</span>` : ''}</div>
@@ -345,7 +345,9 @@ export function orderDialog(med, ph, done) {
   const canDeliver = ph.delivers !== false && (ph.delivery_km == null || Number(ph.distance_km) <= Number(ph.delivery_km));
   const box = modal(`<div class="row" style="gap:14px;flex-wrap:nowrap;align-items:center;margin-bottom:6px">${medPhoto(med, true)}
     <div><h2 style="margin:0">Reserve ${esc(med.trade_name)} ${esc(med.strength)}</h2>
-    <p class="muted" style="margin:2px 0 0">${esc(ph.name)}${ph.outside ? `, ${esc(ph.governorate)}` : ''} · ${Number(ph.distance_km) < 10 ? Number(ph.distance_km).toFixed(1) : Math.round(ph.distance_km)} km · <span class="ltr">${esc(ph.hours || '')}</span></p></div></div>
+    <p class="muted" style="margin:2px 0 0">${esc(ph.name)}${ph.outside ? `, ${esc(ph.governorate)}` : ''} · ${Number(ph.distance_km) < 10 ? Number(ph.distance_km).toFixed(1) : Math.round(ph.distance_km)} km · <span>${esc(ph.hours || '')}</span></p></div></div>
+    ${ph.open && !ph.open.open ? `<div class="note small">${icon('clock', 15)} <span>Closed now, opens ${clock(ph.open.until)}.</span> <span>If you pick it up yourself, your 2 hours start then.</span></div>`
+      : ph.open?.until && new Date(ph.open.until) - Date.now() < 72e5 ? `<div class="note small">${icon('clock', 15)} <span>The pharmacy closes ${clock(ph.open.until)}.</span> <span>The rest of your 2 hours continue when it opens again.</span></div>` : ''}
     <form id="rf" novalidate>
       ${med.strips_per_pack ? `<label>Buy a whole pack or strips?</label>
         <div class="seg unit-seg" role="group" aria-label="Pack or strip">
@@ -471,7 +473,7 @@ export async function reservations(el) {                                     // 
       <span class="small">${icon('pin', 14)} <bdi data-noi18n>${esc(r.delivery_address || '')}</bdi></span>
       <span class="small">Give this code to the delivery person when you get the medicine.${r.total != null ? ` Pay <b>${egp(r.total)}</b> cash, delivery included.` : ''}</span></div></div>`;
     return `<div class="ticket"><div class="code-side"><div class="label">Pickup code</div><div class="code">${esc(r.pickup_code)}</div></div>
-      <div class="time-side"><b>${r.minutes_left} minutes left to pick it up</b><div class="bar"><i style="width:${Math.max(3, Math.min(100, r.minutes_left / 120 * 100))}%"></i></div>
+      <div class="time-side"><b>${r.minutes_left > 120 ? `Pick it up before ${clock(r.pickup_by)}` : `${r.minutes_left} minutes left to pick it up`}</b><div class="bar"><i style="width:${Math.max(3, Math.min(100, r.minutes_left / 120 * 100))}%"></i></div>
       <span class="small">Go to the pharmacy and show this code.${r.total != null ? ` Pay <b>${egp(r.total)}</b> at the pharmacy.` : ''}</span></div></div>`;
   };
   const card = r => `<div class="res"><div class="res-top">${medPhoto({ ...r, trade_name: r.medicine, strength: '' }, true)}<span class="med">${esc(r.medicine)}</span><span class="muted">${unitText(r.packs, r.unit)}</span>

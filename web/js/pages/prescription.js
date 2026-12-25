@@ -1,11 +1,11 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription, learnMedicine } from '../api.js?v=49';
-import { $, $$, esc, toast, busy, readImage } from '../ui.js?v=49';
-import { icon } from '../icons.js?v=49';
-import { medPhoto } from '../photo.js?v=49';
-import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=49';
-import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=49';
+import { call, session, readPrescription, learnMedicine } from '../api.js?v=53';
+import { openTag, $, $$, esc, toast, busy, readImage } from '../ui.js?v=53';
+import { icon } from '../icons.js?v=53';
+import { medPhoto } from '../photo.js?v=53';
+import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=53';
+import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=53';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null, how: 'pickup', address: '' };
@@ -186,7 +186,7 @@ function groupCard(ph, medIds, best, ship) {
   const meds = medIds.map(id => rx.plan.items.find(m => m.medicine_id === id)).filter(Boolean);
   const costs = meds.map(lineCost); const total = costs.every(c => c != null) ? costs.reduce((a, b) => a + b, 0) : null;
   return `<div class="card rx-ph ${best ? 'best' : ''}">
-    <div class="rx-ph-head"><div><h3>${esc(ph.name)}${ship ? ` <span class="gov-tag">${esc(ph.governorate)}</span>` : ''}</h3><div class="muted small">${icon('pin', 15)} ${esc(ph.address)} · ${icon('clock', 15)} <span class="ltr">${esc(ph.hours || '')}</span></div></div>
+    <div class="rx-ph-head"><div><h3>${esc(ph.name)}${ship ? ` <span class="gov-tag">${esc(ph.governorate)}</span>` : ''}</h3><div class="muted small">${icon('pin', 15)} ${esc(ph.address)} · ${icon('clock', 15)} <span>${esc(ph.hours || '')}</span></div>${openTag(ph.open)}</div>
       <div class="dist"><b>${Number(ph.distance_km) < 10 ? Number(ph.distance_km).toFixed(1) : Math.round(ph.distance_km)}</b><span>km</span></div></div>
     <ul class="rx-mini">${meds.map(m => { const it = itemOf(m.medicine_id); const c = lineCost(m);
       return `<li>${medPhoto(m, true)}<span class="nm"><b>${esc(m.trade_name)} ${esc(m.strength)}</b></span><span class="muted">${unitText(it.qty, it.unit)}</span>${c != null ? `<span>${egp(c)}</span>` : ''}</li>`; }).join('')}</ul>

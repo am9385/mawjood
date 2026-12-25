@@ -47,3 +47,13 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 
 ## 2.8 Saved place
 - Any place in Egypt can be saved, not only the two cities: search beyond the city already works for the other governorates.
+
+## 2.5 Opening times
+- The 2 hours of a pickup count only while the pharmacy is open. Example: order at 1 AM, the pharmacy closes at 2 AM and opens at 9 AM: pick it up before 10 AM.
+- A closed pharmacy still takes orders. The patient sees "Closed now, opens ..." before the order. The search order stays by distance.
+- The night after midnight belongs to the day before: with Friday off, Thursday night until 2 AM is still open.
+- Closing time before or equal to the opening time means after midnight. The same time twice means 24 hours. All times are on the clock of Egypt, with summer time.
+- A change of the times does not move the orders that are already made. An old text that we can not read keeps the old rule (2 hours on the clock).
+
+## 2.6 Rejected pharmacy
+- The same account corrects everything and sends it again. The admin sees the earlier reason. The old license photo can stay if it was right.

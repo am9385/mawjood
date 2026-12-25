@@ -1,7 +1,8 @@
 // Pieces shared by more than one user type.
-import { call, pub } from '../api.js?v=49';
-import { esc, when, ago, $ } from '../ui.js?v=49';
-import { icon } from '../icons.js?v=49';
+import { call, pub } from '../api.js?v=53';
+import { esc, when, ago, $, $$, filePick } from '../ui.js?v=53';
+import { icon } from '../icons.js?v=53';
+import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=53';
 
 // in-app notifications = what the Notification Service pushes to the phone
 export async function notifications(el) {
@@ -11,6 +12,49 @@ export async function notifications(el) {
       <div style="flex:1;min-width:0"><div class="row"><strong>${esc(n.title)}</strong><span class="spacer"></span>
       <span class="muted small" title="${esc(when(n.at))}">${ago(n.at)}</span></div><div>${esc(n.body)}</div></div></div>`).join('')}</div>`
       : `<div class="empty">${icon('bell', 30)}<strong>No notifications yet</strong>Reservation decisions and restock alerts will show up here.</div>`}`;
+}
+
+export const areaOptions = sel => Object.entries(CITIES).map(([c, ps]) => `<optgroup label="${c}">${Object.keys(ps).map(p => `<option value="${p}" ${p === sel ? 'selected' : ''}>${p}</option>`).join('')}</optgroup>`).join('');
+
+// Opening times: from, to and the days off. Used in the registration and on the page "My pharmacy".
+const DAYS = [[6, 'Saturday'], [0, 'Sunday'], [1, 'Monday'], [2, 'Tuesday'], [3, 'Wednesday'], [4, 'Thursday'], [5, 'Friday']];
+export function hoursField(p = {}) {
+  const all = !!p.opens && p.opens === p.closes, off = p.closed_days || [];
+  return `<fieldset class="hours"><legend>Opening times</legend>
+    <label class="check"><input type="checkbox" name="all_day" ${all ? 'checked' : ''}> <span>Open 24 hours</span></label>
+    <div class="times" ${all ? 'hidden' : ''}><label><span>From</span><input type="time" name="opens" value="${esc(all ? '' : (p.opens || '').slice(0, 5))}"></label>
+      <label><span>To</span><input type="time" name="closes" value="${esc(all ? '' : (p.closes || '').slice(0, 5))}"></label></div>
+    <div class="hint">A time after midnight is fine, for example 9:00 AM to 2:00 AM.</div>
+    <div class="hint" style="margin-top:10px">Days off (press the days when the pharmacy is closed)</div>
+    <div class="days">${DAYS.map(([d, n]) => `<label><input type="checkbox" name="closed" value="${d}" ${off.includes(d) ? 'checked' : ''}><span>${n}</span></label>`).join('')}</div></fieldset>`;
+}
+export function wireHours(form) { form.all_day.onchange = () => { $('.times', form).hidden = form.all_day.checked; }; }
+export function readHours(form) {
+  const all = form.all_day.checked;
+  return { p_opens: all ? '00:00' : form.opens.value, p_closes: all ? '00:00' : form.closes.value, p_closed_days: $$('[name=closed]:checked', form).map(i => Number(i.value)) };
+}
+
+// The fields of a pharmacy with its map pin and the license photo. pinMap gives a function that returns the chosen place.
+export const pharmacyFields = (p = {}) => `<label for="n">Pharmacy name</label><input id="n" name="name" value="${esc(p.name || '')}" required>
+      <label for="a">Address</label><input id="a" name="address" placeholder="Street, district" value="${esc(p.address || '')}" required>
+      <label for="ar">District</label><select id="ar" name="area">${areaOptions(p.area || DEFAULT_PLACE)}</select>
+      <label for="pp">Pharmacy phone</label><input id="pp" name="pphone" inputmode="tel" value="${esc(p.phone || '')}" required>
+      ${hoursField(p)}`;
+export const licenseField = (required, hint = '') => `<label for="lc">Copy of the pharmacy license (image)</label>${filePick({ id: 'lc', name: 'license', label: 'Choose the license photo', required })}${hint}`;
+export const pinField = `<label>Pin the pharmacy on the map</label>
+  <div id="pinmap" class="map small-map"></div><p class="hint" id="pin">Click on the map where the pharmacy is. Choosing the district moves the map there.</p>`;
+export function pinMap(p = {}) {
+  let pos = p.lat != null ? { lat: p.lat, lng: p.lng } : null, marker = null;
+  const [lat, lng] = pos ? [pos.lat, pos.lng] : PLACES[DEFAULT_PLACE];
+  const map = makeMap('pinmap', lat, lng, pos ? 16 : 14);
+  if (pos) marker = L.marker(pos).addTo(map);
+  $('#ar').onchange = e => map.setView(PLACES[e.target.value], 15);
+  map.on('click', ev => {                                                     // 4.2
+    pos = ev.latlng;
+    if (marker) marker.setLatLng(pos); else marker = L.marker(pos).addTo(map);
+    $('#pin').textContent = `Location saved: ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
+  });
+  return () => pos;
 }
 
 // small Leaflet map helper

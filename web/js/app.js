@@ -1,14 +1,14 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js?v=49';
-import { $, esc, toast, passwordToggles, closeModal } from './ui.js?v=49';
-import { icon } from './icons.js?v=49';
-import * as publicPages from './pages/public.js?v=49';
-import * as patient from './pages/patient.js?v=49';
-import { prescription } from './pages/prescription.js?v=49';
-import * as pharmacist from './pages/pharmacist.js?v=49';
-import * as admin from './pages/admin.js?v=49';
-import { notifications } from './pages/common.js?v=49';  // pharmacist inbox
-import { getLang, setLang, startI18n } from './i18n.js?v=49';
+import { session, call } from './api.js?v=53';
+import { $, esc, toast, passwordToggles, closeModal } from './ui.js?v=53';
+import { icon } from './icons.js?v=53';
+import * as publicPages from './pages/public.js?v=53';
+import * as patient from './pages/patient.js?v=53';
+import { prescription } from './pages/prescription.js?v=53';
+import * as pharmacist from './pages/pharmacist.js?v=53';
+import * as admin from './pages/admin.js?v=53';
+import { notifications } from './pages/common.js?v=53';  // pharmacist inbox
+import { getLang, setLang, startI18n } from './i18n.js?v=53';
 
 const ROUTES = {
   '/': { page: publicPages.home },
@@ -31,6 +31,7 @@ const ROUTES = {
   '/pharmacist/stock': { role: 'pharmacist', page: pharmacist.stock },
   '/pharmacist/upload': { role: 'pharmacist', page: pharmacist.upload },
   '/pharmacist/demand': { role: 'pharmacist', page: pharmacist.demand },
+  '/pharmacist/pharmacy': { role: 'pharmacist', page: pharmacist.myPharmacy },
   '/pharmacist/notifications': { role: 'pharmacist', page: notifications },
 
   '/admin/pharmacies': { role: 'admin', page: admin.pharmacies },
@@ -46,7 +47,7 @@ const MENUS = {
   patient: [['/patient/search', 'Find medicine', 'search', ['/patient/prescription']], ['/patient/reservations', 'My reservations', 'ticket'],
             ['/patient/notifications', 'Notifications', 'bell', ['/patient/alerts']]],
   pharmacist: [['/pharmacist/requests', 'Orders', 'inbox'], ['/pharmacist/stock', 'Stock', 'box', ['/pharmacist/upload']],
-               ['/pharmacist/demand', 'Local demand', 'chart'], ['/pharmacist/notifications', 'Notifications', 'bell']],
+               ['/pharmacist/demand', 'Local demand', 'chart'], ['/pharmacist/pharmacy', 'My pharmacy', 'store'], ['/pharmacist/notifications', 'Notifications', 'bell']],
   admin: [['/admin/pharmacies', 'Pharmacies', 'store'], ['/admin/catalog', 'Catalog', 'pill'], ['/admin/reports', 'Reports', 'flag'],
           ['/admin/shortage', 'Shortage', 'file'], ['/admin/account', 'Password', 'lock']],
 };

@@ -1,9 +1,10 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call } from '../api.js?v=49';
-import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal, filePick } from '../ui.js?v=49';
-import { icon } from '../icons.js?v=49';
-import { egp } from './patient.js?v=49';
-import { medPhoto } from '../photo.js?v=49';
+import { call } from '../api.js?v=53';
+import { $, $$, esc, pill, when, ago, clock, readImage, values, toast, busy, modal, closeModal, filePick } from '../ui.js?v=53';
+import { icon } from '../icons.js?v=53';
+import { hoursField, wireHours, readHours, pharmacyFields, licenseField, pinField, pinMap } from './common.js?v=53';
+import { egp } from './patient.js?v=53';
+import { medPhoto } from '../photo.js?v=53';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
@@ -25,7 +26,8 @@ function statusPage(el, p) {
   el.innerHTML = `<div class="page-head"><div><h1>Your registration</h1><p class="sub">${esc(p.name)}, ${esc(p.area)}</p></div></div>
     <div class="card reg-status">
       <div class="row"><strong>${esc(p.name)}</strong> ${pill(p.status)}</div>
-      ${p.status === 'rejected' ? `<p>Your registration was rejected. Reason: <bdi data-noi18n>${esc(p.reject_reason || '')}</bdi></p><p class="muted small">Fix the problem and register again, or contact the admin.</p>`
+      ${p.status === 'rejected' ? `<p>Your registration was rejected. Reason: <bdi data-noi18n>${esc(p.reject_reason || '')}</bdi></p><p class="muted small">Correct the details, then send them again from this account.</p>
+        <a class="btn" href="#/pharmacist/pharmacy">Correct and send again</a>`
         : p.status === 'hidden' ? '<p>Your pharmacy is hidden from search after 3 confirmed wrong-stock reports. Please contact the admin.</p>'
         : `<ol class="reg-steps">${dot(1, 'Registration sent', 'Your details and the license photo reached Mawjood.')}
              ${dot(2, 'The admin checks the license', 'This page opens by itself when the admin approves.')}
@@ -33,14 +35,50 @@ function statusPage(el, p) {
     </div>`;
   clearInterval(statusTimer);
   if (p.status === 'pending') statusTimer = setInterval(async () => {
-    if (!document.body.contains(el) || !location.hash.startsWith('#/pharmacist')) return clearInterval(statusTimer);
+    const here = () => $('.reg-status', el) && location.hash.startsWith('#/pharmacist/requests');   // not over another page
+    if (!here()) return clearInterval(statusTimer);
     const now = await call('my_pharmacy').catch(() => null);
-    if (now && now.status !== 'pending') {
+    if (now && now.status !== 'pending' && here()) {
       clearInterval(statusTimer);
       if (now.status === 'approved') toast('Your pharmacy was approved. Patients can find it now.');
       requests(el);
     }
   }, 15000);
+}
+
+// My pharmacy: the opening times. After a rejection the same page corrects the registration and sends it again.
+export async function myPharmacy(el) {
+  const p = await call('my_pharmacy');
+  if (!p) { el.innerHTML = '<div class="card note">No pharmacy is linked to this account.</div>'; return; }
+  if (p.status === 'rejected') {
+    el.innerHTML = `<div class="page-head"><div><h1>Correct your registration</h1><p class="sub">Change what is wrong, then send it to the admin again.</p></div></div>
+      <div class="note" style="margin-bottom:16px">${icon('warn', 17)} <span>Reason of the rejection:</span> <bdi data-noi18n>${esc(p.reject_reason || '')}</bdi></div>
+      <form class="panel" id="f"><div class="grid"><div>${pharmacyFields(p)}</div>
+        <div>${licenseField(!p.has_license, p.has_license ? '<div class="hint">Leave it empty to keep the photo you sent before.</div>' : '')}${pinField}</div></div>
+      <button type="submit" style="margin-top:14px">Send again</button></form>`;
+    const form = $('#f'), place = pinMap(p); wireHours(form);
+    form.onsubmit = e => {
+      e.preventDefault();
+      const v = values(form);
+      busy(e.submitter, async () => {
+        const file = form.license.files[0];
+        await call('resubmit_pharmacy', { p_name: v.name, p_address: v.address, p_pharmacy_phone: v.pphone, p_area: v.area, p_lat: place()?.lat ?? null, p_lng: place()?.lng ?? null,
+          ...readHours(form), p_license: file ? await readImage(file, 1200) : null });
+        toast('Sent again. The admin checks it now.'); location.hash = '#/pharmacist/requests';
+      });
+    };
+    return;
+  }
+  el.innerHTML = `<div class="page-head"><div><h1>My pharmacy</h1><p class="sub">Patients see if you are open now, and the 2 hours of a pickup count only while you are open.</p></div></div>
+    <div class="card" style="margin-bottom:16px"><div class="row"><strong>${esc(p.name)}</strong> ${pill(p.status)}</div>
+      <div class="muted small" style="margin-top:6px">${icon('pin', 14)} ${esc(p.address)}</div><div class="muted small">${icon('phone', 14)} ${esc(p.phone)}</div>
+      <div class="muted small">${icon('clock', 14)} <span>${esc(p.working_hours)}</span></div></div>
+    <form class="panel" id="f">${hoursField(p)}<button type="submit" style="margin-top:14px">Save the times</button></form>`;
+  const form = $('#f'); wireHours(form);
+  form.onsubmit = e => {
+    e.preventDefault();
+    busy(e.submitter, async () => { await call('set_opening_times', readHours(form)); toast('Saved. Patients see the new times now.'); myPharmacy(el); });
+  };
 }
 
 const amount = r => `${r.packs} ${r.unit === 'strip' ? (r.packs === 1 ? 'strip' : 'strips') : (r.packs === 1 ? 'pack' : 'packs')}`;
@@ -62,7 +100,7 @@ export async function requests(el) {                                         // 
     <div class="muted small" style="margin-top:4px">${esc(r.patient)} · <a href="tel:${esc(r.patient_phone)}">${esc(r.patient_phone)}</a></div>
     ${r.total != null ? `<div class="small" style="margin-top:4px"><span>Cash to take</span> <b>${egp(r.total)}</b></div>` : ''}
     ${r.fulfil !== 'pickup' ? `<div class="small" style="margin-top:4px">${r.fulfil === 'shipping' ? `<span class="gov-tag">${icon('truck', 13)} Ship to ${esc(r.patient_city || '')}</span> ` : ''}${icon('pin', 14)} <bdi data-noi18n>${esc(r.delivery_address || '')}</bdi></div>` : ''}
-    ${r.fulfil === 'pickup' && r.status === 'accepted' ? `<div class="barcell" style="margin-top:8px"><div class="bar"><i style="width:${Math.max(3, Math.min(100, r.minutes_left / 120 * 100))}%"></i></div><span class="small">${r.minutes_left} minutes left to pick it up</span></div>` : ''}
+    ${r.fulfil === 'pickup' && r.status === 'accepted' ? `<div class="barcell" style="margin-top:8px"><div class="bar"><i style="width:${Math.max(3, Math.min(100, r.minutes_left / 120 * 100))}%"></i></div><span class="small">${r.minutes_left > 120 ? `Pickup until ${clock(r.pickup_by)}` : `${r.minutes_left} minutes left to pick it up`}</span></div>` : ''}
     ${r.hours_left != null ? `<div class="small muted" style="margin-top:6px">${icon('clock', 14)} <span>${r.hours_left === 1 ? 'Send it within 1 hour, or the order ends.' : `Send it within ${r.hours_left} hours, or the order ends.`}</span></div>` : ''}
     ${r.late ? `<div class="warn-text" style="margin-top:6px">${icon('warn', 14)}<span>This order is late. Call the patient, then enter the code or cancel the order.</span></div>` : ''}
     <div class="row" style="margin-top:12px">${r.photo ? `<button class="small ghost" data-photo="${r.id}">View prescription</button>` : ''}
@@ -83,7 +121,7 @@ export async function requests(el) {                                         // 
       : `<div class="empty">${icon('truck', 30)}<strong>No deliveries now</strong>Delivery orders appear here with the address.</div>`}
     <h2>${icon('store', 20)} Pickups <span class="count">${pickups.length}</span></h2>
     ${pickups.length ? pickups.map(orderCard).join('')
-      : `<div class="empty">${icon('ticket', 30)}<strong>Nothing waiting for pickup</strong>Pickup orders stay here until the patient comes or 2 hours pass.</div>`}`;
+      : `<div class="empty">${icon('ticket', 30)}<strong>Nothing waiting for pickup</strong>Pickup orders stay here until the patient comes or 2 opening hours pass.</div>`}`;
   $('#ref').onclick = () => requests(el);
   const byId = id => list.find(r => r.id === id);
   $$('[data-photo]').forEach(b => (b.onclick = () => modal(`<h2>Prescription photo</h2>

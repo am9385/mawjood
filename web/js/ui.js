@@ -25,6 +25,19 @@ export function ago(t) {
   return `${Math.round(m / 1440)} days ago`;
 }
 
+// a time of the pharmacy, always on the clock of Egypt: "2:00 AM", with the day when it is not today
+export function clock(t) {
+  const d = new Date(t), tz = { timeZone: 'Africa/Cairo' }, day = x => x.toLocaleDateString('en-US', { weekday: 'long', ...tz });
+  const time = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', ...tz }).replace(/\s/g, ' ');
+  return day(d) === day(new Date()) ? time : `${day(d)} ${time}`;
+}
+// open or closed now; nothing when the times of the pharmacy are not known
+export function openTag(o) {
+  if (!o) return '';
+  return o.open ? `<span class="open-tag on">${o.until ? `Open until ${clock(o.until)}` : 'Open now'}</span>`
+    : `<span class="open-tag off">Closed now, opens ${clock(o.until)}</span>`;
+}
+
 let toastTimer;
 export function toast(msg, isError = false) {
   const t = $('#toast');
