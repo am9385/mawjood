@@ -139,3 +139,9 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 - The functions go first (the old pages do not call them), then all migrations in one transaction, then the pages at once. The old pages with the new database can not register, reset a password or send a prescription, so the gap must be a few minutes.
 - The backup is `pg_dump` of the schema `public`, because the free plan has no automatic backup. Going back to it loses every order made after it, so a small problem is fixed with a new migration.
 - The migrations 042 and 045 have the address of the live project inside. On a test project they are copied with the other address first, or the test would call the live functions.
+
+## 4B.5 Load test
+- The test is a script and not a part of `npm test`, because its numbers depend on the computer. The rules behind the fixes are in `dev/tests/speed.test.mjs`.
+- 20 people without a pause through 10 connections is far more than the first months. The local computer is faster than the free plan, so read the numbers as before / after and not as a promise.
+- The clean-up of old names takes at most 5,000 searches and 5,000 messages an hour. After a very long history the names go a few hours later than day 90, and no user waits for it.
+- Left as it is: the list of all medicines goes to the browser in one piece (1.2 MB with 3,000 medicines, about 0.1 MB with the 225 of today). Pages or a search on the server are worth it only above about 1,000 medicines.

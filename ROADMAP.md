@@ -100,7 +100,7 @@ Asked by the owner on 25 December 2026. For this phase he allowed commits on `de
   BLOCKED: Deno is not on this computer. Done without it: the three real files run in Node with a stand-in for Deno and supabase-js (`dev/tests/entry.test.mjs`, 5 tests).
   Still not proved: the `npm:` import and the real Deno. The first real run is step 3 of `docs/launch.md`, on the test project.
 - [x] **4B.4 `docs/launch.md`**: the steps of the launch in order, how to check each one, and how to go back.
-- [ ] **4B.5 Local load test** of search and orders, with written numbers. Fix what is slow.
+- [x] **4B.5 Local load test** of search and orders, with written numbers. Fix what is slow.
 - [ ] **4B.6 A switch for the admin that hides the medicine photos of other sites**, in case the permission (3.5) does not come. No photo is deleted.
 - [ ] **4B.7 Ten different shapes of stock reports** through the upload. Fix every wrong match; a strength must never match another strength.
 - [ ] **4B.8 A full walk** as patient, pharmacist and admin, Arabic and English, at 360 px, with a report of what was tried and what was not.
