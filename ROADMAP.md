@@ -41,6 +41,8 @@ what is done, what is blocked, what he must do, the decisions he should check.
 - [x] **1.5 Wrong-stock reports have no limit.** *Proved:* one patient sent 20 reports at once. One open report per patient, pharmacy and medicine.
 - [x] **1.6 Old Excel library.** `xlsx 0.18.5` has known problems (CVE-2023-30533, CVE-2024-22363). Use 0.20.2 or newer from cdn.sheetjs.com,
   and add `integrity` to the CDN scripts.
+- [x] **1.7 Private helpers are open to the browser.** *Proved on 25 December 2026 (new).* 9 functions that start with `_` can be called by anybody, and an old
+  version of `save_medicine` (9 arguments) is still there. Close the helpers, drop the old version, and test the rule for every function.
 
 ## Phase 2: correct orders
 - [ ] **2.1 Orders do not reduce the stock.** *Proved:* a pharmacy with 10 packs accepted 10 + 10 from two patients. Hold the amount in `place_order` with a row
@@ -54,6 +56,8 @@ what is done, what is blocked, what he must do, the decisions he should check.
   or ship days + 5 (shipping) show it to the admin as late.
 - [ ] **2.5 Working hours are only text.** *Read.* A pickup of 2 hours can start when the pharmacy is closed. Save real opening times and check them.
 - [ ] **2.6 A rejected pharmacist can not send a new license** with the same phone. *Read.* Let him correct and send again.
+- [ ] **2.7 A delivery without a location skips the distance check.** *Proved (new):* `place_order` with `p_lat = null` accepts any address for the smallest fee.
+- [ ] **2.8 A patient in Cairo can not save the place.** *Proved (new):* `save_location` says "This place is outside Alexandria", but the site covers Cairo too.
 
 ## Phase 3: medicine safety and privacy
 - [ ] **3.1 Medicines learned from the web are visible before the admin checks them.** *Read.* The patient sees a small note
