@@ -1,12 +1,12 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call, sendPhoto, photoUrl } from '../api.js?v=67';
-import { $, $$, esc, pill, when, ago, clock, readImage, values, toast, busy, modal, closeModal, filePick } from '../ui.js?v=67';
-import { pushCard } from '../push.js?v=67';
-import { icon } from '../icons.js?v=67';
-import { hoursField, wireHours, readHours, pharmacyFields, licenseField, pinField, pinMap } from './common.js?v=67';
-import { egp } from './patient.js?v=67';
-import { medPhoto } from '../photo.js?v=67';
-import { findColumns, readStockFile, rowsToSave } from '../stockfile.js?v=67';
+import { call, sendPhoto, photoUrl } from '../api.js?v=68';
+import { $, $$, esc, pill, when, ago, clock, readImage, values, toast, busy, modal, closeModal, filePick } from '../ui.js?v=68';
+import { pushCard } from '../push.js?v=68';
+import { icon } from '../icons.js?v=68';
+import { hoursField, wireHours, readHours, pharmacyFields, licenseField, pinField, pinMap } from './common.js?v=68';
+import { egp } from './patient.js?v=68';
+import { medPhoto } from '../photo.js?v=68';
+import { findColumns, readStockFile, rowsToSave } from '../stockfile.js?v=68';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
@@ -300,6 +300,7 @@ function checkFile(box, cells, list) {
     $('#save').onclick = e => busy(e.target, async () => {
       const s = await call('upload_stock', { p_columns: ['medicine_id', ...COLUMNS], p_rows: ticked() });
       box.innerHTML = `<div class="stats"><div class="stat"><b style="color:var(--ok)">${s.updated}</b><span>medicines updated</span></div></div>
+        ${s.held ? `<div class="note small" style="margin-bottom:10px">${icon('ticket', 15)} <span>Some of these are held for open orders, so we took that amount out of what is free to sell.</span></div>` : ''}
         ${s.bad_rows.length || s.not_matched ? `<div class="note small"><span>These were not saved:</span> <bdi data-noi18n>${[...s.bad_rows, ...s.not_matched_rows].map(esc).join(', ')}</bdi></div>` : ''}`;
     });
   };

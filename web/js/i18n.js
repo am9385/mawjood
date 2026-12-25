@@ -162,6 +162,8 @@ const D = {
   'Choose the column': 'اختار العمود', 'Column of the medicine name': 'عمود اسم الدواء', 'Column of the quantity': 'عمود الكمية',
   'Choose the column of the name and the column of the quantity.': 'اختار عمود الاسم وعمود الكمية.',
   'The amounts in the file are read as whole packs. A medicine that is not in the file stays as it is.': 'الكميات في الملف بتتقري علب كاملة. والدواء اللي مش في الملف بيفضل زي ما هو.',
+  'Some of these are held for open orders, so we took that amount out of what is free to sell.': 'جزء من دول محجوز لطلبات مفتوحة، فخصمنا الكمية دي من المتاح للبيع.',
+  'This account already has a confirmed email.': 'الحساب ده عليه إيميل متأكد خلاص.',
   'We are not sure about these': 'دول مش متأكدين منهم', 'Tick only the rows where the medicine, the strength and the form are the same.': 'علّم بس على السطور اللي فيها نفس الدواء ونفس التركيز ونفس الشكل.',
   'The quantity of these is not clear, so they were left out:': 'كمية دول مش واضحة، فسيبناهم:', 'These were not saved:': 'دول ماتحفظوش:', 'medicines updated': 'دواء اتحدث',
   'No medicine of Mawjood was found in this file. Check the column of the name.': 'مالقيناش أي دواء من قايمة موجود في الملف ده. راجع عمود الاسم.',

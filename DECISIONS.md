@@ -118,3 +118,13 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 - Two possible medicines ("Concor 10 tab": 10 mg or 10 tablets?) are not guessed. A minus or a text as the quantity is left out and shown.
 - Rows of the same medicine (batches, old and new price) are added together. A part of a pack becomes strips when the medicine is sold in strips.
 - Less than 3 packs is "Low". A medicine that is not in the file is not changed: a missing row does not prove that it is out of stock.
+
+## 4B.1 Second review
+- An alternative needs a written dose on both sides (mg, mcg, IU, %, ...). "21 tablets", "Combination" or "15 g" of a cream is the size of the pack, so these medicines get no alternative at all.
+- Only known forms count as "by mouth". An ampoule, a solution, a nebuliser liquid and any new form fit only the same form. Missing a possible alternative is better than a wrong one.
+- One database function (`_same_medicine`) now decides this for the search and for the prescription.
+- The file of a pharmacy program counts the shelf, so the amount held for open orders (also those on the way) is taken out of it. Our own template asks for what is free to sell, so nothing is taken out there.
+- When the whole amount is held, the medicine leaves the search, and a cancelled order brings it back.
+- The email of an account can be added once. Changing a confirmed email is not possible yet; it would need the password and a code to the old address.
+- Known and accepted: the limits of the codes are per account and per address, not for the whole site, so many fake accounts could use up the 300 free emails of a day. A photo that was
+  uploaded more than a day ago and is used in an order in the same second as the clean-up can be lost; then the patient sends it again.

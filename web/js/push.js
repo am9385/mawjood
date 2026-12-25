@@ -1,8 +1,8 @@
 // "Notifications on this phone": the button, and the subscription of this browser (web push).
-import { call, pushKey } from './api.js?v=67';
-import { $, toast, busy } from './ui.js?v=67';
-import { icon } from './icons.js?v=67';
-import { getLang } from './i18n.js?v=67';
+import { call, pushKey } from './api.js?v=68';
+import { $, toast, busy } from './ui.js?v=68';
+import { icon } from './icons.js?v=68';
+import { getLang } from './i18n.js?v=68';
 
 const can = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const isIphone = () => /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;

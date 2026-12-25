@@ -91,6 +91,22 @@ what is done, what is blocked, what he must do, the decisions he should check.
   Find the columns, match the names, and show the result before saving. **Decision:** only a row whose name, strength, form and kind of release agree is ticked;
   a doubt waits for the pharmacist, and another strength is never matched.
 
+## Phase 4B: before the first visit
+Asked by the owner on 25 December 2026. For this phase he allowed commits on `dev` and `git push` of `dev` only.
+- [x] **4B.1 A fresh review** of everything between `main` and `dev`: security, roles, medicine safety, orders and stock. Every problem gets a test that fails first, then the fix.
+- [ ] **4B.2 Rehearsal of the live update** on a separate local database: migrations 001 to 033, data like the real one (accounts, open orders, old photos), then 034 to the last.
+  Nothing is lost and the old orders still work.
+- [ ] **4B.3 `index.ts` of `account`, `photos` and `push` never ran in Deno.** Run them locally if Deno is here. If not, do not download it: `BLOCKED:`.
+- [ ] **4B.4 `docs/launch.md`**: the steps of the launch in order, how to check each one, and how to go back.
+- [ ] **4B.5 Local load test** of search and orders, with written numbers. Fix what is slow.
+- [ ] **4B.6 A switch for the admin that hides the medicine photos of other sites**, in case the permission (3.5) does not come. No photo is deleted.
+- [ ] **4B.7 Ten different shapes of stock reports** through the upload. Fix every wrong match; a strength must never match another strength.
+- [ ] **4B.8 A full walk** as patient, pharmacist and admin, Arabic and English, at 360 px, with a report of what was tried and what was not.
+
+### Ideas that wait for the pharmacists (do not build before the visits, see `docs/pharmacy-plan.md`)
+- The pharmacist answers "I have it / I do not have it" when somebody searches, for pharmacies without a program.
+- A short list of 20 or 30 scarce medicines in place of the whole stock.
+
 ## Phase 5: launch [OWNER]: do not start any of this
 - [ ] **5.1** The owner says the course grade is out.
 - [ ] **5.2** A backup of the live database, then a second Supabase project for testing, then the new migrations there, then live. Each step with his yes.

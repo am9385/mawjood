@@ -1,12 +1,13 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription, learnMedicine, sendPhoto } from '../api.js?v=67';
-import { openTag, $, $$, esc, toast, busy, readImage } from '../ui.js?v=67';
-import { askAi } from './account.js?v=67';
-import { icon } from '../icons.js?v=67';
-import { medPhoto } from '../photo.js?v=67';
-import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=67';
-import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=67';
+import { call, session, readPrescription, learnMedicine, sendPhoto } from '../api.js?v=68';
+import { openTag, $, $$, esc, toast, busy, readImage } from '../ui.js?v=68';
+import { askAi } from './account.js?v=68';
+import { icon } from '../icons.js?v=68';
+import { medPhoto } from '../photo.js?v=68';
+import { swapAmount } from '../amount.js?v=68';
+import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=68';
+import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=68';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null, how: 'pickup', address: '' };
@@ -278,7 +279,7 @@ function drawPlan() {
   $('#back').onclick = () => { rx.plan = null; drawList(); };
   $$('[data-swap]').forEach(b => (b.onclick = () => busy(b, async () => {
     const it = itemOf(Number(b.dataset.swap));
-    Object.assign(it, { medicine_id: Number(b.dataset.to), unit: 'pack', sure: true, written: it.written });
+    Object.assign(it, { ...swapAmount(it, byId(it.medicine_id), byId(Number(b.dataset.to))), medicine_id: Number(b.dataset.to), sure: true });
     rx.plan = await call('prescription_plan', { p_items: rx.items.filter(i => i.medicine_id).map(i => ({ medicine_id: i.medicine_id, qty: i.qty, unit: i.unit })), p_lat: loc.lat, p_lng: loc.lng });
     toast('Changed. Here are the pharmacies again.'); drawPlan();
   })));

@@ -1,5 +1,5 @@
 // Small helpers used by all pages.
-import { report, BROKEN } from './api.js?v=67';
+import { report, BROKEN } from './api.js?v=68';
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
