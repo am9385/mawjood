@@ -760,3 +760,16 @@ td .ar { text-align: left; }
 .open-tag{display:inline-block;font-weight:600;font-size:13px}
 .open-tag.on,.result .facts .open-tag.on{color:#11774A}
 .open-tag.off,.result .facts .open-tag.off{color:#8A5A00}
+
+/* privacy, my account */
+.foot { text-align: center; padding: 8px 16px 28px; font-size: 14px; }
+.foot a { display: inline-block; padding: 12px; color: var(--muted); }
+a.who { text-decoration: none; color: inherit; border-radius: 999px; }
+.agree { display: flex; align-items: flex-start; gap: 10px; margin: 16px 0 4px; font-weight: 400; line-height: 1.5; }
+.agree input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; }
+.privacy-list { margin: 0; display: grid; gap: 14px; }
+.privacy-list dt { font-weight: 700; }
+.privacy-list dd { margin: 2px 0 0; color: var(--muted); max-width: 70ch; }
+section.panel + section.panel { margin-top: 16px; }
+section.panel h2 { margin-top: 0; }
+section.panel p { max-width: 70ch; }

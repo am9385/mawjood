@@ -1,9 +1,9 @@
 // Pages for visitors: home, log in, create account, the code from the email, forgot password, register a pharmacy.
-import { pub, call, session, account, mailReady, NO_MAIL } from '../api.js?v=55';
-import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=55';
-import { icon } from '../icons.js?v=55';
-import { areaOptions, pharmacyFields, licenseField, pinField, pinMap, wireHours, readHours } from './common.js?v=55';
-import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=55';
+import { pub, call, session, account, mailReady, NO_MAIL } from '../api.js?v=57';
+import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=57';
+import { icon } from '../icons.js?v=57';
+import { areaOptions, pharmacyFields, licenseField, pinField, pinMap, wireHours, readHours } from './common.js?v=57';
+import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=57';
 
 const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
 const PENDING = 'mawjood.pendingQuery';
@@ -139,6 +139,9 @@ const codeInput = (required = '') => `<label for="cd">Code from the email</label
         class="code-input" ${required}>`;
 const spamHint = '<p class="hint">Not there after a minute? Look in the spam folder too.</p>';
 
+// opens in a new tab, so what was written in the form stays
+const agreeField = `<label class="check agree"><input type="checkbox" name="agree" required> <span><span>I agree that Mawjood saves my data as written in</span> <a href="#/privacy" target="_blank">the privacy page</a></span></label>`;
+
 export function register(el) {
   el.innerHTML = `<div class="auth">
     <div class="side"><h1>Create a patient account</h1><p class="sub">We send a 6-digit code to your email to open the account.
@@ -151,6 +154,7 @@ export function register(el) {
       <label for="ar">Your district</label><select id="ar" name="area">${areaOptions(DEFAULT_PLACE)}</select>
       <label for="pw">Password</label><input id="pw" name="password" type="password" minlength="8" autocomplete="new-password" required>
       <div class="hint">At least 8 characters.</div>
+      ${agreeField}
       <button type="submit">Create account</button>
       <div class="auth-links"><span class="muted">Already have an account?</span><a href="#/login">Log in</a></div>
     </form></div>`;
@@ -294,6 +298,7 @@ export function registerPharmacy(el) {
       ${licenseField(true)}</div>
   </div>
   ${pinField}
+  ${agreeField}
   <button type="submit" style="margin-top:14px">Send registration</button></form>`;
   const place = pinMap(), form = $('#f'); wireHours(form);
   $('#f').onsubmit = e => {

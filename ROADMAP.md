@@ -68,7 +68,7 @@ what is done, what is blocked, what he must do, the decisions he should check.
 - [x] **3.2 Prescription photos of orders are kept for ever** inside the database. *Read.* Move them to private storage and delete them some time after the order
   closes. The same question for license images. **Decision:** delete order photos 30 days after the order closes and license images of rejected
   pharmacies after 90 days. Private Supabase Storage bucket, a local folder as its copy in `dev`.
-- [ ] **3.3 Privacy page and consent**: what is saved (phone, location, searches, prescription), why, how long, how to delete an account.
+- [x] **3.3 Privacy page and consent**: what is saved (phone, location, searches, prescription), why, how long, how to delete an account.
   The prescription photo goes to Google Gemini: the patient must know before he sends it.
 - [ ] **3.4 [OWNER] A pharmacist checks** the alternatives rules and the warnings. This needs a real pharmacist, not an AI. Prepare a 1-page list of the rules with examples for him.
 - [ ] **3.5 [OWNER] Right to use** the prices and photos that come from public web pages.

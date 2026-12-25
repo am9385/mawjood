@@ -1,14 +1,15 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call, learnMedicine, sendPhoto } from '../api.js?v=55';
-import { $, $$, esc, pill, ago, when, clock, openTag, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=55';
-import { icon } from '../icons.js?v=55';
-import { makeMap, pinIcon, meIcon } from './common.js?v=55';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=55';
-import { RADII, ALL_CITY_KM } from '../config.js?v=55';
-import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=55';
+import { call, learnMedicine, sendPhoto } from '../api.js?v=57';
+import { $, $$, esc, pill, ago, when, clock, openTag, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=57';
+import { icon } from '../icons.js?v=57';
+import { makeMap, pinIcon, meIcon } from './common.js?v=57';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=57';
+import { RADII, ALL_CITY_KM } from '../config.js?v=57';
+import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=57';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
+addEventListener('mawjood:leave', () => Object.assign(state, { radius: ALL_CITY_KM, last: null, query: '' }));
 const callBtn = p => `<a class="btn small" href="tel:${esc(p)}">${icon('phone', 16)} Call the pharmacy</a>`;
 const radiusText = r => (r >= ALL_CITY_KM ? `all ${myCity()}` : `${r} km`);
 const radiusLabel = (r, t) => (r >= ALL_CITY_KM ? `All ${myCity()}` : t);

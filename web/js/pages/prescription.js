@@ -1,15 +1,17 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription, learnMedicine, sendPhoto } from '../api.js?v=55';
-import { openTag, $, $$, esc, toast, busy, readImage } from '../ui.js?v=55';
-import { icon } from '../icons.js?v=55';
-import { medPhoto } from '../photo.js?v=55';
-import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=55';
-import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=55';
+import { call, session, readPrescription, learnMedicine, sendPhoto } from '../api.js?v=57';
+import { openTag, $, $$, esc, toast, busy, readImage } from '../ui.js?v=57';
+import { askAi } from './account.js?v=57';
+import { icon } from '../icons.js?v=57';
+import { medPhoto } from '../photo.js?v=57';
+import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=57';
+import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=57';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null, how: 'pickup', address: '' };
 try { rx.address = localStorage.getItem('mawjood.address') || ''; } catch { /* private mode */ }          // kept while the patient moves between pages
+addEventListener('mawjood:leave', () => Object.assign(rx, { photo: '', items: [], plan: null, how: 'pickup', address: '' }));
 const norm = t => String(t || '').toLowerCase().trim();
 const byId = id => CATALOG.find(m => m.id === id);
 
@@ -34,17 +36,19 @@ function step(n) { $$('.rx-steps li').forEach(li => { const s = Number(li.datase
 function drawPhoto() {
   step(1);
   $('#rx-body').innerHTML = `<div class="card rx-drop">
-      <label class="rx-file" for="rxf">${rx.photo ? `<img src="${rx.photo}" alt="Your prescription">` : `${icon('camera', 34)}<b>Choose or take a photo</b><span>The writing must be clear. The photo is only used to read the medicines.</span>`}
+      <label class="rx-file" for="rxf">${rx.photo ? `<img src="${rx.photo}" alt="Your prescription">` : `${icon('camera', 34)}<b>Choose or take a photo</b><span>The writing must be clear. Cover the names on the prescription.</span>`}
         <input id="rxf" type="file" accept="image/*" hidden></label>
       <div class="row" style="margin-top:14px"><button id="read" ${rx.photo ? '' : 'disabled'}>${icon('search', 18)} Read the prescription</button>
         <button class="ghost" id="hand">Add the medicines by hand</button></div>
       <p class="hint" style="margin-top:12px">Reading takes up to a minute. You check the list before anything is sent to a pharmacy.</p>
+      <p class="hint"><span>Google Gemini reads the photo.</span> <a href="#/privacy">Your privacy</a></p>
 </div>`;
   $('#rxf').onchange = async e => {
     try { rx.photo = await readImage(e.target.files[0], 1600); drawPhoto(); } catch (err) { toast(err.message, true); }
   };
   $('#hand').onclick = () => { rx.items = []; drawList(); };
   $('#read').onclick = e => busy(e.currentTarget, async () => {
+    if (!(await call('my_account')).ai_consent && !await askAi()) return;
     $('#read').innerHTML = `<span class="spin"></span> Reading the prescription…`;
     try {
       const res = await readPrescription(rx.photo);

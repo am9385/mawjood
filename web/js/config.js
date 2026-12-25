@@ -1,6 +1,8 @@
 // Public settings of the Supabase project. The publishable key is safe to put in the browser:
 // the tables are closed by row level security and only the backend functions can be called.
 export const SUPABASE_URL = 'https://kbwukivhvnqwiosixrzg.supabase.co';
+// where a user writes about his data (an email or a phone); the privacy page shows it when it is not empty
+export const CONTACT = '';
 export const SUPABASE_KEY = 'sb_publishable_guAB-tYYleyeKwCVisBSJw_FtZi3HWI';
 
 // Mawjood covers two cities, Alexandria and Cairo. These are the districts the patient can search from

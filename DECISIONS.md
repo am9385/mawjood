@@ -70,3 +70,12 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 - Only JPG, PNG and WebP up to 3 MB, and the first bytes must match the type. 30 photos a day for one user.
 - Old photos in the database move to the bucket by themselves, a few at a time. The sample licenses are drawings (SVG) and stay in the database.
 - On the live server the clean-up runs every hour with pg_cron and pg_net (both free). The local copy has no pg_net, so that part was never run.
+
+## 3.3 Privacy page, consent, deleting an account
+- Times: address of an order 30 days after it closed; name and exact place of a search 90 days; notifications 90 days; codes 7 days. The database does it once an hour. The page and the database must be changed together.
+- A new account needs the tick "I agree". There is no way to make an account on the site without it, so the date of the account is the date of the agreement. Old accounts did not tick it.
+- The photo of a prescription goes to Gemini only after the patient agreed (saved in the database, checked there too). The page says openly that on the free plan Google may keep and look at the photo.
+- Deleting an account needs the password and no open orders. The orders stay without a name, because the pharmacy (or the patient, when a pharmacy goes) still needs its history. The phone number is free again at once.
+- The admin and the shared demo accounts can not be deleted.
+- Log out also clears the address, the place, the last search and the prescription photo from this phone.
+- `CONTACT` in web/js/config.js is empty: the owner chooses an email or phone for questions about data, and the page shows it.

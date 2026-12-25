@@ -1,14 +1,15 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js?v=55';
-import { $, esc, toast, passwordToggles, closeModal } from './ui.js?v=55';
-import { icon } from './icons.js?v=55';
-import * as publicPages from './pages/public.js?v=55';
-import * as patient from './pages/patient.js?v=55';
-import { prescription } from './pages/prescription.js?v=55';
-import * as pharmacist from './pages/pharmacist.js?v=55';
-import * as admin from './pages/admin.js?v=55';
-import { notifications } from './pages/common.js?v=55';  // pharmacist inbox
-import { getLang, setLang, startI18n } from './i18n.js?v=55';
+import { session, call } from './api.js?v=57';
+import { $, esc, toast, passwordToggles, closeModal } from './ui.js?v=57';
+import { icon } from './icons.js?v=57';
+import * as publicPages from './pages/public.js?v=57';
+import * as patient from './pages/patient.js?v=57';
+import { prescription } from './pages/prescription.js?v=57';
+import * as pharmacist from './pages/pharmacist.js?v=57';
+import * as admin from './pages/admin.js?v=57';
+import { privacy, myAccount, leave } from './pages/account.js?v=57';
+import { notifications } from './pages/common.js?v=57';  // pharmacist inbox
+import { getLang, setLang, startI18n } from './i18n.js?v=57';
 
 const ROUTES = {
   '/': { page: publicPages.home },
@@ -20,6 +21,8 @@ const ROUTES = {
   '/register-pharmacy': { page: publicPages.registerPharmacy },
   '/email': { page: publicPages.addEmail },                                  // an account without an email adds one
   '/phone': { page: publicPages.phone },                                     // messages of the shared demo numbers
+  '/privacy': { page: privacy },
+  '/account': { login: true, page: myAccount },                              // patient and pharmacist: the name at the top opens it
 
   '/patient/search': { role: 'patient', page: patient.search },
   '/patient/prescription': { role: 'patient', page: prescription },
@@ -92,8 +95,8 @@ function drawHeader(path) {
   $('#nav').innerHTML = menu.map(m => link(m, false)).join('');
   $('#tabbar').innerHTML = s ? menu.map(m => link(m, true)).join('') : '';
   $('#userbox').innerHTML = s
-    ? `<div class="who"><span class="avatar" aria-hidden="true">${esc((s.name || '?').trim()[0].toUpperCase())}</span>
-        <span class="who-text"><b>${esc(s.name)}</b><span>${esc(s.role)}</span></span></div>
+    ? `<${s.role === 'admin' ? 'div' : 'a href="#/account" title="My account"'} class="who"><span class="avatar" aria-hidden="true">${esc((s.name || '?').trim()[0].toUpperCase())}</span>
+        <span class="who-text"><b>${esc(s.name)}</b><span>${esc(s.role)}</span></span></${s.role === 'admin' ? 'div' : 'a'}>
        <button class="ghost small" id="logout" title="Log out">${icon('logout', 17)}<span class="hide-sm">Log out</span></button>`
     : '';
   const ar = getLang() === 'ar';                              // language switch, for everyone
@@ -104,7 +107,7 @@ function drawHeader(path) {
   if (lo) lo.onclick = async () => {
     try { await call('logout'); } catch { /* already logged out */ }
     const wasAdmin = s.role === 'admin';
-    session.clear(); toast('You logged out.'); location.hash = wasAdmin ? '#/admin' : '#/login';
+    toast('You logged out.'); leave(wasAdmin ? '#/admin' : '#/login');
   };
 }
 
@@ -121,6 +124,7 @@ async function render() {
     location.hash = s ? '#' + HOME[s.role] : (route.role === 'admin' ? '#/admin' : '#/login');
     return;
   }
+  if (route.login && (!s || s.role === 'admin')) { location.hash = s ? '#' + HOME[s.role] : '#/login'; return; }
   if (path === '/admin' && s && s.role !== 'admin') {          // the admin link never lets a patient or pharmacist in:
     try { await call('logout'); } catch { /* already ended */ } // their session ends and the admin log in shows
     session.clear(); render(); return;
