@@ -57,3 +57,8 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 
 ## 2.6 Rejected pharmacy
 - The same account corrects everything and sends it again. The admin sees the earlier reason. The old license photo can stay if it was right.
+
+## 3.1 Medicines that are not checked yet
+- The patient sees the medicine, the pharmacies that have it and their phone, but no order button. The database refuses the order too.
+- Nothing is suggested instead of it either, because its active ingredient is not checked. "Tell me when it is back" waits until the admin checked it.
+- "Save" in the admin's medicine window means checked (as before).

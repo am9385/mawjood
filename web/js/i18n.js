@@ -492,6 +492,10 @@ const D = {
   'Save the times': 'احفظ المواعيد',
   'Saved. Patients see the new times now.': 'اتحفظ. المرضى شايفين المواعيد الجديدة.',
   'Sent again after a rejection. The reason was:': 'اتبعت تاني بعد رفض. السبب كان:',
+  'Our team is still checking this medicine, so it can not be ordered yet.': 'فريقنا لسه بيراجع الدواء ده، فمش ممكن يتطلب دلوقتي.',
+  'You can call the pharmacy, and we suggest other medicines only after the check.': 'تقدر تكلّم الصيدلية، والبدايل بنقترحها بعد المراجعة بس.',
+  'We tell you when a pharmacy has it and our team has checked it.': 'هنقولك لما صيدلية يبقى عندها الدواء وفريقنا يكون راجعه.',
+  'New in Mawjood, not checked yet': 'جديد على موجود ولسه ماتراجعش',
   // new words go above this line
 };
 

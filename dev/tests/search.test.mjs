@@ -1,4 +1,4 @@
-import { dbTest, assert, fails, PATIENT, PHARMACIST, HERE } from './helper.mjs';
+import { dbTest, assert, fails, PATIENT, PHARMACIST, ADMIN, HERE } from './helper.mjs';
 
 const medicine = (sql, x) => sql(`insert into medicines (trade_name, active_ingredient, strength, form, on_market) values ($1, 'Testium', $2, $3, true) returning id`,
   x.name, x.strength ?? '10 mg', x.form ?? 'Tablets').then(r => r[0].id);
@@ -51,4 +51,37 @@ dbTest('a stock file updates the rows it matches and names the others', async ({
     { trade_name: 'abimol', strength: '500 MG', status: 'Available', quantity: 7 }, { trade_name: 'Nothing', strength: '1 mg', status: 'low', quantity: 1 }] });
   assert.equal(r.updated, 1); assert.deepEqual(r.not_matched_rows, ['Nothing 1 mg']);
   assert.equal((await call('stock_list', { p_token, p_query: 'Abimol' }))[0].quantity, 7);
+});
+
+dbTest('a medicine from the web that nobody checked: visible, but no order, no suggestion and no alert', async t => {
+  const p_token = await t.token(PATIENT), admin = await t.token(ADMIN), pha = await t.token(PHARMACIST);
+  const x = await t.shelf('Abimol 500 mg', 10);
+  const fresh = async (name, o) => { const id = await medicine(t.sql, { name, ...o }); await t.sql('update medicines set auto_added = true, needs_review = true where id = $1', id); return id; };
+  const known = await medicine(t.sql, { name: 'Testol' }), web = await fresh('Webol'), web20 = await fresh('Webstrong', { strength: '20 mg' });
+  for (const id of [web, web20]) await t.call('set_stock', { p_token: pha, p_medicine: id, p_status: 'available', p_quantity: 5 });
+  const search = p_medicine => t.call('search_medicine', { p_token, p_query: '', p_medicine, ...HERE, p_radius_km: 50 });
+  const plan = id => t.call('prescription_plan', { p_token, p_items: [{ medicine_id: id, qty: 1, unit: 'pack' }], ...HERE });
+  const order = () => t.call('place_order', { p_token, ...x.order, p_medicine: web });
+
+  const seen = await search(web);
+  assert.equal(seen.medicine.needs_review, true); assert.equal(seen.results.length, 1);
+  await fails(order(), /still checking this medicine/);
+  // never suggested, and nothing is suggested from its unchecked ingredient
+  const r = await search(known); assert.deepEqual([r.alternatives, r.other_strengths], [[], []]);
+  const p = (await plan(known)).missing[0]; assert.deepEqual([p.alternatives, p.other_strengths], [[], []]);
+  const w = await plan(web);
+  assert.equal(w.items[0].found, false); assert.equal(w.missing[0].reason, 'not_checked'); assert.deepEqual(w.missing[0].alternatives, []);
+  await t.sql("insert into medicine_lookups (patient_id, query, note, ok) select id, 'zzztest', 'ingredient: Testium', false from users where phone = $1", PATIENT);
+  assert.deepEqual((await t.call('lookup_hint', { p_token, p_query: 'zzztest' })).same, [known]);
+
+  // an alert waits for the check: the patient is told only when he can really order it
+  await t.sql("insert into alerts (patient_id, medicine_id, lat, lng, radius_km) select id, $2, 31.2, 29.9, 50 from users where phone = $1", PATIENT, web);
+  const told = async () => (await t.call('my_notifications', { p_token })).filter(n => /Webol is available/.test(n.title)).length;
+  await t.call('set_stock', { p_token: pha, p_medicine: web, p_status: 'out', p_quantity: 0 });
+  await t.call('set_stock', { p_token: pha, p_medicine: web, p_status: 'available', p_quantity: 5 });
+  assert.equal(await told(), 0);
+  await t.call('save_medicine', { p_token: admin, p_id: web, p_trade: 'Webol', p_active: 'Testium', p_strength: '10 mg', p_form: 'Tablets', p_rx: false, p_price: 20 });
+  assert.equal(await told(), 1);
+  await order();
+  assert.deepEqual((await search(known)).alternatives.map(a => a.id), [web]);
 });

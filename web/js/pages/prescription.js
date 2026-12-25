@@ -1,11 +1,11 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription, learnMedicine } from '../api.js?v=53';
-import { openTag, $, $$, esc, toast, busy, readImage } from '../ui.js?v=53';
-import { icon } from '../icons.js?v=53';
-import { medPhoto } from '../photo.js?v=53';
-import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=53';
-import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=53';
+import { call, session, readPrescription, learnMedicine } from '../api.js?v=54';
+import { openTag, $, $$, esc, toast, busy, readImage } from '../ui.js?v=54';
+import { icon } from '../icons.js?v=54';
+import { medPhoto } from '../photo.js?v=54';
+import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=54';
+import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=54';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null, how: 'pickup', address: '' };
@@ -252,12 +252,13 @@ function drawPlan() {
   }
   if (p.missing.length) {
     html += `<h2 class="rx-sub">Not found ${p.missing.length > 1 ? `(${p.missing.length})` : ''}</h2>` + p.missing.map(ms => `<div class="card rx-miss">
-      <div><b>${esc(ms.trade_name)} ${esc(ms.strength)}</b> <span class="pill-no">${ms.reason === 'off_market' ? 'Not on the market now' : 'No pharmacy in Egypt on Mawjood has it now'}</span></div>
+      <div><b>${esc(ms.trade_name)} ${esc(ms.strength)}</b> <span class="pill-no">${ms.reason === 'off_market' ? 'Not on the market now' : ms.reason === 'not_checked' ? 'New in Mawjood, not checked yet' : 'No pharmacy in Egypt on Mawjood has it now'}</span></div>
       ${ms.alternatives.length ? `<p class="small" style="margin:10px 0 6px"><b>Same active ingredient and strength:</b></p><ul class="rx-alts">${ms.alternatives.map(a => `<li>
           <span><b>${esc(a.trade_name)} ${esc(a.strength)}</b> <span class="muted small">${esc(a.form)}</span>${a.price != null ? ` · <span>${egp(a.price)}</span>` : ''}</span>
           <span class="muted small">${a.pharmacy ? `Nearest: <span data-noi18n>${esc(a.pharmacy)}</span>, ${govText(a.governorate)}${Number(a.distance_km) < 10 ? Number(a.distance_km).toFixed(1) : Math.round(a.distance_km)} km` : 'not available now'}</span>
           <button class="ghost small" data-swap="${ms.medicine_id}" data-to="${a.id}">Use this instead</button></li>`).join('')}</ul>
           <p class="hint">Ask your doctor or pharmacist before you change the medicine.</p>`
+        : ms.reason === 'not_checked' ? '<p class="muted small" style="margin:8px 0 0">Our team is still checking this medicine, so it can not be ordered yet.</p>'
         : '<p class="muted small" style="margin:8px 0 0">There is no other medicine with the same active ingredient and strength.</p>'}
       ${(ms.other_strengths || []).length ? `<p class="small" style="margin:10px 0 6px"><b>Same active ingredient, another strength</b></p>
         <p class="note small warn-note">${icon('warn', 14)} A different strength changes the dose. Use one only if your doctor says so.</p>

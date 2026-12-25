@@ -62,7 +62,7 @@ what is done, what is blocked, what he must do, the decisions he should check.
   gets "حلوان" instead of "Helwan" and stops with an error. Also in the submitted version. Give every option its value.
 
 ## Phase 3: medicine safety and privacy
-- [ ] **3.1 Medicines learned from the web are visible before the admin checks them.** *Read.* The patient sees a small note
+- [x] **3.1 Medicines learned from the web are visible before the admin checks them.** *Read.* The patient sees a small note
   ("Our team has not checked it yet"). **Decision:** patients can see it with the note, but nobody can
   order it and it is never suggested as an alternative before the admin checks it.
 - [ ] **3.2 Prescription photos of orders are kept for ever** inside the database. *Read.* Move them to private storage and delete them some time after the order

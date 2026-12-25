@@ -1,14 +1,15 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call, learnMedicine } from '../api.js?v=53';
-import { $, $$, esc, pill, ago, when, clock, openTag, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=53';
-import { icon } from '../icons.js?v=53';
-import { makeMap, pinIcon, meIcon } from './common.js?v=53';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=53';
-import { RADII, ALL_CITY_KM } from '../config.js?v=53';
-import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=53';
+import { call, learnMedicine } from '../api.js?v=54';
+import { $, $$, esc, pill, ago, when, clock, openTag, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=54';
+import { icon } from '../icons.js?v=54';
+import { makeMap, pinIcon, meIcon } from './common.js?v=54';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=54';
+import { RADII, ALL_CITY_KM } from '../config.js?v=54';
+import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=54';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
+const callBtn = p => `<a class="btn small" href="tel:${esc(p)}">${icon('phone', 16)} Call the pharmacy</a>`;
 const radiusText = r => (r >= ALL_CITY_KM ? `all ${myCity()}` : `${r} km`);
 const radiusLabel = (r, t) => (r >= ALL_CITY_KM ? `All ${myCity()}` : t);
 
@@ -189,6 +190,7 @@ function draw() {
           <div><dt>Sold by the strip</dt><dd>${med.strips_per_pack ? `Yes, ${med.strips_per_pack} strips in a pack` : 'No, whole pack only'}</dd></div></dl>
         ${priceBox(med)}
         ${med.auto_added ? `<p class="hint learned-note">${icon('search', 14)} Added to Mawjood from the web when a patient searched for it.${med.needs_review ? ' Our team has not checked it yet.' : ''}</p>` : ''}</div></article>`;
+  const checking = med.needs_review ? `<div class="note" style="margin:0 0 16px">${icon('shield', 17)} <span>Our team is still checking this medicine, so it can not be ordered yet.</span> <span>You can call the pharmacy, and we suggest other medicines only after the check.</span></div>` : '';
   const wirePack = () => wireGallery($('.med-card-big'), med);
   if (!results.length) {                                                     // 8.1 - 8.3, 17.1, 38.1 - 38.3
     setTimeout(() => wirePack());
@@ -203,9 +205,9 @@ function draw() {
             : a.nearest_name ? `Nearest: <span data-noi18n>${esc(a.nearest_name)}</span>, ${govText(a.nearest_gov)}${Math.round(a.nearest_km)} km` : 'No pharmacy has it now'}</div></div>
         ${btn}</div>`;
     const useBtn = a => `<button class="small ${a.pharmacies_nearby || a.nearest_name ? '' : 'ghost'}" data-alt="${a.id}" data-name="${esc(a.trade_name + ' ' + a.strength)}">${a.pharmacies_nearby || a.nearest_name ? 'Use this instead' : 'Open'}</button>`;
-    out.innerHTML = head + `<div class="notfound">
+    out.innerHTML = head + checking + `<div class="notfound">
       <div class="panel nf-head"><h3>${offMarket ? `${esc(med.trade_name)} is not on the market in Egypt now` : `No pharmacy ${place} has ${esc(med.trade_name)} now`}</h3>
-        <p class="muted">${offMarket ? 'Pharmacies can not get it at the moment.' : 'Here is what a pharmacist would tell you: first a medicine with the same active ingredient near you, then the same medicine in other cities.'}</p></div>
+        <p class="muted">${offMarket ? 'Pharmacies can not get it at the moment.' : med.needs_review ? 'We tell you when a pharmacy has it and our team has checked it.' : 'Here is what a pharmacist would tell you: first a medicine with the same active ingredient near you, then the same medicine in other cities.'}</p></div>
       ${near.length ? `<div class="panel pharmacist"><h3>${icon('store', 18)} The pharmacist's suggestion</h3>
         <p class="note small" style="margin:4px 0 12px">"We don't have ${esc(med.trade_name)}, but we have the same medicine under another name": ${esc(med.active_ingredient)} ${esc(med.strength)}. Ask your doctor or pharmacist before you change the medicine.</p>
         ${near.map(a => altRow(a, useBtn(a))).join('')}</div>` : ''}
@@ -215,11 +217,11 @@ function draw() {
           <div style="flex:1;min-width:0"><strong>${esc(f.name)}</strong> <span class="gov-tag">${esc(f.governorate)}</span>
             <div class="muted small">${esc(f.address)}</div>
             <div class="small">${f.outside ? `${icon('truck', 14)} Shipping <span>${egp(f.ship_fee)}</span> · arrives in ${daysText(f.ship_days)}` : `${icon('store', 14)} In ${esc(f.governorate)}, outside your search distance`}</div></div>
-          <button class="small" data-far="${i}">${f.outside ? 'Order with shipping' : 'Reserve'}</button></div>`).join('')}</div>` : ''}
+          ${med.needs_review ? callBtn(f.phone) : `<button class="small" data-far="${i}">${f.outside ? 'Order with shipping' : 'Reserve'}</button>`}</div>`).join('')}</div>` : ''}
       ${notNear.length ? `<div class="panel"><h3>Same active ingredient and strength</h3>
         <p class="muted small" style="margin-top:2px">Not near you now${notNear.some(a => a.nearest_name) ? ', but here is where they are' : ''}.</p>
         ${notNear.map(a => altRow(a, useBtn(a))).join('')}</div>` : ''}
-      ${!near.length && !notNear.length ? `<div class="panel"><h3>Same active ingredient and strength</h3><p class="muted">There is no other medicine with ${esc(med.active_ingredient)} ${esc(med.strength)} in our list.</p></div>` : ''}
+      ${!near.length && !notNear.length && !med.needs_review ? `<div class="panel"><h3>Same active ingredient and strength</h3><p class="muted">There is no other medicine with ${esc(med.active_ingredient)} ${esc(med.strength)} in our list.</p></div>` : ''}
       ${others.length ? `<div class="panel"><h3>Same active ingredient, another strength</h3>
         <p class="note small warn-note" style="margin:4px 0 12px">${icon('warn', 15)} A different strength changes the dose. Use one only if your doctor says so.</p>
         ${others.map(a => altRow(a, `<button class="small ghost" data-alt="${a.id}" data-name="${esc(a.trade_name + ' ' + a.strength)}">Open</button>`)).join('')}</div>` : ''}
@@ -246,7 +248,7 @@ function draw() {
   }
   const where = whereName();
   setTimeout(() => wirePack());
-  out.innerHTML = head + `<div class="result-meta"><span class="muted"><b style="color:var(--ink)">${results.length}
+  out.innerHTML = head + checking + `<div class="result-meta"><span class="muted"><b style="color:var(--ink)">${results.length}
       ${results.length === 1 ? 'pharmacy has' : 'pharmacies have'} it</b> in ${radiusText(state.radius)}, nearest to ${esc(where)} first.</span>
       <span class="spacer"></span>
       <div class="seg view-toggle" role="group" aria-label="View">
@@ -260,7 +262,7 @@ function draw() {
             <span>${icon('phone', 15)}${esc(r.phone)}</span></div>
           <div class="facts"><span>Stock updated ${ago(r.updated_at)}</span>
             ${r.outdated ? `<span class="warn-text">${icon('warn', 15)}Stock may be outdated</span>` : ''}</div>
-          <div class="actions"><button class="small" data-res="${i}">${icon('ticket', 16)} Reserve</button>
+          <div class="actions">${med.needs_review ? callBtn(r.phone) : `<button class="small" data-res="${i}">${icon('ticket', 16)} Reserve</button>`}
             <button class="ghost small" data-dir="${i}">${icon('route', 16)} Directions</button>
             <button class="small text" data-rep="${i}">Report wrong stock</button></div></div></article>`).join('')}</div>
       <div class="map-col"><div id="map"></div></div></div>`;
