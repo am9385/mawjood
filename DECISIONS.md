@@ -92,3 +92,8 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 - Log out turns notifications off for that phone. 5 phones for one user.
 - On the live server the database calls the function with pg_net after a new message. The local server looks every 3 seconds.
 - Without the two keys the button does not show, and everything else works as before.
+
+## 4.2 Installable app
+- Only one page is stored on the phone: offline.html ("no internet"). Stock, orders and code always come from the internet, so nobody orders from old data and nobody stays on an old version.
+- The installed app is Arabic by name and opens the same site. "Add to the home screen" is on the page "My account" (Chrome), and as a hint for the iPhone.
+- When offline.html changes, the number in web/sw.js (mawjood-1) goes up.

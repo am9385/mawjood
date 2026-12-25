@@ -1,12 +1,12 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call, learnMedicine, sendPhoto } from '../api.js?v=61';
-import { $, $$, esc, pill, ago, when, clock, openTag, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=61';
-import { pushCard } from '../push.js?v=61';
-import { icon } from '../icons.js?v=61';
-import { makeMap, pinIcon, meIcon } from './common.js?v=61';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=61';
-import { RADII, ALL_CITY_KM } from '../config.js?v=61';
-import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=61';
+import { call, learnMedicine, sendPhoto } from '../api.js?v=62';
+import { $, $$, esc, pill, ago, when, clock, openTag, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=62';
+import { pushCard } from '../push.js?v=62';
+import { icon } from '../icons.js?v=62';
+import { makeMap, pinIcon, meIcon } from './common.js?v=62';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=62';
+import { RADII, ALL_CITY_KM } from '../config.js?v=62';
+import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=62';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };

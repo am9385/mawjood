@@ -526,7 +526,7 @@ const D = {
   'We use the free plan of Gemini. Google may keep the photo, and people at Google may look at it to improve their products. Cover the names on the prescription before you take the photo.': 'إحنا على الخطة المجانية من Gemini. جوجل ممكن تحتفظ بالصورة، وموظفين عندها ممكن يشوفوها عشان يحسّنوا منتجاتهم. غطّي الأسامي اللي على الروشتة قبل ما تصوّرها.',
   'When a medicine is not in our list, only its name goes to Gemini to look for it on the web.': 'لو الدواء مش في القائمة عندنا، اسمه بس هو اللي بيروح لـ Gemini عشان يدوّر عليه على النت.',
   'Who helps us run the site': 'مين بيساعدنا نشغّل الموقع',
-  'The data is saved at Supabase, emails go out through Brevo, and the maps come from OpenStreetMap, which also gets your place when you use "My current location", to write the street name. Medicine photos open from dwaprices.com and chefaa.com. Phone notifications go encrypted through Google, Apple, Mozilla or Microsoft, and never name the medicine. We do not sell your data and we show no ads.': 'البيانات محفوظة عند Supabase، والإيميلات بتتبعت عن طريق Brevo، والخرايط من OpenStreetMap، وبيوصلها مكانك كمان لما تختار «مكاني دلوقتي» عشان تكتب اسم الشارع. وصور الأدوية بتتفتح من dwaprices.com وchefaa.com. وإشعارات الموبايل بتعدّي متشفرة على جوجل أو أبل أو موزيلا أو مايكروسوفت، ومافيهاش اسم الدواء. مابنبيعش بياناتك ومابنعرضش إعلانات.',
+  'The data is saved at Supabase, emails go out through Brevo, and the maps come from OpenStreetMap, which also gets your place when you use "My current location", to write the street name. When you ask for the way to a pharmacy, both places go to the route service OSRM. Medicine photos open from dwaprices.com and chefaa.com. Phone notifications go encrypted through Google, Apple, Mozilla or Microsoft, and never name the medicine. We do not sell your data and we show no ads.': 'البيانات محفوظة عند Supabase، والإيميلات بتتبعت عن طريق Brevo، والخرايط من OpenStreetMap، وبيوصلها مكانك كمان لما تختار «مكاني دلوقتي» عشان تكتب اسم الشارع. ولما تطلب الطريق للصيدلية، مكانك ومكانها بيروحوا لخدمة OSRM. وصور الأدوية بتتفتح من dwaprices.com وchefaa.com. وإشعارات الموبايل بتعدّي متشفرة على جوجل أو أبل أو موزيلا أو مايكروسوفت، ومافيهاش اسم الدواء. مابنبيعش بياناتك ومابنعرضش إعلانات.',
   'Delete your account': 'امسح حسابك',
   'You can delete it at any time from "My account". Your name, phone, email, place, alerts and photos are deleted. The pharmacy keeps only the medicine and the date of old orders, without your name.': 'تقدر تمسحه في أي وقت من «حسابي». اسمك وموبايلك وإيميلك ومكانك وتنبيهاتك وصورك بيتمسحوا. الصيدلية بيفضل عندها الدواء وتاريخ الطلبات القديمة بس، من غير اسمك.',
   'My account': 'حسابي',
@@ -570,6 +570,10 @@ const D = {
   'You hear about a new order at once, also when the site is closed.': 'هتعرف بالطلب الجديد على طول، حتى والموقع مقفول.',
   'You hear when your order moves or your medicine is back, also when the site is closed.': 'هتعرف لما طلبك يتحرك أو دواك يرجع، حتى والموقع مقفول.',
   'Messages about your orders and your pharmacy.': 'رسايل عن طلباتك وصيدليتك.',
+  'Mawjood on your home screen': 'موجود على الشاشة الرئيسية',
+  'Opens like an app, without the store and without taking space.': 'يفتح زي أي تطبيق، من غير متجر ومن غير ما ياخد مساحة.',
+  'Add it': 'ضيفه',
+  'In Safari: Share, then "Add to Home Screen".': 'من Safari: مشاركة، وبعدين «إضافة إلى الشاشة الرئيسية».',
   // new words go above this line
 };
 

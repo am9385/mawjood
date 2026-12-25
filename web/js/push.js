@@ -1,13 +1,26 @@
 // "Notifications on this phone": the button, and the subscription of this browser (web push).
-import { call, pushKey } from './api.js?v=61';
-import { $, toast, busy } from './ui.js?v=61';
-import { icon } from './icons.js?v=61';
-import { getLang } from './i18n.js?v=61';
+import { call, pushKey } from './api.js?v=62';
+import { $, toast, busy } from './ui.js?v=62';
+import { icon } from './icons.js?v=62';
+import { getLang } from './i18n.js?v=62';
 
 const can = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const isIphone = () => /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone;
 export const worker = () => ('serviceWorker' in navigator ? navigator.serviceWorker.register('sw.js').catch(() => null) : Promise.resolve(null));
 const current = async () => (can() ? (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription() ?? null : null);
+
+// "Add to the phone": Chrome gives the event once, the page "My account" shows the button
+let install = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; });
+addEventListener('appinstalled', () => { install = null; });
+export function installCard(box) {
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;
+  const card = (text, button = '') => { box.innerHTML = `<div class="panel push-card">${icon('pin', 22)}<div><strong>Mawjood on your home screen</strong><p class="muted small">${text}</p></div>${button}</div>`; };
+  if (install) {
+    card('Opens like an app, without the store and without taking space.', '<button class="small" id="install">Add it</button>');
+    $('#install').onclick = async () => { install.prompt(); await install.userChoice; install = null; box.innerHTML = ''; };
+  } else if (isIphone()) card('In Safari: Share, then "Add to Home Screen".');
+}
 
 async function turnOn(key) {
   if (await Notification.requestPermission() !== 'granted') throw new Error('Notifications are blocked. Allow them for this site in the browser settings.');

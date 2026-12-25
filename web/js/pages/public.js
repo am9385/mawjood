@@ -1,9 +1,9 @@
 // Pages for visitors: home, log in, create account, the code from the email, forgot password, register a pharmacy.
-import { pub, call, session, account, mailReady, NO_MAIL } from '../api.js?v=61';
-import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=61';
-import { icon } from '../icons.js?v=61';
-import { areaOptions, pharmacyFields, licenseField, pinField, pinMap, wireHours, readHours } from './common.js?v=61';
-import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=61';
+import { pub, call, session, account, mailReady, NO_MAIL } from '../api.js?v=62';
+import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=62';
+import { icon } from '../icons.js?v=62';
+import { areaOptions, pharmacyFields, licenseField, pinField, pinMap, wireHours, readHours } from './common.js?v=62';
+import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=62';
 
 const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
 const PENDING = 'mawjood.pendingQuery';

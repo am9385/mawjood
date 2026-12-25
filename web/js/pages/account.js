@@ -1,10 +1,10 @@
 // Privacy page (open for everybody) and "My account" of a patient or pharmacist: AI permission and deleting the account.
 // The times on the privacy page are done by the database (043_privacy.sql, 042_private_photos.sql): change both together.
-import { call, session } from '../api.js?v=61';
-import { $, esc, when, toast, busy, modal, closeModal } from '../ui.js?v=61';
-import { icon } from '../icons.js?v=61';
-import { pushOff } from '../push.js?v=61';
-import { CONTACT } from '../config.js?v=61';
+import { call, session } from '../api.js?v=62';
+import { $, esc, when, toast, busy, modal, closeModal } from '../ui.js?v=62';
+import { icon } from '../icons.js?v=62';
+import { pushOff, installCard } from '../push.js?v=62';
+import { CONTACT } from '../config.js?v=62';
 
 const rows = list => `<dl class="privacy-list">${list.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>`;
 
@@ -23,7 +23,7 @@ export function privacy(el) {
       <p>We use the free plan of Gemini. Google may keep the photo, and people at Google may look at it to improve their products. Cover the names on the prescription before you take the photo.</p>
       <p>When a medicine is not in our list, only its name goes to Gemini to look for it on the web.</p></section>
     <section class="panel"><h2>Who helps us run the site</h2>
-      <p>The data is saved at Supabase, emails go out through Brevo, and the maps come from OpenStreetMap, which also gets your place when you use "My current location", to write the street name. Medicine photos open from dwaprices.com and chefaa.com. Phone notifications go encrypted through Google, Apple, Mozilla or Microsoft, and never name the medicine. We do not sell your data and we show no ads.</p></section>
+      <p>The data is saved at Supabase, emails go out through Brevo, and the maps come from OpenStreetMap, which also gets your place when you use "My current location", to write the street name. When you ask for the way to a pharmacy, both places go to the route service OSRM. Medicine photos open from dwaprices.com and chefaa.com. Phone notifications go encrypted through Google, Apple, Mozilla or Microsoft, and never name the medicine. We do not sell your data and we show no ads.</p></section>
     <section class="panel"><h2>Delete your account</h2>
       <p>You can delete it at any time from "My account". Your name, phone, email, place, alerts and photos are deleted. The pharmacy keeps only the medicine and the date of old orders, without your name.</p>
       ${s && s.role !== 'admin' ? `<a class="btn ghost" href="#/account">${icon('user', 17)} My account</a>` : ''}
@@ -54,10 +54,12 @@ export async function myAccount(el) {
     ${u.role === 'patient' ? `<section class="panel"><h2>Google Gemini reads my prescriptions</h2>
       <p class="muted" id="ai-now">${u.ai_consent ? 'You agreed. You can take it back at any time.' : 'Not allowed. We ask you when you want us to read a prescription.'}</p>
       ${u.ai_consent ? '<button class="ghost" id="ai-off">Do not allow it any more</button>' : ''}</section>` : ''}
+    <div id="install-box"></div>
     <section class="panel"><h2>Delete the account</h2>
       <p class="muted">${u.role === 'pharmacist' ? 'Your pharmacy leaves the search, and its stock, your name, phone and license are deleted. Patients keep their old orders.'
     : 'Your name, phone, email, place, alerts and photos are deleted. Old orders stay at the pharmacy without your name.'} This can not be undone.</p>
       ${u.demo ? '<p class="hint">A shared demo account can not be deleted.</p>' : `<button class="danger" id="del">Delete my account</button>`}</section>`;
+  installCard($('#install-box'));
   if ($('#ai-off')) $('#ai-off').onclick = e => busy(e.currentTarget, async () => { await call('set_ai_consent', { p_agree: false }); toast('Saved.'); myAccount(el); });
   if ($('#del')) $('#del').onclick = () => {
     const box = modal(`<h2>Delete the account for ever?</h2><p>Write your password to confirm. This can not be undone.</p>

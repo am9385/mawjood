@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#1B3A8C">
+  <title>موجود</title>
+  <style>
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; background: #f5f7fc; color: #16264f; font: 17px/1.7 system-ui, "Segoe UI", Tahoma, sans-serif; text-align: center; }
+    main { padding: 24px; max-width: 360px; }
+    h1 { font-size: 26px; line-height: 1.4; margin: 20px 0 8px; } p { margin: 0 0 24px; color: #4b5876; }
+    button { font: inherit; font-weight: 700; color: #fff; background: #1B3A8C; border: 0; border-radius: 999px; min-height: 50px; padding: 10px 34px; cursor: pointer; }
+    button:focus-visible { outline: 3px solid #F4C430; outline-offset: 3px; }
+  </style>
+</head>
+<body>
+  <main>
+    <svg width="84" height="84" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="#1B3A8C"/><path d="M32 11c-8.6 0-15.5 6.8-15.5 15.3C16.5 38 32 53 32 53s15.5-15 15.5-26.7C47.5 17.8 40.6 11 32 11z" fill="#F4C430"/><rect x="28.6" y="18.5" width="6.8" height="16" rx="1.6" fill="#1B3A8C"/><rect x="24" y="23.1" width="16" height="6.8" rx="1.6" fill="#1B3A8C"/></svg>
+    <h1 id="t">مفيش إنترنت</h1>
+    <p id="d">موجود محتاج إنترنت عشان يعرف مين عنده الدواء دلوقتي. شغّل الواي فاي أو البيانات، والصفحة هتفتح لوحدها.</p>
+    <button id="b">جرّب تاني</button>
+  </main>
+  <script>
+    let en = false; try { en = localStorage.getItem('mawjood.lang') === 'en'; } catch { /* private mode */ }
+    if (en) {
+      document.documentElement.lang = 'en'; document.documentElement.dir = 'ltr'; document.title = 'Mawjood';
+      document.getElementById('t').textContent = 'No internet';
+      document.getElementById('d').textContent = 'Mawjood needs the internet to know who has the medicine now. Turn on Wi-Fi or mobile data, and the page opens by itself.';
+      document.getElementById('b').textContent = 'Try again';
+    }
+    document.getElementById('b').onclick = () => location.reload();
+    addEventListener('online', () => location.reload());
+  </script>
+</body>
+</html>
