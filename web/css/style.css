@@ -623,7 +623,7 @@ td .ar { text-align: left; }
   .rx-grid { grid-template-columns: 1fr; }
   .rx-side { position: static; order: -1; }
   .rx-item { flex-wrap: wrap; }
-  .rx-qty { width: 100%; padding-inline-start: 52px; }
+  .rx-qty { width: 100%; flex-wrap: wrap; }
 }
 .rx-ph .ltr { white-space: nowrap; }
 .rx-privacy { display: flex; gap: 6px; align-items: flex-start; justify-content: center; }

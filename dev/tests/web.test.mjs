@@ -72,3 +72,30 @@ test('every option of a list has its own value', () => {
   }
   assert.deepEqual(bad, []);
 });
+
+test('the small state labels and the distance in "available again" are Arabic too', () => {
+  const missing = [];
+  for (const f of files('web/js', /\.js$/)) for (const [, t] of fs.readFileSync(f, 'utf8').matchAll(/pill\('[^']*', '([^']+)'\)/g)) {
+    const shown = t.charAt(0).toUpperCase() + t.slice(1);                        // pill() writes the first letter as a capital
+    if (!translate(shown)) missing.push(shown);
+  }
+  assert.deepEqual(missing, []);
+  const text = translate('Concor is now available at Test Pharmacy, 1 Test St (0.1 km from you).');
+  assert.match(text, /0\.1 كم/); assert.doesNotMatch(text, /km from you/);
+});
+
+test('every notification the system sends has an Arabic text', () => {
+  const missing = [
+    'Test Pharmacy was approved. Patients can find it now. Update your stock to receive orders.', 'Reason: الصورة مش واضحة', 'Reason: The photo is not clear',
+    '1 pack of Concor 5 mg, pickup.', '2 strips of Concor 5 mg, pickup.', '3 packs of Concor 5 mg, delivery to 1 Test St, floor 2.', '1 pack of Concor 5 mg, shipping to 1 Test St, floor 2, Alexandria.',
+    'Test Pharmacy is preparing your order of Concor for delivery. Give the code 1234 to the delivery person.',
+    'Test Pharmacy (Cairo) is preparing your order of Concor. It arrives in 2 days. Give the code 1234 to the courier.', 'Test Pharmacy (Cairo) is preparing your order of Concor. It arrives in 1 day. Give the code 1234 to the courier.',
+    'Test Pharmacy is keeping Concor for you. Pickup code: 1234. Please pick it up within 2 hours.', 'Your order of Concor was shipped from Test Pharmacy. It arrives in 2 days.',
+    'Your order of Concor left Test Pharmacy and is on the way to you.', 'Test Pharmacy cancelled your order of Concor. Reason: sold out', 'Thank you. Your order was delivered.', 'Thank you. Your reservation was picked up.',
+    'Your order of Concor ended, because Test Pharmacy was a sample pharmacy. You paid nothing. Please order from another pharmacy.', 'The order of Concor ended, because it came from a demo account. The amount is back in your stock.',
+    'You did not pick up your reservation in time.', 'Your order of Concor ended, because Test Pharmacy did not send it in 24 hours. You paid nothing. Please order from another pharmacy.',
+    'The order of Concor ended, because it was not sent in 24 hours. The amount is back in your stock.',
+    'Pharmacy approved', 'Registration rejected', 'Picked up', 'Delivered', 'New order', 'Order confirmed', 'Shipped', 'On the way', 'Order cancelled', 'Order ended', 'Reservation expired', 'Concor is available',
+  ].filter(t => !/[\u0621-\u064a]{3}/.test((translate(t) || '').replace('الصورة مش واضحة', '')));
+  assert.deepEqual(missing, []);
+});

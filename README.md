@@ -69,7 +69,7 @@ web/  HTML + CSS + JavaScript   --rpc-->  Postgres functions (backend)  -->  Pos
   medicines) and Fulfilment (pickup, delivery or shipping fee), `prescription_plan` = PrescriptionManager,
   `send_out`, `cancel_order` and `confirm_pickup` = ReservationManager,
   `expire_old` = ExpiryManager (runs every 5 minutes with pg_cron, expires pickup orders after 2 opening hours).
-  The later migrations (003 to 048) add features on top and replace the older versions of these functions.
+  The later migrations (003 to 052) add features on top and replace the older versions of these functions.
 * **Database** (`supabase/migrations/001_schema.sql`): 17 tables. Row level security is on and there are no
   policies, so the browser can not read or change any table directly. Only the backend functions can.
   Passwords are hashed with bcrypt (pgcrypto).
@@ -136,7 +136,7 @@ There is no SMS: codes go by email.
 
 1. Create a free Supabase project. In the SQL editor run `001_schema.sql`, `002_backend.sql` and `003_cron.sql`, then
    `supabase/seed/demo_data.sql`, then all the other files of `supabase/migrations/` in the order of their numbers
-   (`004` to `048`). The seed must come before `004`, because the later files move and extend the demo data.
+   (`004` to `052`). The seed must come before `004`, because the later files move and extend the demo data.
    Deploy the edge functions with JWT verification off, and add their secrets. Each part works only with its secret, the rest works without it:
    `account` (`MAIL_KEY` and `MAIL_FROM` from a free Brevo account: new accounts and password reset), `photos` (no secret),
    `push` (`VAPID_PUBLIC` and `VAPID_PRIVATE`, made by `node dev/push-keys.mjs`), `read-prescription` and `learn-medicine` (`GEMINI_API_KEY`).

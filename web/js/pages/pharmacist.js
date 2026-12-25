@@ -1,12 +1,12 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call, sendPhoto, photoUrl } from '../api.js?v=70';
-import { $, $$, esc, pill, when, ago, clock, readImage, values, toast, busy, modal, closeModal, filePick } from '../ui.js?v=70';
-import { pushCard } from '../push.js?v=70';
-import { icon } from '../icons.js?v=70';
-import { hoursField, wireHours, readHours, pharmacyFields, licenseField, pinField, pinMap } from './common.js?v=70';
-import { egp } from './patient.js?v=70';
-import { medPhoto } from '../photo.js?v=70';
-import { findColumns, pickSheet, readStockFile, rowsToSave } from '../stockfile.js?v=70';
+import { call, sendPhoto, photoUrl } from '../api.js?v=76';
+import { $, $$, esc, pill, when, ago, clock, readImage, values, toast, busy, modal, closeModal, filePick } from '../ui.js?v=76';
+import { pushCard } from '../push.js?v=76';
+import { icon } from '../icons.js?v=76';
+import { hoursField, wireHours, readHours, pharmacyFields, licenseField, pinField, pinMap } from './common.js?v=76';
+import { egp } from './patient.js?v=76';
+import { medPhoto } from '../photo.js?v=76';
+import { findColumns, pickSheet, readStockFile, rowsToSave, typedFits } from '../stockfile.js?v=76';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
@@ -166,7 +166,8 @@ export async function stock(el, params) {                                    // 
   const { p, html } = await pharmacyBanner();
   const q = params.q || '';
   const cat = params.c || '';
-  const [all, meds] = await Promise.all([call('stock_list', { p_query: q }), call('list_medicines', { p_query: '' }, false)]);
+  let [all, meds] = await Promise.all([call('stock_list', { p_query: q }), call('list_medicines', { p_query: '' }, false)]);
+  if (q && !all.length) all = (await call('stock_list', { p_query: '' })).filter(s => typedFits(q, s));   // "Concor 5"
   const catOf = Object.fromEntries(meds.map(m => [m.id, m.category]));
   const medOf = Object.fromEntries(meds.map(m => [m.id, m]));
   const cats = [...new Set(meds.map(m => m.category).filter(Boolean))].sort();

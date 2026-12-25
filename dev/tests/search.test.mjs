@@ -1,4 +1,5 @@
 import { dbTest, assert, fails, PATIENT, PHARMACIST, ADMIN, HERE } from './helper.mjs';
+import { typedMedicine, typedFits } from '../../web/js/stockfile.js';
 
 const medicine = (sql, x) => sql(`insert into medicines (trade_name, active_ingredient, strength, form, on_market) values ($1, 'Testium', $2, $3, true) returning id`,
   x.name, x.strength ?? '10 mg', x.form ?? 'Tablets').then(r => r[0].id);
@@ -101,4 +102,13 @@ dbTest('a slow-release medicine is never offered for the normal one, or the othe
   assert.ok((await names('Diamicron MR', '60 mg')).includes('Diamicron MR'));     // two slow ones, another strength with the warning
   const slowNames = (await sql('select trade_name from medicines where _slow(trade_name, price_pack)')).map(m => m.trade_name);
   assert.deepEqual([...new Set(slowNames)].sort(), ['C-Retard', 'Depakine Chrono', 'Diamicron MR', 'Glucophage XR', 'Natrilix SR', 'Omnic']);
+});
+
+dbTest('a name typed with its strength finds that medicine, and never another strength', async t => {
+  const list = await t.call('list_medicines', { p_query: '' }), found = q => { const m = typedMedicine(q, list); return m ? m.trade_name + ' ' + m.strength : null; };
+  for (const [q, want] of [['Panadol 500', 'Panadol 500 mg'], ['panadol 500 mg', 'Panadol 500 mg'], ['Concor 5', 'Concor 5 mg'], ['concor5', 'Concor 5 mg'], ['كونكور ٥ مجم', 'Concor 5 mg'], ['كونكور 10', 'Concor 10 mg'],
+    ['Augmentin 1g', 'Augmentin 1 g'], ['Augmentin 1000', 'Augmentin 1 g'], ['Voltaren 75', 'Voltaren 75 mg/3 ml'], ['Glucophage XR 1000', 'Glucophage XR 1000 mg']]) assert.equal(found(q), want, q);
+  for (const q of ['Concor 2.5', 'Concor 2,5 mg', 'Janumet 50/500', 'Nothing 5', 'Concor', '', '500']) assert.equal(found(q), null, q);
+  const typing = q => list.filter(m => typedFits(q, m)).map(m => m.trade_name + ' ' + m.strength).sort();
+  assert.deepEqual(typing('concor 5'), ['Concor 5 mg', 'Concor Plus 5/12.5 mg']); assert.deepEqual(typing('كونكور ١٠'), ['Concor 10 mg']); assert.deepEqual(typing('concor 2.5'), []); assert.deepEqual(typing(' '), []);
 });

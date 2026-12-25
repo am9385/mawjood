@@ -1,12 +1,13 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call, learnMedicine, sendPhoto } from '../api.js?v=70';
-import { $, $$, esc, pill, ago, when, clock, openTag, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=70';
-import { pushCard } from '../push.js?v=70';
-import { icon } from '../icons.js?v=70';
-import { makeMap, pinIcon, meIcon } from './common.js?v=70';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=70';
-import { RADII, ALL_CITY_KM } from '../config.js?v=70';
-import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=70';
+import { call, learnMedicine, sendPhoto } from '../api.js?v=76';
+import { $, $$, esc, pill, ago, when, clock, openTag, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=76';
+import { pushCard } from '../push.js?v=76';
+import { icon } from '../icons.js?v=76';
+import { makeMap, pinIcon, meIcon } from './common.js?v=76';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=76';
+import { RADII, ALL_CITY_KM } from '../config.js?v=76';
+import { typedMedicine, typedFits } from '../stockfile.js?v=76';
+import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=76';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
@@ -30,6 +31,7 @@ function suggest(q) {
     if (t.includes(n)) return 2;
     if (a.startsWith(n)) return 3;
     if (a.includes(n) || ar.includes(q.trim())) return 4;
+    if (typedFits(q, m)) return 5;                                             // "Concor 5"
     return 9;
   };
   return CATALOG.map(m => [score(m), m]).filter(([s]) => s < 9)
@@ -96,9 +98,10 @@ export async function search(el, params) {
   async function run(btn) {
     const q = qi.value.trim();
     if (!q) return;
-    const exact = state.medId && q === state.pickedLabel ? state.medId : null;
+    let exact = state.medId && q === state.pickedLabel ? state.medId : null;
     $('#out').innerHTML = '<div style="margin-top:18px"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>';
     await busy(btn, async () => {
+      if (!exact) exact = typedMedicine(q, await catalogReady)?.id ?? null;      // the server knows the names only, not "Concor 5 mg"
       state.last = await call('search_medicine', { p_query: exact ? '' : q, p_lat: state.lat, p_lng: state.lng, p_radius_km: state.radius, p_medicine: exact });
       state.query = q;
       draw();
@@ -204,7 +207,7 @@ function draw() {
         <div style="flex:1;min-width:0"><strong>${esc(a.trade_name)} ${esc(a.strength)}</strong>${a.name_ar ? ` <span class="ar" lang="ar">${esc(a.name_ar)}</span>` : ''}
           <div class="muted small"><span>${esc(a.form)}</span>${a.price != null ? ` · <span>${egp(a.price)}</span>` : ''}</div>
           <div class="small ${a.pharmacies_nearby ? 'ok-text' : 'muted'}">${a.pharmacies_nearby ? `${a.pharmacies_nearby} ${a.pharmacies_nearby === 1 ? 'pharmacy has' : 'pharmacies have'} it near you`
-            : a.nearest_name ? `Nearest: <span data-noi18n>${esc(a.nearest_name)}</span>, ${govText(a.nearest_gov)}${Math.round(a.nearest_km)} km` : 'No pharmacy has it now'}</div></div>
+            : a.nearest_name ? `Nearest: <bdi data-noi18n>${esc(a.nearest_name)}</bdi>, ${govText(a.nearest_gov)}${Math.round(a.nearest_km)} km` : 'No pharmacy has it now'}</div></div>
         ${btn}</div>`;
     const useBtn = a => `<button class="small ${a.pharmacies_nearby || a.nearest_name ? '' : 'ghost'}" data-alt="${a.id}" data-name="${esc(a.trade_name + ' ' + a.strength)}">${a.pharmacies_nearby || a.nearest_name ? 'Use this instead' : 'Open'}</button>`;
     out.innerHTML = head + checking + `<div class="notfound">

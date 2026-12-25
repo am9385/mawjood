@@ -225,3 +225,12 @@ export function rowsToSave(items) {
   for (const i of items) by.set(i.medicine.medicine_id, by.has(i.medicine.medicine_id) ? add(by.get(i.medicine.medicine_id), i) : i);
   return [...by.values()].map(i => ({ medicine_id: i.medicine.medicine_id, trade_name: i.medicine.trade_name, strength: i.medicine.strength, status: statusOf(i), quantity: i.packs, strips: i.strips }));
 }
+
+// ---- a name that a patient types with its strength: "Concor 5", "كونكور ٥ مجم" ----
+export const typedMedicine = (q, list) => (/\d/.test(clean(q)) ? matchRow(q, list)?.medicine ?? null : null);
+// while typing: every word starts a word of the medicine
+const parts = t => clean(t).replace(/(\d)(?=[a-z\u0621-\u064a])|([a-z\u0621-\u064a])(?=\d)/g, '$1$2 ').split(/[\s/]+/).filter(Boolean);
+export function typedFits(q, m) {
+  const words = parts(q), ours = parts([m.trade_name, m.name_ar, m.strength, m.form].join(' '));
+  return words.length > 0 && words.every(w => ours.some(o => (/^\d/.test(w) ? o === w : o.startsWith(w))));
+}

@@ -12,8 +12,8 @@ Read `README.md` for the features, the order rules and the fees. This file is wh
 - The course version was submitted at commit `a792abf` (main = anas-mohamed). PM1, PM2, the bonus report and the video are done.
 - The plan and its state are also on the private Trello board "Mawjood | موجود". The repository is public: never write the name of a pharmacy or a person in it.
 - The live database has migrations 001 to 033. Edge functions live: `read-prescription`, `learn-medicine`.
-- Phases 0 to 4 of `ROADMAP.md` are done on `dev` only: migrations 034 to 048 and the functions `account`, `photos`, `push` are **not live**.
-  Read the end of `PROGRESS.md` for what the owner must do first. Choices already made are in `DECISIONS.md`.
+- Phases 0 to 4B of `ROADMAP.md` are done on `dev` only (4B.3 and the [OWNER] items are blocked): migrations 034 to 052 and the functions `account`, `photos`, `push` are **not live**.
+  The steps of the launch are in `docs/launch.md`. Read the end of `PROGRESS.md` for what the owner must do first. Choices already made are in `DECISIONS.md`.
 - **The teacher may still be grading the live site.** Until the owner says the grade is out:
   - work on the branch `dev`; do not push to `main` or `anas-mohamed` (GitHub Pages publishes `main`);
   - do not apply migrations, deploy functions or change data on the live Supabase project. Use the local copy below.
@@ -45,7 +45,7 @@ dev\stop.cmd            stops Postgres
   `grep -n "function public.NAME(" supabase/migrations/*.sql`. For example `place_order` and `search_medicine` are not in 002.
 
 ## Rules for changes
-1. **Database**: never edit an old migration. Add the next number (`049_short_name.sql`). Test it with `dev\start.cmd reset dbonly`.
+1. **Database**: never edit an old migration. Add the next number (`053_short_name.sql`). Test it with `dev\start.cmd reset dbonly`.
 2. **New function**: `security definer set search_path = public, extensions`; start with `uid uuid := public._need(p_token, 'patient')` in declare
    (returns the user id; `_me` gives the whole user, any role); then `revoke all ... from public, anon, authenticated` and `grant execute ... to anon, authenticated`.
    Private helpers start with `_` and get no grant. If the arguments change, drop the old signature first.

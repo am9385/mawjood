@@ -113,3 +113,13 @@ test('changing a medicine for its alternative keeps the amount: strips do not be
   assert.deepEqual(swapAmount({ unit: 'pack', qty: 2 }, { strips_per_pack: 3 }, { strips_per_pack: 3 }), { unit: 'pack', qty: 2 });
   assert.deepEqual(swapAmount({ unit: 'strip', qty: 30 }, null, { strips_per_pack: null }), { unit: 'pack', qty: 10 });
 });
+test('another pack size: the patient gets the same number of tablets, and is told to check', () => {
+  const p = (price_pack, strips_per_pack = null) => ({ price_pack, strips_per_pack }), packs = (qty, a, b) => swapAmount({ unit: 'pack', qty }, a, b);
+  assert.deepEqual(packs(1, p('100 tabs', 10), p('50 tabs', 5)), { unit: 'pack', qty: 2, check: true });         // Eltroxin -> Euthyrox
+  assert.deepEqual(packs(2, p('14 f.c. tabs'), p('28 film-coated tablets', 2)), { unit: 'pack', qty: 1, check: true });
+  assert.deepEqual(packs(1, p('30 tablets', 3), p('28 capsules', 2)), { unit: 'pack', qty: 1, check: true });     // nearly the same: still one pack
+  assert.deepEqual(packs(6, p('100 tabs', 10), p('50 tabs', 5)), { unit: 'pack', qty: 10, check: true });         // 10 packs is the limit of an order
+  assert.deepEqual(packs(3, p('20 tabs'), p('20 f.c. tablets')), { unit: 'pack', qty: 3 });
+  assert.deepEqual(packs(3, p('120 ml syrup'), p('60 ml suspension')), { unit: 'pack', qty: 3, check: true });    // no tablets to count: keep the packs, but ask
+});
+

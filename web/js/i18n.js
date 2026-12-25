@@ -124,7 +124,7 @@ const D = {
 
   // notifications
   'Order updates and restock messages arrive here.': 'تحديثات الطلبات ورسايل رجوع الأدوية بتوصل هنا.', 'Restock alerts': 'تنبيهات رجوع الدواء',
-  'Medicine': 'الدواء', 'Area': 'المنطقة', 'Status': 'الحالة', 'Ends': 'بينتهي', 'Turn off': 'إيقاف', 'notified': 'اتبعت الإشعار', 'ended': 'انتهى',
+  'Medicine': 'الدواء', 'Area': 'المنطقة', 'Status': 'الحالة', 'Ends': 'بينتهي', 'Turn off': 'إيقاف', 'notified': 'اتبعت الإشعار', 'Notified': 'اتبعت الإشعار', 'Ended': 'انتهى', 'ended': 'انتهى',
   'No alerts.': 'مفيش تنبيهات.', 'No messages yet.': 'مفيش رسايل لسه.',
   'When a search finds nothing, press "Notify me when it is available" and we will tell you here when a pharmacy has it.':
     'لما البحث ميلاقيش حاجة، دوس "نبّهني لما يتوفر" وهنقولك هنا أول ما صيدلية يبقى عندها الدواء.',
@@ -263,6 +263,7 @@ const D = {
   'Nearest:': 'الأقرب:', 'Use this instead': 'استخدم ده بداله', 'Ask your doctor or pharmacist before you change the medicine.': 'اسأل دكتورك أو الصيدلي قبل ما تغير الدواء.',
   'Change the list': 'عدّل الليستة', 'Nothing to show.': 'مفيش حاجة.', 'Total at the pharmacy:': 'الإجمالي في الصيدلية:', 'Reserve it here': 'احجزه هنا',
   'Some of these medicines need a prescription. Add a photo of the prescription first.': 'فيه أدوية هنا محتاجة روشتة. ضيف صورة الروشتة الأول.',
+  'The new medicine comes in another pack size. Check the amount before you order.': 'الدواء الجديد علبته حجمها مختلف. راجع الكمية قبل ما تطلب.',
   'Changed. Here are the pharmacies again.': 'اتغير. دي الصيدليات تاني.', 'No connection. Check the internet and try again.': 'مفيش نت. اتأكد من الاتصال وجرب تاني.',
   'You can read up to 20 prescriptions a day. Add the medicines by hand instead.': 'تقدر تقرا لحد 20 روشتة في اليوم. ضيف الأدوية بنفسك.',
   'Add at least one medicine.': 'ضيف دواء واحد على الأقل.', 'A prescription can have up to 15 medicines.': 'الروشتة ممكن يكون فيها لحد 15 دواء بس.',
@@ -731,6 +732,7 @@ const P = [
   [/^(.+) accepted your reservation\. Your pickup code is (\d+)\.$/, m => `${m[1]} قبلت حجزك. كود الاستلام ${m[2]}.`],
   [/^(.+) rejected your reservation of (.+)\. Reason: (.*)$/, m => `${m[1]} رفضت حجزك لـ ${m[2]}. السبب: ${m[3]}`],
   [/^(.+) is available$/, m => `${m[1]} متوفر`],
+  [/^(.+) is now available at (.+) \(([\d.]+) km from you\)\.$/, m => `${m[1]} بقى متوفر في ${m[2]} (على بعد ${m[3]} كم منك).`],
   [/^(.+) is now available at (.+)$/, m => `${m[1]} بقى متوفر في ${m[2]}`],
   [/^(\d+) (packs?|strips?|pack\(s\)) of (.+) are waiting for your decision\.$/, m => `${unit(m[1], m[2])} من ${m[3]} مستنيين قرارك.`],
   [/^Mawjood: your verification code is (\d+)\. It expires in 5 minutes\.$/, m => `موجود: كود التأكيد ${m[1]}. صالح لمدة 5 دقايق.`],
@@ -791,6 +793,11 @@ const P = [
   [/^(.+) is keeping (.+) for you\. Pickup code: (\d+)\. Please pick it up within 2 hours\.$/, m => `${m[1]} حاجزة ${m[2]} ليك. كود الاستلام: ${m[3]}. استلمه خلال ساعتين.`],
   [/^Your order of (.+) left (.+) and is on the way to you\.$/, m => `طلبك من ${m[1]} خرج من ${m[2]} وفي الطريق ليك.`],
   [/^(.+) cancelled your order of (.+)\. Reason: (.*)$/, m => `${m[1]} لغت طلبك من ${m[2]}. السبب: ${m[3]}`],
+  [/^(.+) was approved\. Patients can find it now\. Update your stock to receive orders\.$/, m => `${m[1]} اتوافق عليها، والمرضى يقدروا يلاقوها دلوقتي. حدّث المخزن عشان تستقبل طلبات.`],
+  [/^Reason: (.+)$/, m => `السبب: ${m[1]}`],
+  [/^(\d+) (packs?|strips?) of (.+), shipping to (.+), (Alexandria|Cairo)\.$/, m => `${unit(m[1], m[2])} من ${m[3]}، شحن لـ ${m[4]}، ${tr(m[5])}.`],
+  [/^(.+) \((Alexandria|Cairo)\) is preparing your order of (.+)\. It arrives in (\d+) days?\. Give the code (\d+) to the courier\.$/, m => `${m[1]} (${tr(m[2])}) بتجهز طلبك من ${m[3]}. هيوصل في ${+m[4] === 1 ? 'يوم' : +m[4] === 2 ? 'يومين' : m[4] + ' أيام'}. ادّي الكود ${m[5]} لمندوب الشحن.`],
+  [/^Your order of (.+) was shipped from (.+)\. It arrives in (\d+) days?\.$/, m => `طلبك من ${m[1]} اتشحن من ${m[2]}. هيوصل في ${+m[3] === 1 ? 'يوم' : +m[3] === 2 ? 'يومين' : m[3] + ' أيام'}.`],
   [/^(\d+) (packs?|strips?) of (.+), (pickup|delivery to (.+))\.$/, m => `${unit(m[1], m[2])} من ${m[3]}، ${m[4] === 'pickup' ? 'استلام من الصيدلية' : 'توصيل لـ ' + m[5]}.`],
   [/^Location saved: (.+)$/, m => `المكان اتحفظ: ${m[1]}`],
   [/^The code of your order of (.+) changed\. The new code is (\d+)\.$/, m => `كود طلبك من ${m[1]} اتغيّر. الكود الجديد ${m[2]}.`],

@@ -157,3 +157,8 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 - "10 tab" alone is never read as 10 mg. Effervescent is never matched with a normal tablet.
 - When a report has the amount of the books and the counted amount, the counted one is used.
 - A row without a name belongs to the medicine above it only when the file has a column for the batch or the expiry date and that cell is filled. Subtotals have none, so they are not added.
+
+## 4B.8 Found in the full walk
+- Changing a medicine for one with another pack size keeps the number of tablets, rounded to whole packs, and the page asks the patient to check the amount.
+  When the tablets can not be counted (syrup), the number of packs stays and the page asks too.
+- A name typed with a strength is matched in the browser with the same strict rules as the stock file. Exactly that strength is found, or nothing: another strength is never opened.

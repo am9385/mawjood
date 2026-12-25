@@ -1,13 +1,14 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription, learnMedicine, sendPhoto } from '../api.js?v=70';
-import { openTag, $, $$, esc, toast, busy, readImage } from '../ui.js?v=70';
-import { askAi } from './account.js?v=70';
-import { icon } from '../icons.js?v=70';
-import { medPhoto } from '../photo.js?v=70';
-import { swapAmount } from '../amount.js?v=70';
-import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=70';
-import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=70';
+import { call, session, readPrescription, learnMedicine, sendPhoto } from '../api.js?v=76';
+import { openTag, $, $$, esc, toast, busy, readImage } from '../ui.js?v=76';
+import { askAi } from './account.js?v=76';
+import { icon } from '../icons.js?v=76';
+import { medPhoto } from '../photo.js?v=76';
+import { typedFits } from '../stockfile.js?v=76';
+import { swapAmount } from '../amount.js?v=76';
+import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=76';
+import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=76';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null, how: 'pickup', address: '' };
@@ -19,7 +20,7 @@ const byId = id => CATALOG.find(m => m.id === id);
 function find(q) {
   const n = norm(q);
   if (!n) return [];
-  return CATALOG.filter(m => norm(m.trade_name).includes(n) || norm(m.active_ingredient).includes(n) || (m.name_ar || '').includes(q.trim()))
+  return CATALOG.filter(m => norm(m.trade_name).includes(n) || norm(m.active_ingredient).includes(n) || (m.name_ar || '').includes(q.trim()) || typedFits(q, m))
     .sort((a, b) => (norm(b.trade_name).startsWith(n) - norm(a.trade_name).startsWith(n)) || a.trade_name.localeCompare(b.trade_name)).slice(0, 8);
 }
 
@@ -146,7 +147,7 @@ function drawList() {
   }));
   $('#newphoto').onclick = () => { rx.plan = null; drawPhoto(); };
   $('#plan').onclick = e => busy(e.currentTarget, async () => {
-    const items = rx.items.filter(i => i.medicine_id);
+    const items = rx.items.filter(i => i.medicine_id); rx.check = false;
     rx.plan = await call('prescription_plan', { p_items: items.map(i => ({ medicine_id: i.medicine_id, qty: i.qty, unit: i.unit })), p_lat: loc.lat, p_lng: loc.lng });
     drawPlan();
   });
@@ -243,7 +244,7 @@ function drawPlan() {
       ${n.local_alts.length ? `<p class="small" style="margin:10px 0 6px"><b>${icon('store', 15)} The pharmacist's suggestion: the same active ingredient and strength near you</b></p>
         <ul class="rx-alts">${n.local_alts.map(a => `<li>
           <span><b>${esc(a.trade_name)} ${esc(a.strength)}</b> <span class="muted small">${esc(a.form)}</span>${a.price != null ? ` · <span>${egp(a.price)}</span>` : ''}</span>
-          <span class="muted small"><span data-noi18n>${esc(a.pharmacy)}</span>, ${Number(a.distance_km).toFixed(1)} km</span>
+          <span class="muted small"><bdi data-noi18n>${esc(a.pharmacy)}</bdi>, ${Number(a.distance_km).toFixed(1)} km</span>
           <button class="small" data-swap="${n.medicine_id}" data-to="${a.id}">Use this instead</button></li>`).join('')}</ul>
         <p class="hint">Ask your doctor or pharmacist before you change the medicine.</p>` : ''}
       ${n.far.length ? `<p class="small" style="margin:10px 0 6px"><b>${icon('truck', 15)} ${n.local_alts.length ? 'Or the same medicine from another city' : 'The same medicine in other cities, nearest first'}</b></p>
@@ -260,7 +261,7 @@ function drawPlan() {
       <div><b>${esc(ms.trade_name)} ${esc(ms.strength)}</b> <span class="pill-no">${ms.reason === 'off_market' ? 'Not on the market now' : ms.reason === 'not_checked' ? 'New in Mawjood, not checked yet' : 'No pharmacy in Egypt on Mawjood has it now'}</span></div>
       ${ms.alternatives.length ? `<p class="small" style="margin:10px 0 6px"><b>Same active ingredient and strength:</b></p><ul class="rx-alts">${ms.alternatives.map(a => `<li>
           <span><b>${esc(a.trade_name)} ${esc(a.strength)}</b> <span class="muted small">${esc(a.form)}</span>${a.price != null ? ` · <span>${egp(a.price)}</span>` : ''}</span>
-          <span class="muted small">${a.pharmacy ? `Nearest: <span data-noi18n>${esc(a.pharmacy)}</span>, ${govText(a.governorate)}${Number(a.distance_km) < 10 ? Number(a.distance_km).toFixed(1) : Math.round(a.distance_km)} km` : 'not available now'}</span>
+          <span class="muted small">${a.pharmacy ? `Nearest: <bdi data-noi18n>${esc(a.pharmacy)}</bdi>, ${govText(a.governorate)}${Number(a.distance_km) < 10 ? Number(a.distance_km).toFixed(1) : Math.round(a.distance_km)} km` : 'not available now'}</span>
           <button class="ghost small" data-swap="${ms.medicine_id}" data-to="${a.id}">Use this instead</button></li>`).join('')}</ul>
           <p class="hint">Ask your doctor or pharmacist before you change the medicine.</p>`
         : ms.reason === 'not_checked' ? '<p class="muted small" style="margin:8px 0 0">Our team is still checking this medicine, so it can not be ordered yet.</p>'
@@ -268,18 +269,20 @@ function drawPlan() {
       ${(ms.other_strengths || []).length ? `<p class="small" style="margin:10px 0 6px"><b>Same active ingredient, another strength</b></p>
         <p class="note small warn-note">${icon('warn', 14)} A different strength changes the dose. Use one only if your doctor says so.</p>
         <ul class="rx-alts">${ms.other_strengths.map(a => `<li><span><b>${esc(a.trade_name)} ${esc(a.strength)}</b> <span class="muted small">${esc(a.form)}</span></span>
-          <span class="muted small">${a.pharmacy ? `<span data-noi18n>${esc(a.pharmacy)}</span>, ${govText(a.governorate)}${Math.round(a.distance_km)} km` : 'not available now'}</span></li>`).join('')}</ul>` : ''}
+          <span class="muted small">${a.pharmacy ? `<bdi data-noi18n>${esc(a.pharmacy)}</bdi>, ${govText(a.governorate)}${Math.round(a.distance_km)} km` : 'not available now'}</span></li>`).join('')}</ul>` : ''}
       ${ms.reason === 'not_available' ? (ms.alerted ? `<p class="ok-text small" style="margin:10px 0 0">${icon('alarm', 15)} We turned on an alert: you get a notification when any pharmacy on Mawjood has it.</p>`
         : `<button class="ghost small" data-alert="${ms.medicine_id}">${icon('alarm', 16)} Notify me when it is available</button>`) : ''}</div>`).join('');
   }
   if (!found && !p.missing.length) html += '<div class="empty">Nothing to show.</div>';
   html += `<div class="row" style="margin-top:18px"><button class="ghost" id="back">Change the list</button></div>`;
-  $('#rx-body').innerHTML = html;
+  $('#rx-body').innerHTML = (rx.check ? `<div class="note" role="status">${icon('warn', 17)} <span>The new medicine comes in another pack size. Check the amount before you order.</span></div>` : '') + html;
 
-  $('#back').onclick = () => { rx.plan = null; drawList(); };
+  $('#back').onclick = () => { rx.plan = null; rx.check = false; drawList(); };
   $$('[data-swap]').forEach(b => (b.onclick = () => busy(b, async () => {
     const it = itemOf(Number(b.dataset.swap));
-    Object.assign(it, { ...swapAmount(it, byId(it.medicine_id), byId(Number(b.dataset.to))), medicine_id: Number(b.dataset.to), sure: true });
+    const { unit, qty, check } = swapAmount(it, byId(it.medicine_id), byId(Number(b.dataset.to)));
+    rx.check = !!check || unit !== it.unit;
+    Object.assign(it, { unit, qty, medicine_id: Number(b.dataset.to), sure: true });
     rx.plan = await call('prescription_plan', { p_items: rx.items.filter(i => i.medicine_id).map(i => ({ medicine_id: i.medicine_id, qty: i.qty, unit: i.unit })), p_lat: loc.lat, p_lng: loc.lng });
     toast('Changed. Here are the pharmacies again.'); drawPlan();
   })));

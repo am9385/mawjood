@@ -1,10 +1,11 @@
 // Admin pages: verify pharmacies (5), medicine catalog (18), wrong-stock reports (19), shortage report (20).
-import { call, photoUrl } from '../api.js?v=70';
-import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=70';
-import { makeMap, pinIcon } from './common.js?v=70';
-import { unitText } from './patient.js?v=70';
-import { icon } from '../icons.js?v=70';
-import { medPhoto } from '../photo.js?v=70';
+import { call, photoUrl } from '../api.js?v=76';
+import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=76';
+import { makeMap, pinIcon } from './common.js?v=76';
+import { unitText } from './patient.js?v=76';
+import { icon } from '../icons.js?v=76';
+import { typedFits } from '../stockfile.js?v=76';
+import { medPhoto } from '../photo.js?v=76';
 
 export async function pharmacies(el) {                                       // 5.1 - 5.3
   const list = await call('pending_pharmacies');
@@ -54,7 +55,7 @@ export async function catalog(el, params) {                                  // 
   const n = t => String(t || '').toLowerCase();
   const toCheck = all.filter(m => m.needs_review).length;
   const list = all.filter(m => (cat === '_new' ? m.needs_review : !cat || m.category === cat) &&
-    (!q || n(m.trade_name).includes(n(q)) || n(m.active_ingredient).includes(n(q)) || (m.name_ar || '').includes(q)));
+    (!q || n(m.trade_name).includes(n(q)) || n(m.active_ingredient).includes(n(q)) || (m.name_ar || '').includes(q) || typedFits(q, m)));
   el.innerHTML = `<div class="page-head"><div><h1>Medicine catalog <span class="count">${all.length}</span></h1><p class="sub">Pharmacies can only stock medicines from this list. When a patient searches for a medicine that is not here, Mawjood finds it on the web and adds it.${toCheck ? ` <a href="#/admin/catalog?c=_new">${toCheck} new ${toCheck === 1 ? 'medicine needs' : 'medicines need'} a check.</a>` : ''}</p></div>
     <button id="add">${icon('pill', 17)} Add medicine</button></div>
     <form class="stock-search" id="sf" role="search"><input name="q" value="${esc(q)}" placeholder="Trade name, active ingredient or Arabic name" aria-label="Search the catalog">
@@ -155,7 +156,7 @@ export async function shortage(el, params) {                                 // 
   const rep = await call('shortage_report', { p_month: month + '-01' });
   const areas = [...new Set(rep.rows.map(r => r.area))];
   el.innerHTML = `<div class="row no-print"><h1>Monthly shortage report</h1><span class="spacer"></span>
-      <form id="mf" class="row inline"><input type="month" name="m" value="${month}"><button type="submit">Show</button></form>
+      <form id="mf" class="row inline"><input type="month" name="m" value="${month}" aria-label="Month"><button type="submit">Show</button></form>
       <button class="ghost" id="pdf">${icon('file', 17)} Export PDF</button></div>
     <div class="panel" style="margin-top:16px"><h2 style="margin-top:0">Shortage report, ${esc(rep.month)}</h2>
       <p class="muted small">Medicines that patients searched for and did not find, per district of Alexandria and Cairo, from the saved searches. Made by Mawjood on ${now.toLocaleDateString('en-GB')}.</p>
@@ -176,7 +177,7 @@ export async function system(el) {                                             /
     .map(([t, f]) => `<tr><td>${t}</td>${usage.map(u => `<td><strong>${f(u)}</strong></td>`).join('')}</tr>`).join('')}</table></div></section>
     <section class="panel"><h2 style="margin-top:0">What broke</h2><p class="muted small">The last 30 days, without names or phone numbers. Send these lines to the developer.</p>
       ${errors.length ? `<div class="errs">${errors.map(e => `<div><bdi dir="ltr" data-noi18n><b>${esc(e.place)}</b> ${esc(e.message)}</bdi>
-        <span class="muted small">${when(e.last_at)} · <bdi data-noi18n>×${e.n} · v${esc(e.version)}</bdi></span></div>`).join('')}</div>` : '<div class="empty">Nothing broke.</div>'}</section>
+        <span class="muted small"><span>${when(e.last_at)}</span> · <bdi data-noi18n>×${e.n} · v${esc(e.version)}</bdi></span></div>`).join('')}</div>` : '<div class="empty">Nothing broke.</div>'}</section>
     <section class="panel"><h2 style="margin-top:0">${demo.on ? 'The demo is on' : 'The demo is off'}</h2>
       <div class="stats"><div class="stat"><b>${demo.pharmacies}</b><span>Sample pharmacies</span></div><div class="stat"><b>${demo.real}</b><span>Real pharmacies</span></div></div>
       <p class="muted">${demo.on ? 'Patients see the sample pharmacies next to the real ones, and the shared demo accounts work. Turn it off before the first real patient.'
