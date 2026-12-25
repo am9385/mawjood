@@ -1,9 +1,10 @@
 // Admin pages: verify pharmacies (5), medicine catalog (18), wrong-stock reports (19), shortage report (20).
-import { call } from '../api.js?v=47';
-import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=47';
-import { makeMap, pinIcon } from './common.js?v=47';
-import { icon } from '../icons.js?v=47';
-import { medPhoto } from '../photo.js?v=47';
+import { call } from '../api.js?v=49';
+import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=49';
+import { makeMap, pinIcon } from './common.js?v=49';
+import { unitText } from './patient.js?v=49';
+import { icon } from '../icons.js?v=49';
+import { medPhoto } from '../photo.js?v=49';
 
 export async function pharmacies(el) {                                       // 5.1 - 5.3
   const list = await call('pending_pharmacies');
@@ -49,7 +50,7 @@ export async function catalog(el, params) {                                  // 
   el.innerHTML = `<div class="page-head"><div><h1>Medicine catalog <span class="count">${all.length}</span></h1><p class="sub">Pharmacies can only stock medicines from this list. When a patient searches for a medicine that is not here, Mawjood finds it on the web and adds it.${toCheck ? ` <a href="#/admin/catalog?c=_new">${toCheck} new ${toCheck === 1 ? 'medicine needs' : 'medicines need'} a check.</a>` : ''}</p></div>
     <button id="add">${icon('pill', 17)} Add medicine</button></div>
     <form class="stock-search" id="sf" role="search"><input name="q" value="${esc(q)}" placeholder="Trade name, active ingredient or Arabic name" aria-label="Search the catalog">
-      <select name="c" aria-label="Category" style="max-width:260px"><option value="">All categories</option>${toCheck ? `<option value="_new" ${cat === '_new' ? 'selected' : ''}>Added from the web, not checked (${toCheck})</option>` : ''}${cats.map(c => `<option ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <select name="c" aria-label="Category" style="max-width:260px"><option value="">All categories</option>${toCheck ? `<option value="_new" ${cat === '_new' ? 'selected' : ''}>Added from the web, not checked (${toCheck})</option>` : ''}${cats.map(c => `<option value="${esc(c)}" ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
       <button type="submit" class="ghost">${icon('search', 17)} Find</button></form>
     ${list.length ? `<div class="table-wrap"><table><tr><th>Trade name</th><th>Active ingredient</th><th>Strength and form</th><th>Category</th><th>Price</th><th>Prescription</th><th></th></tr>
     ${list.map(m => `<tr><td><div class="row" style="flex-wrap:nowrap;gap:10px">${medPhoto(m, true)}<div><strong>${esc(m.trade_name)}</strong>${m.needs_review ? ' <span class="pill low">Check</span>' : ''}${m.name_ar ? `<div class="ar small" lang="ar">${esc(m.name_ar)}</div>` : ''}</div></div></td><td>${esc(m.active_ingredient)}</td>
@@ -73,8 +74,8 @@ function editDialog(m, el, params, cats) {
     <label for="mi">Active ingredient</label><input id="mi" name="active" value="${esc(m?.active_ingredient)}" required>
     <div class="grid" style="gap:0 14px;grid-template-columns:1fr 1fr">
       <div><label for="ms">Strength</label><input id="ms" name="strength" value="${esc(m?.strength)}" placeholder="500 mg" required></div>
-      <div><label for="mf2">Form</label><select id="mf2" name="form">${[...new Set([...FORMS, ...(m?.form ? [m.form] : [])])].map(f => `<option ${m?.form === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></div></div>
-    <label for="mc">Category</label><select id="mc" name="cat"><option value="">No category</option>${cats.map(c => `<option ${m?.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <div><label for="mf2">Form</label><select id="mf2" name="form">${[...new Set([...FORMS, ...(m?.form ? [m.form] : [])])].map(f => `<option value="${esc(f)}" ${m?.form === f ? 'selected' : ''}>${esc(f)}</option>`).join('')}</select></div></div>
+    <label for="mc">Category</label><select id="mc" name="cat"><option value="">No category</option>${cats.map(c => `<option value="${esc(c)}" ${m?.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
     <div class="grid" style="gap:0 14px;grid-template-columns:1fr 1fr">
       <div><label for="mp">Official price (EGP)</label><input id="mp" name="price" type="number" min="0" step="0.25" value="${m?.price ?? ''}"></div>
       <div><label for="mk">Pack</label><input id="mk" name="pack" value="${esc(m?.price_pack)}" placeholder="30 tablets"></div></div>
@@ -117,12 +118,19 @@ function editDialog(m, el, params, cats) {
 }
 
 export async function reports(el) {                                          // 19.2 - 19.4
-  const list = await call('open_reports');
+  const [list, late] = await Promise.all([call('open_reports'), call('late_orders')]);
   el.innerHTML = `<div class="page-head"><div><h1>Wrong-stock reports <span class="count">${list.length}</span></h1><p class="sub">Confirm or dismiss. A pharmacy is hidden from search after 3 confirmed reports within 30 days.</p></div></div>
     ${list.length ? `<div class="table-wrap"><table><tr><th>Pharmacy</th><th>Medicine</th><th>Patient note</th><th>Sent</th><th>Confirmed (30 days)</th><th></th></tr>
     ${list.map(r => `<tr><td>${esc(r.pharmacy)}</td><td>${esc(r.medicine || '-')}</td><td>${esc(r.note || '-')}</td><td>${when(r.created_at)}</td>
       <td><div class="barcell"><div class="bar" style="max-width:70px"><i style="width:${r.confirmed_30d / 3 * 100}%;background:var(--bad)"></i></div>${r.confirmed_30d} / 3</div></td><td><div class="row" style="flex-wrap:nowrap"><button class="small" data-y="${r.id}">Confirm</button><button class="small ghost" data-n="${r.id}">Dismiss</button></div></td></tr>`).join('')}
-    </table></div>` : `<div class="empty">${icon('flag', 30)}<strong>No open reports</strong>Reports that patients send about wrong stock appear here.</div>`}`;
+    </table></div>` : `<div class="empty">${icon('flag', 30)}<strong>No open reports</strong>Reports that patients send about wrong stock appear here.</div>`}
+    <h2>Late orders <span class="count">${late.length}</span></h2>
+    <p class="sub">They left the pharmacy but nobody confirmed that they arrived. Call both sides, then the pharmacist closes the order.</p>
+    ${late.length ? `<div class="cards">${late.map(o => `<div class="card" style="margin-bottom:10px"><div class="row"><strong>${esc(o.medicine)}</strong><span class="muted">${unitText(o.packs, o.unit)}</span>
+      <span class="spacer"></span><span class="warn-text">${icon('clock', 14)}<span>${o.days} days on the way</span></span></div>
+      <div class="small" style="margin-top:6px"><span>Pharmacy</span>: <bdi data-noi18n>${esc(o.pharmacy)}</bdi> · <a href="tel:${esc(o.pharmacy_phone)}">${esc(o.pharmacy_phone)}</a></div>
+      <div class="small"><span>Patient</span>: <bdi data-noi18n>${esc(o.patient)}</bdi> · <a href="tel:${esc(o.patient_phone)}">${esc(o.patient_phone)}</a></div></div>`).join('')}</div>`
+      : `<div class="empty">${icon('truck', 30)}<strong>No late orders</strong>Deliveries appear here after 3 days, shipments 5 days after their date.</div>`}`;
   const act = (b, confirmIt) => busy(b, async () => {
     const r = await call('review_report', { p_id: Number(b.dataset.y || b.dataset.n), p_confirm: confirmIt });
     toast(r.pharmacy_hidden ? 'Confirmed. The pharmacy now has 3 confirmed reports and is hidden from search.' : confirmIt ? 'Report confirmed.' : 'Report dismissed.');

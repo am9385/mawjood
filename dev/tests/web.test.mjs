@@ -40,3 +40,13 @@ test('scripts from other sites are fixed versions with an integrity hash, and th
   assert.match(all, /xlsx-[\d.]+\/package\/dist\/xlsx\.full\.min\.js',\s*integrity: 'sha384-/);
   assert.ok(!all.includes('xlsx/0.18.5'));
 });
+
+// The Arabic layer translates the text of an <option>. Without a value the browser then sends the Arabic text instead of the real one.
+test('every option of a list has its own value', () => {
+  const bad = [];
+  for (const f of fs.readdirSync(new URL('../../web/js/', import.meta.url), { recursive: true }).filter(f => f.endsWith('.js'))) {
+    const s = fs.readFileSync(new URL('../../web/js/' + f.replaceAll('\\', '/'), import.meta.url), 'utf8');
+    for (const m of s.matchAll(/<option(?! value=)[^>]*>/g)) bad.push(`${f}: ${m[0]}`);
+  }
+  assert.deepEqual(bad, []);
+});

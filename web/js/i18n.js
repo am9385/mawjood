@@ -447,6 +447,16 @@ const D = {
   'It already has your medicines and their current status.': 'فيه أدويتك وحالتها دلوقتي.',
   'Columns:': 'الأعمدة:',
   'Status is Available, Low or Out of stock.': 'status تكون Available أو Low أو Out of stock.',
+  'This place is outside Egypt.': 'المكان ده بره مصر.',
+  'Order ended': 'الطلب انتهى',
+  'Send it within 1 hour, or the order ends.': 'ابعته خلال ساعة، وإلا الطلب هينتهي.',
+  'This order is late. Call the patient, then enter the code or cancel the order.': 'الطلب ده متأخر. كلّم المريض، وبعدها اكتب الكود أو الغي الطلب.',
+  'It was not picked up in time, so it expired.': 'ماتستلمش في الوقت، فالطلب انتهى.',
+  'The pharmacy did not send it in time, so the order ended. You paid nothing.': 'الصيدلية مابعتتوش في الوقت، فالطلب انتهى. مادفعتش حاجة.',
+  'Late orders': 'طلبات متأخرة',
+  'They left the pharmacy but nobody confirmed that they arrived. Call both sides, then the pharmacist closes the order.': 'خرجت من الصيدلية ومحدش أكد إنها وصلت. كلّم الطرفين، وبعدها الصيدلي يقفل الطلب.',
+  'No late orders': 'مفيش طلبات متأخرة',
+  'Deliveries appear here after 3 days, shipments 5 days after their date.': 'التوصيل بيظهر هنا بعد 3 أيام، والشحن بعد ميعاده بـ 5 أيام.',
   // new words go above this line
 };
 
@@ -611,12 +621,18 @@ const P = [
   [/^Location saved: (.+)$/, m => `المكان اتحفظ: ${m[1]}`],
   [/^The code of your order of (.+) changed\. The new code is (\d+)\.$/, m => `كود طلبك من ${m[1]} اتغيّر. الكود الجديد ${m[2]}.`],
   [/^Packs of (.+)$/, m => `علب ${m[1]}`], [/^Single strips of (.+)$/, m => `شرايط ${m[1]}`],
+  [/^Send it within (\d+) hours, or the order ends\.$/, m => `ابعته خلال ${hoursAr(m[1])}، وإلا الطلب هينتهي.`],
+  [/^(\d+) days on the way$/, m => `في الطريق من ${m[1] <= 10 ? m[1] + ' أيام' : m[1] + ' يوم'}`],
+  [/^Your order of (.+) ended, because (.+) did not send it in (\d+) hours\. You paid nothing\. Please order from another pharmacy\.$/, m => `طلبك من ${m[1]} انتهى، لأن ${m[2]} مابعتتوش خلال ${m[3]} ساعة. مادفعتش حاجة. اطلبه من صيدلية تانية.`],
+  [/^The order of (.+) ended, because it was not sent in (\d+) hours\. The amount is back in your stock\.$/, m => `طلب ${m[1]} انتهى لأنه ماتبعتش خلال ${m[2]} ساعة. الكمية رجعت لمخزنك.`],
   // new patterns go above this line
 ];
 
 // Arabic text runs right to left, so a Latin or number run inside it ("30 f.c. tablets", "9 AM - 2 AM") is isolated to keep its own order.
 const LATIN = /[A-Za-z0-9][A-Za-z0-9 .,:+\/%&'()-]*[A-Za-z0-9.)%]|[A-Za-z]/g;
 const iso = s => s.replace(LATIN, r => (/[A-Za-z]/.test(r) && /\d|\s/.test(r) ? '\u2068' + r + '\u2069' : r));
+
+const hoursAr = n => (+n === 2 ? 'ساعتين' : +n <= 10 ? `${n} ساعات` : `${n} ساعة`);
 
 export function translate(raw) {
   const t = raw.replace(/\s+/g, ' ').trim();

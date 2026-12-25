@@ -1,9 +1,9 @@
 // Pages for visitors: home, log in, create account, the code from the email, forgot password, register a pharmacy.
-import { pub, call, session, account, mailReady, NO_MAIL } from '../api.js?v=47';
-import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=47';
-import { icon } from '../icons.js?v=47';
-import { makeMap } from './common.js?v=47';
-import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=47';
+import { pub, call, session, account, mailReady, NO_MAIL } from '../api.js?v=49';
+import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=49';
+import { icon } from '../icons.js?v=49';
+import { makeMap } from './common.js?v=49';
+import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=49';
 
 const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
 const PENDING = 'mawjood.pendingQuery';
@@ -89,7 +89,7 @@ function afterLogin(r) {
   location.hash = '#' + HOME[r.role] + (r.role === 'patient' && q ? `?q=${encodeURIComponent(q)}` : '');
 }
 
-const areaOptions = sel => Object.entries(CITIES).map(([c, ps]) => `<optgroup label="${c}">${Object.keys(ps).map(p => `<option ${p === sel ? 'selected' : ''}>${p}</option>`).join('')}</optgroup>`).join('');
+const areaOptions = sel => Object.entries(CITIES).map(([c, ps]) => `<optgroup label="${c}">${Object.keys(ps).map(p => `<option value="${p}" ${p === sel ? 'selected' : ''}>${p}</option>`).join('')}</optgroup>`).join('');
 
 function loginForm(el, admin) {
   el.innerHTML = `<div class="auth${admin ? ' admin-auth' : ''}">

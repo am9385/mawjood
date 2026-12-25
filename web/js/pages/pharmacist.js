@@ -1,9 +1,9 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call } from '../api.js?v=47';
-import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal, filePick } from '../ui.js?v=47';
-import { icon } from '../icons.js?v=47';
-import { egp } from './patient.js?v=47';
-import { medPhoto } from '../photo.js?v=47';
+import { call } from '../api.js?v=49';
+import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal, filePick } from '../ui.js?v=49';
+import { icon } from '../icons.js?v=49';
+import { egp } from './patient.js?v=49';
+import { medPhoto } from '../photo.js?v=49';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
@@ -63,6 +63,8 @@ export async function requests(el) {                                         // 
     ${r.total != null ? `<div class="small" style="margin-top:4px"><span>Cash to take</span> <b>${egp(r.total)}</b></div>` : ''}
     ${r.fulfil !== 'pickup' ? `<div class="small" style="margin-top:4px">${r.fulfil === 'shipping' ? `<span class="gov-tag">${icon('truck', 13)} Ship to ${esc(r.patient_city || '')}</span> ` : ''}${icon('pin', 14)} <bdi data-noi18n>${esc(r.delivery_address || '')}</bdi></div>` : ''}
     ${r.fulfil === 'pickup' && r.status === 'accepted' ? `<div class="barcell" style="margin-top:8px"><div class="bar"><i style="width:${Math.max(3, Math.min(100, r.minutes_left / 120 * 100))}%"></i></div><span class="small">${r.minutes_left} minutes left to pick it up</span></div>` : ''}
+    ${r.hours_left != null ? `<div class="small muted" style="margin-top:6px">${icon('clock', 14)} <span>${r.hours_left === 1 ? 'Send it within 1 hour, or the order ends.' : `Send it within ${r.hours_left} hours, or the order ends.`}</span></div>` : ''}
+    ${r.late ? `<div class="warn-text" style="margin-top:6px">${icon('warn', 14)}<span>This order is late. Call the patient, then enter the code or cancel the order.</span></div>` : ''}
     <div class="row" style="margin-top:12px">${r.photo ? `<button class="small ghost" data-photo="${r.id}">View prescription</button>` : ''}
       ${r.fulfil !== 'pickup' && r.status === 'accepted' ? `<button class="small" data-out="${r.id}">${icon('truck', 16)} ${r.fulfil === 'shipping' ? 'Hand to the courier' : 'Send out for delivery'}</button>` : ''}
       ${r.status === 'waiting' ? `<button class="small" data-acc="${r.id}">${icon('check', 16)} Confirm</button>` : ''}
@@ -129,7 +131,7 @@ export async function stock(el, params) {                                    // 
   el.innerHTML = `<div class="page-head"><div><h1>Stock</h1><p class="sub">Write what is free to sell, then press Save on that row. Medicines held for open orders are already taken out: do not count them again.</p></div></div>${html}
     ${stockTabs('stock')}
     <form class="stock-search" id="sf" role="search"><input name="q" value="${esc(q)}" placeholder="Find a medicine in your stock" aria-label="Find a medicine">
-      <select name="c" aria-label="Category" style="max-width:240px"><option value="">All categories</option>${cats.map(c => `<option ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <select name="c" aria-label="Category" style="max-width:240px"><option value="">All categories</option>${cats.map(c => `<option value="${esc(c)}" ${c === cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
       <button type="submit" class="ghost">${icon('search', 17)} Find</button></form>
     ${old ? `<div class="note" style="margin-bottom:14px">${icon('warn', 17)} ${old === 1 ? '1 medicine was' : old + ' medicines were'} not updated in the last 48 hours. Patients see a warning on these. They are marked in the table.</div>` : ''}
     <div class="table-wrap"><table class="stock-table"><tr><th>Medicine</th><th>Status</th><th>Free to sell</th><th>Last update</th><th></th></tr>

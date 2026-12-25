@@ -1,14 +1,14 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js?v=47';
-import { $, esc, toast, passwordToggles, closeModal } from './ui.js?v=47';
-import { icon } from './icons.js?v=47';
-import * as publicPages from './pages/public.js?v=47';
-import * as patient from './pages/patient.js?v=47';
-import { prescription } from './pages/prescription.js?v=47';
-import * as pharmacist from './pages/pharmacist.js?v=47';
-import * as admin from './pages/admin.js?v=47';
-import { notifications } from './pages/common.js?v=47';  // pharmacist inbox
-import { getLang, setLang, startI18n } from './i18n.js?v=47';
+import { session, call } from './api.js?v=49';
+import { $, esc, toast, passwordToggles, closeModal } from './ui.js?v=49';
+import { icon } from './icons.js?v=49';
+import * as publicPages from './pages/public.js?v=49';
+import * as patient from './pages/patient.js?v=49';
+import { prescription } from './pages/prescription.js?v=49';
+import * as pharmacist from './pages/pharmacist.js?v=49';
+import * as admin from './pages/admin.js?v=49';
+import { notifications } from './pages/common.js?v=49';  // pharmacist inbox
+import { getLang, setLang, startI18n } from './i18n.js?v=49';
 
 const ROUTES = {
   '/': { page: publicPages.home },
@@ -56,8 +56,8 @@ const BADGES = {
   patient: async () => ({ '/patient/reservations': (await call('my_reservations')).filter(r => ['waiting', 'accepted', 'on_the_way'].includes(r.status)).length }),
   pharmacist: async () => ({ '/pharmacist/requests': (await call('pending_requests')).filter(r => r.status !== 'on_the_way').length }),
   admin: async () => {
-    const [p, r] = await Promise.all([call('pending_pharmacies'), call('open_reports')]);
-    return { '/admin/pharmacies': p.length, '/admin/reports': r.length };
+    const [p, r, l] = await Promise.all([call('pending_pharmacies'), call('open_reports'), call('late_orders')]);
+    return { '/admin/pharmacies': p.length, '/admin/reports': r.length + l.length };
   },
 };
 async function drawBadges(role) {

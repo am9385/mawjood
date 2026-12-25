@@ -1,11 +1,11 @@
 // Where the search starts: a district, or the patient's current location.
 // For the current location we show the street and district (OpenStreetMap Nominatim) and a pin the patient can move.
-import { $, esc, toast, modal, closeModal } from './ui.js?v=47';
-import { icon } from './icons.js?v=47';
-import { makeMap, meIcon } from './pages/common.js?v=47';
-import { PLACES, CITIES, DEFAULT_PLACE, cityOf } from './config.js?v=47';
-import { getLang, translate } from './i18n.js?v=47';
-import { call, session } from './api.js?v=47';
+import { $, esc, toast, modal, closeModal } from './ui.js?v=49';
+import { icon } from './icons.js?v=49';
+import { makeMap, meIcon } from './pages/common.js?v=49';
+import { PLACES, CITIES, DEFAULT_PLACE, cityOf } from './config.js?v=49';
+import { getLang, translate } from './i18n.js?v=49';
+import { call, session } from './api.js?v=49';
 
 export const loc = { where: DEFAULT_PLACE, lat: PLACES[DEFAULT_PLACE][0], lng: PLACES[DEFAULT_PLACE][1], label: '', accuracy: null };
 
@@ -51,7 +51,7 @@ async function loadSaved(repaint) {
 export function whereField() {
   return `<label class="where" for="where" style="margin:0;font-weight:500">${icon('pin', 17)} Near
     <select id="where">${Object.entries(CITIES).map(([c, ps]) => `<optgroup label="${c}">${Object.keys(ps).map(p =>
-        `<option ${p === loc.where ? 'selected' : ''}>${p}</option>`).join('')}</optgroup>`).join('')}
+        `<option value="${p}" ${p === loc.where ? 'selected' : ''}>${p}</option>`).join('')}</optgroup>`).join('')}
       <option value="me" ${loc.where === 'me' ? 'selected' : ''}>My current location</option></select></label>`;
 }
 export const whereLineBox = () => '<div id="hereline" class="hereline" hidden></div>';

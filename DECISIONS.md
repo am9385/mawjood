@@ -40,3 +40,10 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 
 ## 2.7 Delivery without a place
 - Refused by the database. The site always sends the place, so patients do not see this message in normal use.
+
+## 2.4 Late orders
+- Late = a delivery 3 days after it left the pharmacy, a shipment 5 days after its promised days. The admin sees both phone numbers under "Reports".
+- When an order ends by itself, the patient and the pharmacist both get a message, and the amount goes back to the stock.
+
+## 2.8 Saved place
+- Any place in Egypt can be saved, not only the two cities: search beyond the city already works for the other governorates.

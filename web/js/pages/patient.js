@@ -1,11 +1,11 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call, learnMedicine } from '../api.js?v=47';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=47';
-import { icon } from '../icons.js?v=47';
-import { makeMap, pinIcon, meIcon } from './common.js?v=47';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=47';
-import { RADII, ALL_CITY_KM } from '../config.js?v=47';
-import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=47';
+import { call, learnMedicine } from '../api.js?v=49';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=49';
+import { icon } from '../icons.js?v=49';
+import { makeMap, pinIcon, meIcon } from './common.js?v=49';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=49';
+import { RADII, ALL_CITY_KM } from '../config.js?v=49';
+import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=49';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
@@ -484,7 +484,7 @@ export async function reservations(el) {                                     // 
     ${['accepted', 'on_the_way'].includes(r.status) ? ticket(r) : ''}
     ${r.status === 'waiting' ? `<div class="state">${icon('clock', 17)} The pharmacy is confirming your order. This page updates by itself.</div>` : ''}
     ${r.status === 'rejected' ? `<div class="state">${icon('x', 17)} The pharmacy cancelled it: ${esc(r.reason)} <a href="#/patient/search">Find another pharmacy</a></div>` : ''}
-    ${r.status === 'expired' ? `<div class="state">${icon('clock', 17)} It was not picked up within 2 hours, so it expired.</div>` : ''}
+    ${r.status === 'expired' ? `<div class="state">${icon('clock', 17)} ${r.fulfil === 'pickup' ? 'It was not picked up in time, so it expired.' : 'The pharmacy did not send it in time, so the order ended. You paid nothing.'}</div>` : ''}
     ${r.status === 'cancelled' ? `<div class="state">${icon('x', 17)} You cancelled this order.</div>` : ''}
     ${['waiting', 'accepted'].includes(r.status) ? `<div style="margin-top:10px"><button class="small text" data-cancel="${r.id}">Cancel order</button></div>` : ''}
   </div>`;
