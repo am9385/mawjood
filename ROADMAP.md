@@ -57,7 +57,7 @@ what is done, what is blocked, what he must do, the decisions he should check.
 - [ ] **2.5 Working hours are only text.** *Read.* A pickup of 2 hours can start when the pharmacy is closed. Save real opening times and check them.
 - [ ] **2.6 A rejected pharmacist can not send a new license** with the same phone. *Read.* Let him correct and send again.
 - [x] **2.7 A delivery without a location skips the distance check.** *Proved (new):* `place_order` with `p_lat = null` accepts any address for the smallest fee.
-- [ ] **2.8 A patient in Cairo can not save the place.** *Proved (new):* `save_location` says "This place is outside Alexandria", but the site covers Cairo too.
+- [x] **2.8 A patient in Cairo can not save the place.** *Proved (new):* `save_location` says "This place is outside Alexandria", but the site covers Cairo too.
 - [ ] **2.9 In Arabic, choosing a district or a category does nothing.** *Proved (new):* the `<option>` tags have no `value`, so after the translation the page
   gets "حلوان" instead of "Helwan" and stops with an error. Also in the submitted version. Give every option its value.
 
