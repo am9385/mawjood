@@ -1,15 +1,16 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js?v=58';
-import { $, esc, toast, passwordToggles, closeModal } from './ui.js?v=58';
-import { icon } from './icons.js?v=58';
-import * as publicPages from './pages/public.js?v=58';
-import * as patient from './pages/patient.js?v=58';
-import { prescription } from './pages/prescription.js?v=58';
-import * as pharmacist from './pages/pharmacist.js?v=58';
-import * as admin from './pages/admin.js?v=58';
-import { privacy, myAccount, leave } from './pages/account.js?v=58';
-import { notifications } from './pages/common.js?v=58';  // pharmacist inbox
-import { getLang, setLang, startI18n } from './i18n.js?v=58';
+import { session, call } from './api.js?v=61';
+import { $, esc, toast, passwordToggles, closeModal } from './ui.js?v=61';
+import { icon } from './icons.js?v=61';
+import * as publicPages from './pages/public.js?v=61';
+import * as patient from './pages/patient.js?v=61';
+import { prescription } from './pages/prescription.js?v=61';
+import * as pharmacist from './pages/pharmacist.js?v=61';
+import * as admin from './pages/admin.js?v=61';
+import { privacy, myAccount, leave } from './pages/account.js?v=61';
+import { pushOff } from './push.js?v=61';
+import { notifications } from './pages/common.js?v=61';  // pharmacist inbox
+import { getLang, setLang, startI18n } from './i18n.js?v=61';
 
 const ROUTES = {
   '/': { page: publicPages.home },
@@ -105,6 +106,7 @@ function drawHeader(path) {
   $('#lang').onclick = () => { setLang(ar ? 'en' : 'ar'); location.reload(); };
   const lo = $('#logout');
   if (lo) lo.onclick = async () => {
+    await pushOff();
     try { await call('logout'); } catch { /* already logged out */ }
     const wasAdmin = s.role === 'admin';
     toast('You logged out.'); leave(wasAdmin ? '#/admin' : '#/login');

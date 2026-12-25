@@ -773,3 +773,7 @@ a.who { text-decoration: none; color: inherit; border-radius: 999px; }
 section.panel + section.panel { margin-top: 16px; }
 section.panel h2 { margin-top: 0; }
 section.panel p { max-width: 70ch; }
+
+.push-card { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.push-card > div { flex: 1; min-width: 180px; }
+.push-card p { margin: 2px 0 0; }

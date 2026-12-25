@@ -1,5 +1,5 @@
 // Client side of the backend. Every call goes to a Postgres function with supabase.rpc().
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=58';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=61';
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 const KEY = 'mawjood.session';
@@ -39,6 +39,11 @@ export async function account(action, args = {}) {
 }
 export const NO_MAIL = 'New accounts and password reset are not available yet, because Mawjood can not send emails at the moment.';
 export const mailReady = () => account('status').then(r => !!r.ready, e => !e.data?.not_ready);   // no connection is not "no mail"
+
+// The public key for the phone notifications, or null when this server has none (then the site shows no button).
+export const pushKey = () => fetch(`${SUPABASE_URL}/functions/v1/push`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` }, body: '{"action":"key"}',
+}).then(r => r.json()).then(r => r.key ?? null);
 
 // The prescription photo goes to the edge function read-prescription, which reads it with AI.
 export async function readPrescription(image) {

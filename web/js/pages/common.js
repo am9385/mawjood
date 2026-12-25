@@ -1,17 +1,19 @@
 // Pieces shared by more than one user type.
-import { call, pub } from '../api.js?v=58';
-import { esc, when, ago, $, $$, filePick } from '../ui.js?v=58';
-import { icon } from '../icons.js?v=58';
-import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=58';
+import { call, pub } from '../api.js?v=61';
+import { esc, when, ago, $, $$, filePick } from '../ui.js?v=61';
+import { pushCard } from '../push.js?v=61';
+import { icon } from '../icons.js?v=61';
+import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=61';
 
 // in-app notifications = what the Notification Service pushes to the phone
 export async function notifications(el) {
   const list = await call('my_notifications');
-  el.innerHTML = `<div class="page-head"><div><h1>Notifications</h1><p class="sub">Messages the system sent to your phone.</p></div></div>
+  el.innerHTML = `<div class="page-head"><div><h1>Notifications</h1><p class="sub">Messages about your orders and your pharmacy.</p></div></div><div id="push"></div>
     ${list.length ? `<div class="table-wrap">${list.map(n => `<div class="msg"><span class="msg-i">${icon('bell', 18)}</span>
       <div style="flex:1;min-width:0"><div class="row"><strong>${esc(n.title)}</strong><span class="spacer"></span>
       <span class="muted small" title="${esc(when(n.at))}">${ago(n.at)}</span></div><div>${esc(n.body)}</div></div></div>`).join('')}</div>`
       : `<div class="empty">${icon('bell', 30)}<strong>No notifications yet</strong>Reservation decisions and restock alerts will show up here.</div>`}`;
+  pushCard($('#push'), 'You hear about a new order at once, also when the site is closed.');
 }
 
 export const areaOptions = sel => Object.entries(CITIES).map(([c, ps]) => `<optgroup label="${c}">${Object.keys(ps).map(p => `<option value="${p}" ${p === sel ? 'selected' : ''}>${p}</option>`).join('')}</optgroup>`).join('');

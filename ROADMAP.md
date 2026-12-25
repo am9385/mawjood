@@ -78,7 +78,7 @@ what is done, what is blocked, what he must do, the decisions he should check.
   The dose and the times of day are different, and a slow tablet must not be broken. **Decision:** a slow-release medicine (XR, SR, MR, CR, Retard, Chrono, or written on the pack) is only compared with slow-release ones.
 
 ## Phase 4: a product people use
-- [ ] **4.1 Real notifications** outside the site (web push is free), first for new orders at the pharmacy and for "it is available again".
+- [x] **4.1 Real notifications** outside the site (web push is free), first for new orders at the pharmacy and for "it is available again".
 - [ ] **4.2 Installable app (PWA)**: icon, opens offline with a clear message.
 - [ ] **4.3 Demo mode apart from real data**: `_demo_autoreply`, `_demo_refresh_stock`, sample pharmacies and the demo inbox only where demo is on.
 - [ ] **4.4 [OWNER] Easy stock for pharmacies**: the biggest risk of the product is old stock data. First talk to 3 to 5 real pharmacies.

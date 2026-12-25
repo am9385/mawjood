@@ -83,3 +83,12 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 ## 3.6 Slow-release medicines
 - A medicine counts as slow-release when its name has XR, SR, MR, CR, ER, XL, PR, LA, Retard or Chrono, or its pack says modified / extended / sustained / prolonged / controlled release. Slow is compared only with slow, normal only with normal, also in "another strength".
 - "Gastro-resistant" is not slow-release: it stays comparable. The pharmacist is asked about these rules in docs/pharmacist-check.md.
+
+## 4.1 Notifications on the phone
+- Web push with our own keys (VAPID), no outside account and no cost. The encryption is written with WebCrypto and checked with the example of RFC 8291.
+- The text on the lock screen never has the name of a medicine or a patient. It says what happened, and the page has the details.
+- Sent: new order (pharmacy), available again, on the way, confirmed by the pharmacy, cancelled or ended, answer to a registration. Not sent: messages that come right after the user's own click.
+- Each message is sent once. When a push server is sick the message is only on the Notifications page (no second try).
+- Log out turns notifications off for that phone. 5 phones for one user.
+- On the live server the database calls the function with pg_net after a new message. The local server looks every 3 seconds.
+- Without the two keys the button does not show, and everything else works as before.

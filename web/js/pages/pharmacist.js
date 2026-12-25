@@ -1,10 +1,11 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call, sendPhoto, photoUrl } from '../api.js?v=58';
-import { $, $$, esc, pill, when, ago, clock, readImage, values, toast, busy, modal, closeModal, filePick } from '../ui.js?v=58';
-import { icon } from '../icons.js?v=58';
-import { hoursField, wireHours, readHours, pharmacyFields, licenseField, pinField, pinMap } from './common.js?v=58';
-import { egp } from './patient.js?v=58';
-import { medPhoto } from '../photo.js?v=58';
+import { call, sendPhoto, photoUrl } from '../api.js?v=61';
+import { $, $$, esc, pill, when, ago, clock, readImage, values, toast, busy, modal, closeModal, filePick } from '../ui.js?v=61';
+import { pushCard } from '../push.js?v=61';
+import { icon } from '../icons.js?v=61';
+import { hoursField, wireHours, readHours, pharmacyFields, licenseField, pinField, pinMap } from './common.js?v=61';
+import { egp } from './patient.js?v=61';
+import { medPhoto } from '../photo.js?v=61';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
@@ -109,7 +110,7 @@ export async function requests(el) {                                         // 
       <button class="small ghost" data-rej="${r.id}">Cancel order</button></div></div>`;
   el.innerHTML = `<div class="page-head"><div><h1>Orders</h1>
     <p class="sub">${p ? esc(p.name) + ', ' + esc(p.area) + '. ' : ''}Orders come in confirmed. Prepare them, send deliveries out, and enter the patient's code when they get the medicine.</p></div>
-    <button class="ghost" id="ref">${icon('refresh', 17)} Refresh</button></div>${html}
+    <button class="ghost" id="ref">${icon('refresh', 17)} Refresh</button></div>${html}<div id="push"></div>
     ${old ? `<div class="note" style="margin-bottom:14px">${icon('warn', 17)} ${old === 1 ? '1 medicine was' : old + ' medicines were'} not updated in 48 hours.
       Patients see a warning on ${old === 1 ? 'it' : 'them'}. <a href="#/pharmacist/stock">Update stock</a></div>` : ''}
     <form class="pickup" id="pk"><strong>Enter the code</strong>
@@ -123,6 +124,7 @@ export async function requests(el) {                                         // 
     ${pickups.length ? pickups.map(orderCard).join('')
       : `<div class="empty">${icon('ticket', 30)}<strong>Nothing waiting for pickup</strong>Pickup orders stay here until the patient comes or 2 opening hours pass.</div>`}`;
   $('#ref').onclick = () => requests(el);
+  pushCard($('#push'), 'You hear about a new order at once, also when the site is closed.', true);
   const byId = id => list.find(r => r.id === id);
   $$('[data-photo]').forEach(b => (b.onclick = () => busy(b, async () => {
     const url = await photoUrl(b.dataset.photo);

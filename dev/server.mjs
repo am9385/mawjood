@@ -4,6 +4,8 @@ import http from 'http'; import fs from 'fs'; import path from 'path'; import { 
 import { conn, rpc } from './conn.mjs';
 import { handle as account } from '../supabase/functions/account/core.js';
 import { handle as photos } from '../supabase/functions/photos/core.js';
+import { handle as push } from '../supabase/functions/push/core.js';
+import { newKeys } from '../supabase/functions/push/webpush.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), PORT = +(process.env.PORT || 8787);
 const poolFor = role => {
   const p = new pg.Pool({ ...conn, database: 'mawjood', options: `-c role=${role}` });
@@ -28,7 +30,15 @@ const store = {
   remove: async list => { for (const p of list) fs.rmSync(place(p), { force: true }); },
 };
 
+// The keys of the phone notifications are made once and kept in dev/storage. The real server uses its own (dev/push-keys.mjs).
+const KEYS = path.join(STORAGE, 'push-keys.json');
+if (!fs.existsSync(KEYS)) { fs.mkdirSync(STORAGE, { recursive: true }); fs.writeFileSync(KEYS, JSON.stringify(await newKeys())); }
+const keys = { ...JSON.parse(fs.readFileSync(KEYS, 'utf8')), subject: 'https://am9385.github.io/mawjood/web/' };
+// here nothing calls the function after a new message (Supabase does it with pg_net), so look every 3 seconds
+setInterval(() => push({ action: 'send' }, { rpc: serviceRpc, keys, fetch }).catch(() => {}), 3000);
+
 const FUNCTIONS = {
+  push: body => push(body, { rpc: serviceRpc, keys, fetch }),
   account: body => account(body, { rpc: serviceRpc, mailer, store }),
   photos: body => photos(body, { rpc: serviceRpc, store }),
 };
