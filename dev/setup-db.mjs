@@ -1,9 +1,7 @@
 // Rebuilds the LOCAL database "mawjood" from the migrations and the seed. It deletes the old local copy first.
 // It never touches Supabase: it refuses any host that is not this computer.
-import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import pg from 'pg';
+import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import pg from 'pg'; import { conn } from './conn.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'supabase');
-const conn = { host: process.env.PGHOST || '127.0.0.1', port: +(process.env.PGPORT || 5432), user: process.env.PGUSER || 'postgres', password: process.env.PGPASSWORD || '' };
-if (!['127.0.0.1', 'localhost', '::1'].includes(conn.host)) { console.error('Local databases only.'); process.exit(1); }
 
 const main = new pg.Client({ ...conn, database: 'postgres' });
 await main.connect();

@@ -25,7 +25,7 @@ what is done, what is blocked, what he must do, the decisions he should check.
 
 ## Phase 0: a safe base
 - [x] **0.1 First run.** `dev\start.cmd`, one full order from the patient to the pharmacist (pickup and delivery), and the admin pages. Report what works.
-- [ ] **0.2 Automatic tests** in `dev/tests` with `node --test`, against the local database: login and lock, roles, order limits, prescription photo
+- [x] **0.2 Automatic tests** in `dev/tests` with `node --test`, against the local database: login and lock, roles, order limits, prescription photo
   rule, pickup / delivery / shipping, expiry, alternatives (same ingredient, strength and route). One command: `npm test`.
 
 ## Phase 1: security (before any real user)

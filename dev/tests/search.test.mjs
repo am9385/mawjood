@@ -1,0 +1,54 @@
+import { dbTest, assert, fails, PATIENT, PHARMACIST, HERE } from './helper.mjs';
+
+const medicine = (sql, x) => sql(`insert into medicines (trade_name, active_ingredient, strength, form, on_market) values ($1, 'Testium', $2, $3, true) returning id`,
+  x.name, x.strength ?? '10 mg', x.form ?? 'Tablets').then(r => r[0].id);
+
+dbTest('search finds by trade name, Arabic name and active ingredient, nearest first', async ({ call, token }) => {
+  const p_token = await token(PATIENT);
+  for (const p_query of ['Panadol', 'بنادول', 'Paracetamol']) {
+    const r = await call('search_medicine', { p_token, p_query, ...HERE, p_radius_km: 50 });
+    assert.ok(r.medicine, p_query); assert.match(r.medicine.active_ingredient, /Paracetamol/i);
+    const km = r.results.map(x => x.distance_km);
+    assert.deepEqual(km, [...km].sort((a, b) => a - b));
+  }
+  await fails(call('search_medicine', { p_token, p_query: ' ', ...HERE }), /write the medicine name/);
+});
+
+dbTest('an alternative has the same ingredient, strength and route; another strength is listed apart', async ({ call, token, sql }) => {
+  const p_token = await token(PATIENT);
+  const missing = await medicine(sql, { name: 'Testol' });
+  const same = await medicine(sql, { name: 'Sameol', form: 'Capsules', strength: '10mg' });
+  const strong = await medicine(sql, { name: 'Strongol', strength: '20 mg' });
+  const cream = await medicine(sql, { name: 'Creamol', form: 'Cream' });
+  const r = await call('search_medicine', { p_token, p_query: '', p_medicine: missing, ...HERE, p_radius_km: 50 });
+  assert.deepEqual(r.results, []);
+  assert.deepEqual(r.alternatives.map(a => a.id), [same]);
+  assert.deepEqual(r.other_strengths.map(a => a.id), [strong]);
+  const plan = await call('prescription_plan', { p_token, p_items: [{ medicine_id: missing, qty: 1, unit: 'pack' }], ...HERE });
+  assert.deepEqual(plan.missing[0].alternatives.map(a => a.id), [same]);
+  assert.ok(!JSON.stringify([r, plan]).includes('Creamol'), 'a cream is never offered for tablets: ' + cream);
+});
+
+dbTest('a medicine that is in another city only comes with shipping', async ({ call, token }) => {
+  const r = await call('search_medicine', { p_token: await token(PATIENT), p_query: 'Mixtard 30', ...HERE, p_radius_km: 50 });
+  assert.deepEqual(r.results, []);
+  assert.ok(r.farther.length); assert.ok(r.farther.every(f => f.outside && f.ship_fee >= 40 && f.ship_days >= 1));
+});
+
+dbTest('an alert reaches the patient when the pharmacist has the medicine again', async ({ call, token, sql }) => {
+  const pat = await token(PATIENT), p_medicine = await medicine(sql, { name: 'Testol' });
+  await call('create_alert', { p_token: pat, p_medicine, ...HERE, p_radius_km: 5 });
+  await fails(call('create_alert', { p_token: pat, p_medicine, ...HERE, p_radius_km: 5 }), /already have an alert/);
+  const r = await call('set_stock', { p_token: await token(PHARMACIST), p_medicine, p_status: 'available', p_quantity: 5 });
+  assert.equal(r.alerts_sent, 1);
+  assert.equal((await call('my_notifications', { p_token: pat }))[0].title, 'Testol is available');
+});
+
+dbTest('a stock file updates the rows it matches and names the others', async ({ call, token }) => {
+  const p_token = await token(PHARMACIST), columns = ['trade_name', 'strength', 'status', 'quantity'];
+  await fails(call('upload_stock', { p_token, p_columns: ['trade_name'], p_rows: [] }), /missing the column "strength"/);
+  const r = await call('upload_stock', { p_token, p_columns: columns, p_rows: [
+    { trade_name: 'abimol', strength: '500 MG', status: 'Available', quantity: 7 }, { trade_name: 'Nothing', strength: '1 mg', status: 'low', quantity: 1 }] });
+  assert.equal(r.updated, 1); assert.deepEqual(r.not_matched_rows, ['Nothing 1 mg']);
+  assert.equal((await call('stock_list', { p_token, p_query: 'Abimol' }))[0].quantity, 7);
+});
