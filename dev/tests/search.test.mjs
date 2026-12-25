@@ -85,3 +85,20 @@ dbTest('a medicine from the web that nobody checked: visible, but no order, no s
   await order();
   assert.deepEqual((await search(known)).alternatives.map(a => a.id), [web]);
 });
+
+dbTest('a slow-release medicine is never offered for the normal one, or the other way', async ({ call, token, sql }) => {
+  const p_token = await token(PATIENT), id = async (name, strength = '1000 mg') => (await sql('select id from medicines where trade_name = $1 and strength = $2', name, strength))[0].id;
+  const names = async (name, strength) => {
+    const p_medicine = await id(name, strength);
+    await sql('delete from stock where medicine_id = $1', p_medicine);
+    const r = await call('search_medicine', { p_token, p_query: '', p_medicine, ...HERE, p_radius_km: 50 });
+    const plan = await call('prescription_plan', { p_token, p_items: [{ medicine_id: p_medicine, qty: 1, unit: 'pack' }], ...HERE });
+    return [...r.alternatives, ...r.other_strengths, ...plan.missing[0].alternatives, ...plan.missing[0].other_strengths].map(a => a.trade_name);
+  };
+  const normal = await names('Glucophage'), slow = await names('Glucophage XR');
+  assert.ok(!normal.includes('Glucophage XR'), 'offered for the normal one: ' + normal); assert.ok(normal.includes('Cidophage'));
+  assert.deepEqual(slow, []);
+  assert.ok((await names('Diamicron MR', '60 mg')).includes('Diamicron MR'));     // two slow ones, another strength with the warning
+  const slowNames = (await sql('select trade_name from medicines where _slow(trade_name, price_pack)')).map(m => m.trade_name);
+  assert.deepEqual([...new Set(slowNames)].sort(), ['C-Retard', 'Depakine Chrono', 'Diamicron MR', 'Glucophage XR', 'Natrilix SR', 'Omnic']);
+});

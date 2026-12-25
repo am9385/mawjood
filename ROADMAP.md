@@ -71,7 +71,11 @@ what is done, what is blocked, what he must do, the decisions he should check.
 - [x] **3.3 Privacy page and consent**: what is saved (phone, location, searches, prescription), why, how long, how to delete an account.
   The prescription photo goes to Google Gemini: the patient must know before he sends it.
 - [ ] **3.4 [OWNER] A pharmacist checks** the alternatives rules and the warnings. This needs a real pharmacist, not an AI. Prepare a 1-page list of the rules with examples for him.
+  BLOCKED: needs a real pharmacist. Ready for him: `docs/pharmacist-check.md` (9 rules with examples, 7 questions).
 - [ ] **3.5 [OWNER] Right to use** the prices and photos that come from public web pages.
+  BLOCKED: only the owner can ask for permission. Ready for him: `docs/sources.md` (numbers, options and the text of the request).
+- [x] **3.6 A slow-release medicine is offered as "the same medicine".** *Proved:* Glucophage XR 1000 mg was suggested for the normal Glucophage 1000 mg, and the other way.
+  The dose and the times of day are different, and a slow tablet must not be broken. **Decision:** a slow-release medicine (XR, SR, MR, CR, Retard, Chrono, or written on the pack) is only compared with slow-release ones.
 
 ## Phase 4: a product people use
 - [ ] **4.1 Real notifications** outside the site (web push is free), first for new orders at the pharmacy and for "it is available again".

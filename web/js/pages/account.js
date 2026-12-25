@@ -1,9 +1,9 @@
 // Privacy page (open for everybody) and "My account" of a patient or pharmacist: AI permission and deleting the account.
 // The times on the privacy page are done by the database (043_privacy.sql, 042_private_photos.sql): change both together.
-import { call, session } from '../api.js?v=57';
-import { $, esc, when, toast, busy, modal, closeModal } from '../ui.js?v=57';
-import { icon } from '../icons.js?v=57';
-import { CONTACT } from '../config.js?v=57';
+import { call, session } from '../api.js?v=58';
+import { $, esc, when, toast, busy, modal, closeModal } from '../ui.js?v=58';
+import { icon } from '../icons.js?v=58';
+import { CONTACT } from '../config.js?v=58';
 
 const rows = list => `<dl class="privacy-list">${list.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>`;
 
@@ -22,7 +22,7 @@ export function privacy(el) {
       <p>We use the free plan of Gemini. Google may keep the photo, and people at Google may look at it to improve their products. Cover the names on the prescription before you take the photo.</p>
       <p>When a medicine is not in our list, only its name goes to Gemini to look for it on the web.</p></section>
     <section class="panel"><h2>Who helps us run the site</h2>
-      <p>The data is saved at Supabase, emails go out through Brevo, and the maps come from OpenStreetMap, which also gets your place when you use "My current location", to write the street name. We do not sell your data and we show no ads.</p></section>
+      <p>The data is saved at Supabase, emails go out through Brevo, and the maps come from OpenStreetMap, which also gets your place when you use "My current location", to write the street name. Medicine photos open from dwaprices.com and chefaa.com. We do not sell your data and we show no ads.</p></section>
     <section class="panel"><h2>Delete your account</h2>
       <p>You can delete it at any time from "My account". Your name, phone, email, place, alerts and photos are deleted. The pharmacy keeps only the medicine and the date of old orders, without your name.</p>
       ${s && s.role !== 'admin' ? `<a class="btn ghost" href="#/account">${icon('user', 17)} My account</a>` : ''}

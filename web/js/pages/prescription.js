@@ -1,12 +1,12 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription, learnMedicine, sendPhoto } from '../api.js?v=57';
-import { openTag, $, $$, esc, toast, busy, readImage } from '../ui.js?v=57';
-import { askAi } from './account.js?v=57';
-import { icon } from '../icons.js?v=57';
-import { medPhoto } from '../photo.js?v=57';
-import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=57';
-import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=57';
+import { call, session, readPrescription, learnMedicine, sendPhoto } from '../api.js?v=58';
+import { openTag, $, $$, esc, toast, busy, readImage } from '../ui.js?v=58';
+import { askAi } from './account.js?v=58';
+import { icon } from '../icons.js?v=58';
+import { medPhoto } from '../photo.js?v=58';
+import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=58';
+import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=58';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null, how: 'pickup', address: '' };

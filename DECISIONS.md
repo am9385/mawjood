@@ -79,3 +79,7 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 - The admin and the shared demo accounts can not be deleted.
 - Log out also clears the address, the place, the last search and the prescription photo from this phone.
 - `CONTACT` in web/js/config.js is empty: the owner chooses an email or phone for questions about data, and the page shows it.
+
+## 3.6 Slow-release medicines
+- A medicine counts as slow-release when its name has XR, SR, MR, CR, ER, XL, PR, LA, Retard or Chrono, or its pack says modified / extended / sustained / prolonged / controlled release. Slow is compared only with slow, normal only with normal, also in "another strength".
+- "Gastro-resistant" is not slow-release: it stays comparable. The pharmacist is asked about these rules in docs/pharmacist-check.md.

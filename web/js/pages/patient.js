@@ -1,11 +1,11 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call, learnMedicine, sendPhoto } from '../api.js?v=57';
-import { $, $$, esc, pill, ago, when, clock, openTag, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=57';
-import { icon } from '../icons.js?v=57';
-import { makeMap, pinIcon, meIcon } from './common.js?v=57';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=57';
-import { RADII, ALL_CITY_KM } from '../config.js?v=57';
-import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=57';
+import { call, learnMedicine, sendPhoto } from '../api.js?v=58';
+import { $, $$, esc, pill, ago, when, clock, openTag, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=58';
+import { icon } from '../icons.js?v=58';
+import { makeMap, pinIcon, meIcon } from './common.js?v=58';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=58';
+import { RADII, ALL_CITY_KM } from '../config.js?v=58';
+import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=58';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
