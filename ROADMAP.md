@@ -38,7 +38,7 @@ what is done, what is blocked, what he must do, the decisions he should check.
   (`request_reset` has no wait time), use `gen_random_bytes` and not `random()`, store a hash of the code.
 - [x] **1.3 Old sessions survive a password reset.** *Proved.* `reset_password` must end all sessions of the user, as `change_password` ends the others.
 - [x] **1.4 A pharmacist's phone is never verified.** *Read.* `register_pharmacy` saves `phone_verified = true` without a code.
-- [ ] **1.5 Wrong-stock reports have no limit.** *Proved:* one patient sent 20 reports at once. One open report per patient, pharmacy and medicine.
+- [x] **1.5 Wrong-stock reports have no limit.** *Proved:* one patient sent 20 reports at once. One open report per patient, pharmacy and medicine.
 - [ ] **1.6 Old Excel library.** `xlsx 0.18.5` has known problems (CVE-2023-30533, CVE-2024-22363). Use 0.20.2 or newer from cdn.sheetjs.com,
   and add `integrity` to the CDN scripts.
 
