@@ -18,7 +18,7 @@ export async function connect() {
   return c;
 }
 
-function tools(c) {
+export function tools(c) {
   const sql = async (q, ...v) => (await c.query(q, v)).rows;
   // one call = one savepoint: when the function fails, everything it wrote goes away, as in the real backend
   const as = role => async (name, args) => {

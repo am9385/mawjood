@@ -128,3 +128,9 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 - The email of an account can be added once. Changing a confirmed email is not possible yet; it would need the password and a code to the old address.
 - Known and accepted: the limits of the codes are per account and per address, not for the whole site, so many fake accounts could use up the 300 free emails of a day. A photo that was
   uploaded more than a day ago and is used in an order in the same second as the clean-up can be lost; then the patient sends it again.
+
+## 4B.2 Rehearsal of the live update
+- It is a test (`dev/tests/update.test.mjs`), so every new migration is tried on old data too. It uses its own database `mawjood_rehearsal` and drops it at the end.
+- Orders that were open before the update take their amount out of the stock (050), the oldest first. If a pharmacist had already lowered the number by hand, the site shows a little less than the shelf has; that is safer than selling a pack twice.
+- An old order that needs more than the stock has holds nothing. It can still be finished or cancelled.
+- A delivery that was not sent for more than 24 hours (shipping 48) ends at the first clean-up after the update, with a message to both sides.

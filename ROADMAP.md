@@ -94,7 +94,7 @@ what is done, what is blocked, what he must do, the decisions he should check.
 ## Phase 4B: before the first visit
 Asked by the owner on 25 December 2026. For this phase he allowed commits on `dev` and `git push` of `dev` only.
 - [x] **4B.1 A fresh review** of everything between `main` and `dev`: security, roles, medicine safety, orders and stock. Every problem gets a test that fails first, then the fix.
-- [ ] **4B.2 Rehearsal of the live update** on a separate local database: migrations 001 to 033, data like the real one (accounts, open orders, old photos), then 034 to the last.
+- [x] **4B.2 Rehearsal of the live update** on a separate local database: migrations 001 to 033, data like the real one (accounts, open orders, old photos), then 034 to the last.
   Nothing is lost and the old orders still work.
 - [ ] **4B.3 `index.ts` of `account`, `photos` and `push` never ran in Deno.** Run them locally if Deno is here. If not, do not download it: `BLOCKED:`.
 - [ ] **4B.4 `docs/launch.md`**: the steps of the launch in order, how to check each one, and how to go back.
