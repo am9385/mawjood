@@ -1,11 +1,12 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call, sendPhoto, photoUrl } from '../api.js?v=66';
-import { $, $$, esc, pill, when, ago, clock, readImage, values, toast, busy, modal, closeModal, filePick } from '../ui.js?v=66';
-import { pushCard } from '../push.js?v=66';
-import { icon } from '../icons.js?v=66';
-import { hoursField, wireHours, readHours, pharmacyFields, licenseField, pinField, pinMap } from './common.js?v=66';
-import { egp } from './patient.js?v=66';
-import { medPhoto } from '../photo.js?v=66';
+import { call, sendPhoto, photoUrl } from '../api.js?v=67';
+import { $, $$, esc, pill, when, ago, clock, readImage, values, toast, busy, modal, closeModal, filePick } from '../ui.js?v=67';
+import { pushCard } from '../push.js?v=67';
+import { icon } from '../icons.js?v=67';
+import { hoursField, wireHours, readHours, pharmacyFields, licenseField, pinField, pinMap } from './common.js?v=67';
+import { egp } from './patient.js?v=67';
+import { medPhoto } from '../photo.js?v=67';
+import { findColumns, readStockFile, rowsToSave } from '../stockfile.js?v=67';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
@@ -221,17 +222,18 @@ const loadXlsx = () => (xlsx ??= new Promise((ok, no) => {
 export async function upload(el) {                                           // 14.1 - 14.4
   const { html } = await pharmacyBanner();
   el.innerHTML = `<div class="page-head"><div><h1>Stock</h1>
-    <p class="sub">Update the whole stock at once from an Excel (.xlsx) or CSV file. Every row that matches a medicine in your stock is updated.</p></div></div>${html}
+    <p class="sub">Update the whole stock at once from the file of your pharmacy program, or from our template.</p></div></div>${html}
     ${stockTabs('upload')}
     <div class="grid" style="align-items:start">
-      <div class="panel"><h3>1. Get the template</h3><p class="muted">It already has your medicines and their current status.
+      <div class="panel"><h3>No program? Use our template</h3><p class="muted">It already has your medicines and their current status.
         <span>Columns:</span> <bdi dir="ltr" data-noi18n>${COLUMNS.join(', ')}</bdi></p>
         <p class="muted small">Status is Available, Low or Out of stock.</p><p class="muted small">Quantity is whole packs. Strips is the single strips of opened packs, and can stay empty. Do not count what is held for open orders.</p>
         <button class="ghost" id="tpl">${icon('file', 17)} Download the Excel template</button></div>
-      <div class="panel"><h3>2. Upload it</h3>
-        <div class="dropzone">${icon('upload', 30)}<p class="muted" style="margin:8px 0 12px">Choose the filled file (.xlsx, .xls or .csv)</p>
+      <div class="panel" style="order:-1"><h3>Upload your file</h3>
+        <p class="muted">Take the stock report from your program as Excel or CSV. You see what we understood before anything is saved.</p>
+        <div class="dropzone">${icon('upload', 30)}<p class="muted" style="margin:8px 0 12px">A file of your program, or our filled template (.xlsx, .xls or .csv)</p>
           ${filePick({ id: 'file', accept: '.xlsx,.xls,.csv', label: 'Choose the stock file' })}</div>
-        <button id="go" style="margin-top:14px;width:100%">Upload and update stock</button></div></div>
+        <button id="go" style="margin-top:14px;width:100%">Read the file</button></div></div>
     <div id="res" style="margin-top:16px"></div>`;
   loadXlsx().catch(() => { /* tried again on the button */ });
   $('#tpl').onclick = e => busy(e.currentTarget, async () => {
@@ -246,16 +248,64 @@ export async function upload(el) {                                           // 
     const f = $('#file').files[0];
     if (!f) throw new Error('Choose a file first.');
     const XLSX = await loadXlsx();
-    const wb = XLSX.read(await f.arrayBuffer());
-    const sheet = wb.Sheets[wb.SheetNames[0]];
+    const wb = await readBook(XLSX, f), sheet = wb.Sheets[wb.SheetNames[0]];
+    const cells = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' }), header = (cells[0] || []).map(h => String(h).trim().toLowerCase());
+    if (!COLUMNS.slice(0, 4).every(c => header.includes(c))) return checkFile($('#res'), cells, await call('stock_list', { p_query: '' }));
     const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-    const header = (XLSX.utils.sheet_to_json(sheet, { header: 1 })[0] || []).map(h => String(h).trim().toLowerCase());
     const r = await call('upload_stock', { p_columns: header, p_rows: rows.map(x => Object.fromEntries(Object.entries(x).map(([k, v]) => [k.trim().toLowerCase(), v]))) });
     $('#res').innerHTML = `<div class="stats"><div class="stat"><b style="color:var(--ok)">${r.updated}</b><span>rows updated</span></div>
       <div class="stat ${r.not_matched ? 'alert' : ''}"><b>${r.not_matched}</b><span>rows not matched</span></div></div>
       ${r.not_matched ? `<div class="note small">Not matched: ${r.not_matched_rows.map(esc).join(', ')}. Check that the trade name and strength are written as in the template.</div>` : ''}
       ${r.bad_rows.length ? `<div class="note small" style="margin-top:10px">${icon('warn', 15)} <span>These rows were not saved. Write Available or Low with a quantity above 0, or Out of stock:</span> <bdi data-noi18n>${r.bad_rows.map(esc).join(', ')}</bdi></div>` : ''}`;
   });
+}
+
+// old programs save CSV in the Windows Arabic code page
+async function readBook(XLSX, f) {
+  const bytes = await f.arrayBuffer();
+  if (!/\.(csv|txt)$/i.test(f.name)) return XLSX.read(bytes);
+  let text; try { text = new TextDecoder('utf-8', { fatal: true }).decode(bytes); } catch { text = new TextDecoder('windows-1256').decode(bytes); }
+  return XLSX.read(text, { type: 'string', raw: true });
+}
+
+// The file of another program: show what we understood, the pharmacist corrects it, and only then it is saved.
+function checkFile(box, cells, list) {
+  const cols = findColumns(cells);
+  const width = Math.max(0, ...cells.slice(0, 30).map(r => r.length)), head = cells[cols.head] || [];
+  if (width < 2) throw new Error('This file has no table we can read. Export the stock report as Excel or CSV and try again.');
+  const pick = (id, label, on) => `<label>${label}<select id="${id}"><option value="-1">Choose the column</option>${Array.from({ length: width }, (_, i) =>
+    `<option value="${i}" ${i === on ? 'selected' : ''} data-noi18n>${esc(String(head[i] ?? '').trim() || '#' + (i + 1))}</option>`).join('')}</select></label>`;
+  box.innerHTML = `<div class="panel"><h3>Check before saving</h3>
+    <div class="grid">${pick('c-name', 'Column of the medicine name', cols.name)}${pick('c-amount', 'Column of the quantity', cols.amount)}</div><div id="found"></div></div>`;
+  const draw = () => {
+    cols.name = +$('#c-name').value; cols.amount = +$('#c-amount').value;
+    const out = $('#found');
+    if (cols.name < 0 || cols.amount < 0 || cols.name === cols.amount) { out.innerHTML = '<div class="note">Choose the column of the name and the column of the quantity.</div>'; return; }
+    const r = readStockFile(cells, cols, list), sure = r.items.filter(i => i.sure), ask = r.items.filter(i => !i.sure), all = [...sure, ...ask];
+    const row = (i, n) => `<tr><td><input type="checkbox" id="m${n}" data-n="${n}" ${i.sure ? 'checked' : ''}></td>
+      <td><label for="m${n}"><strong><bdi dir="ltr" data-noi18n>${esc(i.medicine.trade_name)} ${esc(i.medicine.strength)}</bdi></strong></label><div class="muted small"><bdi data-noi18n>${i.names.map(esc).join(' + ')}</bdi></div></td>
+      <td>${pill(i.status)}<div class="small"><span>${i.packs} packs</span>${i.strips ? ` + <span>${i.strips} strips</span>` : ''}</div></td></tr>`;
+    const table = (items, from) => `<div class="table-wrap"><table><tr><th style="width:44px"></th><th>Medicine</th><th>Quantity</th></tr>${items.map((i, k) => row(i, from + k)).join('')}</table></div>`;
+    out.innerHTML = all.length ? `<p class="muted small">The amounts in the file are read as whole packs. A medicine that is not in the file stays as it is.</p>
+      ${sure.length ? table(sure, 0) : ''}
+      ${ask.length ? `<h3 style="margin-top:18px">We are not sure about these</h3><p class="muted small">Tick only the rows where the medicine, the strength and the form are the same.</p>${table(ask, sure.length)}` : ''}
+      ${r.unread.length ? `<div class="note small" style="margin-top:12px"><span>The quantity of these is not clear, so they were left out:</span> <bdi data-noi18n>${r.unread.map(esc).join(', ')}</bdi></div>` : ''}
+      <p class="muted small">${r.unknown} other rows are not in the medicine list of Mawjood.</p>
+      <button id="save" style="width:100%"></button>`
+      : '<div class="note">No medicine of Mawjood was found in this file. Check the column of the name.</div>';
+    if (!all.length) return;
+    const ticked = () => rowsToSave($$('#found input:checked').map(b => all[+b.dataset.n]));
+    const count = () => { const n = ticked().length; $('#save').textContent = `Save ${n} medicines`; $('#save').disabled = !n; };
+    out.onchange = count; count();
+    $('#save').onclick = e => busy(e.target, async () => {
+      const s = await call('upload_stock', { p_columns: ['medicine_id', ...COLUMNS], p_rows: ticked() });
+      box.innerHTML = `<div class="stats"><div class="stat"><b style="color:var(--ok)">${s.updated}</b><span>medicines updated</span></div></div>
+        ${s.bad_rows.length || s.not_matched ? `<div class="note small"><span>These were not saved:</span> <bdi data-noi18n>${[...s.bad_rows, ...s.not_matched_rows].map(esc).join(', ')}</bdi></div>` : ''}`;
+    });
+  };
+  $('#c-name').onchange = $('#c-amount').onchange = draw;
+  draw();
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 export async function demand(el) {                                           // 16.1, 16.2

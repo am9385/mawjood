@@ -111,3 +111,10 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 - One row for one kind of error on one day, with a counter: no user, phones and ids are removed, 200 kinds a day at most, 30 days. No outside service.
 - Usage: day, week, month. The demo accounts and orders at sample pharmacies are not counted, so on the local copy the numbers stay 0 until a new account searches.
 - A page that answers late is stopped and never draws over the next page (a problem this log found in its first minute).
+
+## 4.7 The stock file of a pharmacy program
+- The matching is in the browser (`web/js/stockfile.js`), so the rest of the pharmacy's list (other products, prices) never leaves the computer of the pharmacist.
+- A row is ticked alone only when the name, strength, form and kind of release agree. Unknown words, a missing strength or an unclear form: shown without a tick.
+- Two possible medicines ("Concor 10 tab": 10 mg or 10 tablets?) are not guessed. A minus or a text as the quantity is left out and shown.
+- Rows of the same medicine (batches, old and new price) are added together. A part of a pack becomes strips when the medicine is sold in strips.
+- Less than 3 packs is "Low". A medicine that is not in the file is not changed: a missing row does not prove that it is out of stock.

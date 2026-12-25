@@ -43,7 +43,7 @@ The admin can turn the whole demo off (sample pharmacies, shared accounts, autom
 |---|---|---|
 | Visitor | Home, Log in, Create account + email code, Forgot password, Register a pharmacy | 1, 2, 4 |
 | Patient | Search (list and map, outdated label, alternatives, notify me, report wrong stock, exact current location), Order a prescription (photo read by AI, nearest pharmacy with everything, alternatives), order packs or single strips (pickup, delivery or shipping), My reservations, Notifications (also on the phone), My account (privacy, delete the account). Every page in English or Arabic | 6, 7, 8, 9, 10, 15, 17, 19.1 |
-| Pharmacist | Registration status, Orders (send out, cancel with reason, confirm the code), Stock, Upload file (Excel / CSV), Local demand, Notifications | 11, 12, 13, 14, 15, 16 |
+| Pharmacist | Registration status, Orders (send out, cancel with reason, confirm the code), Stock, Upload file (the Excel / CSV report of the pharmacy's own program, checked by the pharmacist before it is saved), Local demand, Notifications | 11, 12, 13, 14, 15, 16 |
 | Admin | Pharmacies (license check), Catalog, Wrong-stock reports, Shortage report (PDF), System (usage, errors, demo switch), Password. Own log in link | 5, 18, 19, 20 |
 
 Each page checks the role: a patient can not open the pharmacist or admin pages, and the backend refuses
@@ -69,7 +69,7 @@ web/  HTML + CSS + JavaScript   --rpc-->  Postgres functions (backend)  -->  Pos
   medicines) and Fulfilment (pickup, delivery or shipping fee), `prescription_plan` = PrescriptionManager,
   `send_out`, `cancel_order` and `confirm_pickup` = ReservationManager,
   `expire_old` = ExpiryManager (runs every 5 minutes with pg_cron, expires pickup orders after 2 opening hours).
-  The later migrations (003 to 047) add features on top and replace the older versions of these functions.
+  The later migrations (003 to 048) add features on top and replace the older versions of these functions.
 * **Database** (`supabase/migrations/001_schema.sql`): 17 tables. Row level security is on and there are no
   policies, so the browser can not read or change any table directly. Only the backend functions can.
   Passwords are hashed with bcrypt (pgcrypto).
@@ -136,7 +136,7 @@ There is no SMS: codes go by email.
 
 1. Create a free Supabase project. In the SQL editor run `001_schema.sql`, `002_backend.sql` and `003_cron.sql`, then
    `supabase/seed/demo_data.sql`, then all the other files of `supabase/migrations/` in the order of their numbers
-   (`004` to `047`). The seed must come before `004`, because the later files move and extend the demo data.
+   (`004` to `048`). The seed must come before `004`, because the later files move and extend the demo data.
    Deploy the edge functions with JWT verification off, and add their secrets. Each part works only with its secret, the rest works without it:
    `account` (`MAIL_KEY` and `MAIL_FROM` from a free Brevo account: new accounts and password reset), `photos` (no secret),
    `push` (`VAPID_PUBLIC` and `VAPID_PRIVATE`, made by `node dev/push-keys.mjs`), `read-prescription` and `learn-medicine` (`GEMINI_API_KEY`).

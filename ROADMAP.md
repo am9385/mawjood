@@ -83,10 +83,13 @@ what is done, what is blocked, what he must do, the decisions he should check.
 - [x] **4.3 Demo mode apart from real data**: `_demo_autoreply`, `_demo_refresh_stock`, sample pharmacies and the demo inbox only where demo is on.
 - [ ] **4.4 [OWNER] Easy stock for pharmacies**: the biggest risk of the product is old stock data. First talk to 3 to 5 real pharmacies.
   Prepare 8 short questions for that talk.
-  BLOCKED: the talk needs the owner. Ready: `docs/pharmacy-questions.md` (8 questions, a table for the answers and how to decide).
+  BLOCKED: the talk needs the owner. Ready: `docs/pharmacy-plan.md` (steps, messages, how to decide), `docs/pharmacy-questions.md` and the papers in `docs/print`.
 - [x] **4.5 Errors and usage**: a simple log of failed calls and the number of searches, orders and found / not found.
 - [x] **4.6 Proved: small text and width problems** (found with a sweep of every page in both languages at 360 px): two admin texts and the picture
   descriptions have no Arabic; in English the page is 27 px wider than the phone when somebody is logged in (the header).
+- [x] **4.7 Proved: the file of a pharmacy program was refused.** Only our own template could be uploaded, but the plan for the pharmacies depends on their own file.
+  Find the columns, match the names, and show the result before saving. **Decision:** only a row whose name, strength, form and kind of release agree is ticked;
+  a doubt waits for the pharmacist, and another strength is never matched.
 
 ## Phase 5: launch [OWNER]: do not start any of this
 - [ ] **5.1** The owner says the course grade is out.
