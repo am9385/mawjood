@@ -11,7 +11,7 @@ Read `README.md` for the features, the order rules and the fees. This file is wh
 ## State on 25 December 2026
 - The course version was submitted at commit `a792abf` (main = anas-mohamed). PM1, PM2, the bonus report and the video are done.
 - The plan and its state are also on the private Trello board "Mawjood | موجود". The repository is public: never write the name of a pharmacy or a person in it.
-- The live database has migrations 001 to 033. Edge functions live: `read-prescription`, `learn-medicine`.
+- The live database has migrations 001 to 033, and one fix from 25 December 2026 with the owner's yes: `login_needs_password` (only the password check of `login`; 049 has the same check). Edge functions live: `read-prescription`, `learn-medicine`.
 - Phases 0 to 4B of `ROADMAP.md` are done on `dev` only (4B.3 and the [OWNER] items are blocked): migrations 034 to 052 and the functions `account`, `photos`, `push` are **not live**.
   The steps of the launch are in `docs/launch.md`. Read the end of `PROGRESS.md` for what the owner must do first. Choices already made are in `DECISIONS.md`.
 - **The teacher may still be grading the live site.** Until the owner says the grade is out:
