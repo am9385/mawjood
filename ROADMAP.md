@@ -97,6 +97,8 @@ Asked by the owner on 25 December 2026. For this phase he allowed commits on `de
 - [x] **4B.2 Rehearsal of the live update** on a separate local database: migrations 001 to 033, data like the real one (accounts, open orders, old photos), then 034 to the last.
   Nothing is lost and the old orders still work.
 - [ ] **4B.3 `index.ts` of `account`, `photos` and `push` never ran in Deno.** Run them locally if Deno is here. If not, do not download it: `BLOCKED:`.
+  BLOCKED: Deno is not on this computer. Done without it: the three real files run in Node with a stand-in for Deno and supabase-js (`dev/tests/entry.test.mjs`, 5 tests).
+  Still not proved: the `npm:` import and the real Deno. The first real run is step 3 of `docs/launch.md`, on the test project.
 - [ ] **4B.4 `docs/launch.md`**: the steps of the launch in order, how to check each one, and how to go back.
 - [ ] **4B.5 Local load test** of search and orders, with written numbers. Fix what is slow.
 - [ ] **4B.6 A switch for the admin that hides the medicine photos of other sites**, in case the permission (3.5) does not come. No photo is deleted.
