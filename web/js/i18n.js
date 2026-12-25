@@ -574,6 +574,22 @@ const D = {
   'Opens like an app, without the store and without taking space.': 'يفتح زي أي تطبيق، من غير متجر ومن غير ما ياخد مساحة.',
   'Add it': 'ضيفه',
   'In Safari: Share, then "Add to Home Screen".': 'من Safari: مشاركة، وبعدين «إضافة إلى الشاشة الرئيسية».',
+  'System': 'النظام',
+  'The demo switch.': 'مفتاح الديمو.',
+  'The demo is on': 'الديمو شغال',
+  'The demo is off': 'الديمو مقفول',
+  'The demo is on.': 'الديمو اشتغل.',
+  'The demo is off.': 'الديمو اتقفل.',
+  'Sample pharmacies': 'صيدليات تجريبية',
+  'Real pharmacies': 'صيدليات حقيقية',
+  'Turn the demo off': 'اقفل الديمو',
+  'Turn the demo on': 'شغّل الديمو',
+  'Turn the demo off?': 'تقفل الديمو؟',
+  'Patients see the sample pharmacies next to the real ones, and the shared demo accounts work. Turn it off before the first real patient.': 'المرضى شايفين الصيدليات التجريبية جنب الحقيقية، وحسابات الديمو شغالة. اقفله قبل أول مريض حقيقي.',
+  'Patients see only real pharmacies. The sample ones are hidden and the shared demo accounts can not log in.': 'المرضى شايفين الصيدليات الحقيقية بس. التجريبية مخفية، وحسابات الديمو مابتدخلش.',
+  'The sample pharmacies disappear from the search, their open orders end, and the shared demo accounts are logged out. Nothing is deleted, and you can turn it on again.': 'الصيدليات التجريبية هتختفي من البحث، وطلباتها المفتوحة هتنتهي، وحسابات الديمو هتخرج. مفيش حاجة هتتمسح، وتقدر تشغّله تاني.',
+  'The demo is off. Create your own account.': 'الديمو مقفول. اعمل حساب خاص بيك.',
+  'This is a sample pharmacy. Turn the demo on first.': 'دي صيدلية تجريبية. شغّل الديمو الأول.',
   // new words go above this line
 };
 
@@ -750,6 +766,8 @@ const P = [
   [/^The pharmacy closes (.+)\.$/, m => `الصيدلية بتقفل ${clockAr(m[1])}.`],
   [/^Pick it up before (.+)$/, m => `استلمه قبل ${clockAr(m[1])}`], [/^Pickup until (.+)$/, m => `الاستلام لحد ${clockAr(m[1])}`],
   [/^(.+) (is keeping|accepted your reservation of) (.+?)(?: for you)?\. Pickup code: (\d+)\. Please pick it up before (.+)\.$/, m => `${m[1]} ${m[2] === 'is keeping' ? `حاجزة ${m[3]} ليك` : `قبلت حجزك لـ ${m[3]}`}. كود الاستلام: ${m[4]}. استلمه قبل ${clockAr(m[5])}.`],
+  [/^Your order of (.+) ended, because (.+) was a sample pharmacy\. You paid nothing\. Please order from another pharmacy\.$/, m => `طلبك من ${m[1]} انتهى، لأن ${m[2]} كانت صيدلية تجريبية. مادفعتش حاجة. اطلب من صيدلية تانية.`],
+  [/^The order of (.+) ended, because it came from a demo account\. The amount is back in your stock\.$/, m => `طلب ${m[1]} انتهى، لأنه جاي من حساب ديمو. الكمية رجعت لمخزنك.`],
   // new patterns go above this line
 ];
 

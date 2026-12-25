@@ -80,7 +80,7 @@ what is done, what is blocked, what he must do, the decisions he should check.
 ## Phase 4: a product people use
 - [x] **4.1 Real notifications** outside the site (web push is free), first for new orders at the pharmacy and for "it is available again".
 - [x] **4.2 Installable app (PWA)**: icon, opens offline with a clear message.
-- [ ] **4.3 Demo mode apart from real data**: `_demo_autoreply`, `_demo_refresh_stock`, sample pharmacies and the demo inbox only where demo is on.
+- [x] **4.3 Demo mode apart from real data**: `_demo_autoreply`, `_demo_refresh_stock`, sample pharmacies and the demo inbox only where demo is on.
 - [ ] **4.4 [OWNER] Easy stock for pharmacies**: the biggest risk of the product is old stock data. First talk to 3 to 5 real pharmacies.
   Prepare 8 short questions for that talk.
 - [ ] **4.5 Errors and usage**: a simple log of failed calls and the number of searches, orders and found / not found.

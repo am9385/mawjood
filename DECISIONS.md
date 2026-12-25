@@ -97,3 +97,10 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 - Only one page is stored on the phone: offline.html ("no internet"). Stock, orders and code always come from the internet, so nobody orders from old data and nobody stays on an old version.
 - The installed app is Arabic by name and opens the same site. "Add to the home screen" is on the page "My account" (Chrome), and as a hint for the iPhone.
 - When offline.html changes, the number in web/sw.js (mawjood-1) goes up.
+
+## 4.3 The demo switch
+- One switch on the admin page "System". It is on after migration 046, so nothing changes until the admin turns it off.
+- Off: the sample pharmacies (phones 010000000xx) are hidden, the shared patient and pharmacist can not log in, the robots stop, the demo inbox and the demo box on the home page are gone. The admin account still works.
+- Turning it off ends the open orders between a real person and the demo, with a message. It deletes nothing, and turning it on brings back only what the switch hid.
+- While it is on, sample and real pharmacies show together. So it must be off before the first real patient (roadmap 5).
+- Searches of the demo days stay in the shortage report of their month.

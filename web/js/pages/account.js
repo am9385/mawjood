@@ -1,10 +1,10 @@
 // Privacy page (open for everybody) and "My account" of a patient or pharmacist: AI permission and deleting the account.
 // The times on the privacy page are done by the database (043_privacy.sql, 042_private_photos.sql): change both together.
-import { call, session } from '../api.js?v=62';
-import { $, esc, when, toast, busy, modal, closeModal } from '../ui.js?v=62';
-import { icon } from '../icons.js?v=62';
-import { pushOff, installCard } from '../push.js?v=62';
-import { CONTACT } from '../config.js?v=62';
+import { call, session } from '../api.js?v=63';
+import { $, esc, when, toast, busy, modal, closeModal } from '../ui.js?v=63';
+import { icon } from '../icons.js?v=63';
+import { pushOff, installCard } from '../push.js?v=63';
+import { CONTACT } from '../config.js?v=63';
 
 const rows = list => `<dl class="privacy-list">${list.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>`;
 

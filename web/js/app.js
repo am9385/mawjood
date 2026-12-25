@@ -1,16 +1,16 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js?v=62';
-import { $, esc, toast, passwordToggles, closeModal } from './ui.js?v=62';
-import { icon } from './icons.js?v=62';
-import * as publicPages from './pages/public.js?v=62';
-import * as patient from './pages/patient.js?v=62';
-import { prescription } from './pages/prescription.js?v=62';
-import * as pharmacist from './pages/pharmacist.js?v=62';
-import * as admin from './pages/admin.js?v=62';
-import { privacy, myAccount, leave } from './pages/account.js?v=62';
-import { pushOff, worker } from './push.js?v=62';
-import { notifications } from './pages/common.js?v=62';  // pharmacist inbox
-import { getLang, setLang, startI18n } from './i18n.js?v=62';
+import { session, call } from './api.js?v=63';
+import { $, esc, toast, passwordToggles, closeModal } from './ui.js?v=63';
+import { icon } from './icons.js?v=63';
+import * as publicPages from './pages/public.js?v=63';
+import * as patient from './pages/patient.js?v=63';
+import { prescription } from './pages/prescription.js?v=63';
+import * as pharmacist from './pages/pharmacist.js?v=63';
+import * as admin from './pages/admin.js?v=63';
+import { privacy, myAccount, leave } from './pages/account.js?v=63';
+import { pushOff, worker } from './push.js?v=63';
+import { notifications } from './pages/common.js?v=63';  // pharmacist inbox
+import { getLang, setLang, startI18n } from './i18n.js?v=63';
 
 const ROUTES = {
   '/': { page: publicPages.home },
@@ -42,6 +42,7 @@ const ROUTES = {
   '/admin/catalog': { role: 'admin', page: admin.catalog },
   '/admin/reports': { role: 'admin', page: admin.reports },
   '/admin/shortage': { role: 'admin', page: admin.shortage },
+  '/admin/system': { role: 'admin', page: admin.system },
   '/admin/account': { role: 'admin', page: admin.account },
 };
 
@@ -53,7 +54,7 @@ const MENUS = {
   pharmacist: [['/pharmacist/requests', 'Orders', 'inbox'], ['/pharmacist/stock', 'Stock', 'box', ['/pharmacist/upload']],
                ['/pharmacist/demand', 'Local demand', 'chart'], ['/pharmacist/pharmacy', 'My pharmacy', 'store'], ['/pharmacist/notifications', 'Notifications', 'bell']],
   admin: [['/admin/pharmacies', 'Pharmacies', 'store'], ['/admin/catalog', 'Catalog', 'pill'], ['/admin/reports', 'Reports', 'flag'],
-          ['/admin/shortage', 'Shortage', 'file'], ['/admin/account', 'Password', 'lock']],
+          ['/admin/shortage', 'Shortage', 'file'], ['/admin/system', 'System', 'clock'], ['/admin/account', 'Password', 'lock']],
 };
 
 // small numbers on the menu, so the user sees where something is waiting

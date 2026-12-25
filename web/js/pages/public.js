@@ -1,9 +1,9 @@
 // Pages for visitors: home, log in, create account, the code from the email, forgot password, register a pharmacy.
-import { pub, call, session, account, mailReady, NO_MAIL } from '../api.js?v=62';
-import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=62';
-import { icon } from '../icons.js?v=62';
-import { areaOptions, pharmacyFields, licenseField, pinField, pinMap, wireHours, readHours } from './common.js?v=62';
-import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=62';
+import { pub, call, session, account, mailReady, NO_MAIL } from '../api.js?v=63';
+import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=63';
+import { icon } from '../icons.js?v=63';
+import { areaOptions, pharmacyFields, licenseField, pinField, pinMap, wireHours, readHours } from './common.js?v=63';
+import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=63';
 
 const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
 const PENDING = 'mawjood.pendingQuery';
@@ -71,8 +71,9 @@ export function home(el) {
     <div>${icon('shield', 26)}<h3>Admin</h3><p>Checks every pharmacy license, keeps the medicine list, reviews reports and reads the monthly shortage report.</p></div>
   </section>
 
-  <div class="demo">${icon('user', 18)}<span><b style="color:var(--ink)">Try the demo.</b> Password <code>Mawjood2026</code> for
+  <div class="demo hidden" id="demo">${icon('user', 18)}<span><b style="color:var(--ink)">Try the demo.</b> Password <code>Mawjood2026</code> for
     patient <code>01000000001</code> and pharmacist <code>01000000002</code>.</span></div>`;
+  pub('site_info').then(i => $('#demo')?.classList.toggle('hidden', !i.demo)).catch(() => {});       // only while the demo is on
   $('#hs').onsubmit = e => {
     e.preventDefault();
     keep($('#hq').value.trim());

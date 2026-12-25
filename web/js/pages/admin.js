@@ -1,10 +1,10 @@
 // Admin pages: verify pharmacies (5), medicine catalog (18), wrong-stock reports (19), shortage report (20).
-import { call, photoUrl } from '../api.js?v=62';
-import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=62';
-import { makeMap, pinIcon } from './common.js?v=62';
-import { unitText } from './patient.js?v=62';
-import { icon } from '../icons.js?v=62';
-import { medPhoto } from '../photo.js?v=62';
+import { call, photoUrl } from '../api.js?v=63';
+import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=63';
+import { makeMap, pinIcon } from './common.js?v=63';
+import { unitText } from './patient.js?v=63';
+import { icon } from '../icons.js?v=63';
+import { medPhoto } from '../photo.js?v=63';
 
 export async function pharmacies(el) {                                       // 5.1 - 5.3
   const list = await call('pending_pharmacies');
@@ -164,6 +164,23 @@ export async function shortage(el, params) {                                 // 
         </table></div>`).join('') : '<div class="empty">No shortages in this month.</div>'}</div>`;
   $('#mf').onsubmit = e => { e.preventDefault(); location.hash = `#/admin/shortage?m=${e.target.m.value}`; };
   $('#pdf').onclick = () => window.print();                                  // 20.2: the browser saves the page as PDF
+}
+
+export async function system(el) {                                             // the demo switch
+  const { demo } = await call('system_info');
+  el.innerHTML = `<div class="page-head"><div><h1>System</h1><p class="sub">The demo switch.</p></div></div>
+    <section class="panel"><h2 style="margin-top:0">${demo.on ? 'The demo is on' : 'The demo is off'}</h2>
+      <div class="stats"><div class="stat"><b>${demo.pharmacies}</b><span>Sample pharmacies</span></div><div class="stat"><b>${demo.real}</b><span>Real pharmacies</span></div></div>
+      <p class="muted">${demo.on ? 'Patients see the sample pharmacies next to the real ones, and the shared demo accounts work. Turn it off before the first real patient.'
+        : 'Patients see only real pharmacies. The sample ones are hidden and the shared demo accounts can not log in.'}</p>
+      <button class="${demo.on ? 'danger' : ''}" id="demo-switch">${demo.on ? 'Turn the demo off' : 'Turn the demo on'}</button></section>`;
+  const flip = b => busy(b, async () => { await call('set_demo', { p_on: !demo.on }); closeModal(); toast(demo.on ? 'The demo is off.' : 'The demo is on.'); system(el); });
+  $('#demo-switch').onclick = e => {
+    if (!demo.on) return flip(e.currentTarget);
+    const box = modal(`<h2>Turn the demo off?</h2><p>The sample pharmacies disappear from the search, their open orders end, and the shared demo accounts are logged out. Nothing is deleted, and you can turn it on again.</p>
+      <button class="danger" id="demo-yes">Turn the demo off</button>`);
+    $('#demo-yes', box).onclick = ev => flip(ev.currentTarget);
+  };
 }
 
 export function account(el) {                                                 // the admin changes his own password
