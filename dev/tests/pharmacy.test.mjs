@@ -33,8 +33,9 @@ dbTest('one open wrong-stock report per patient, pharmacy and medicine', async t
   await fails(report(), /already reported/);
   const other = await t.shelf('Antinal 200 mg', 10);
   await report(other.medicine.id);                                               // another medicine is a new report
-  const [open] = await t.call('open_reports', { p_token: admin });
-  await t.call('review_report', { p_token: admin, p_id: open.id, p_confirm: false });
+  const open = (await t.call('open_reports', { p_token: admin })).filter(r => r.medicine === 'Abimol 500 mg');
+  assert.equal(open.length, 1);
+  await t.call('review_report', { p_token: admin, p_id: open[0].id, p_confirm: false });
   await report(medicine.id);                                                     // allowed again after the admin closed the first one
 });
 

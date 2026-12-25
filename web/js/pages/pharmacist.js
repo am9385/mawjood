@@ -1,8 +1,8 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call } from '../api.js?v=43';
-import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal, filePick } from '../ui.js?v=43';
-import { icon } from '../icons.js?v=43';
-import { medPhoto } from '../photo.js?v=43';
+import { call } from '../api.js?v=44';
+import { $, $$, esc, pill, when, ago, toast, busy, modal, closeModal, filePick } from '../ui.js?v=44';
+import { icon } from '../icons.js?v=44';
+import { medPhoto } from '../photo.js?v=44';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
@@ -159,6 +159,16 @@ const stockTabs = on => `<div class="tabs" role="tablist">
   <a href="#/pharmacist/stock" role="tab" class="${on === 'stock' ? 'on' : ''}" aria-selected="${on === 'stock'}">${icon('box', 17)} Edit one by one</a>
   <a href="#/pharmacist/upload" role="tab" class="${on === 'upload' ? 'on' : ''}" aria-selected="${on === 'upload'}">${icon('upload', 17)} Upload a file</a></div>`;
 
+// the Excel library is big and only this page needs it. The hash stops a changed file from running.
+let xlsx = null;
+const loadXlsx = () => (xlsx ??= new Promise((ok, no) => {
+  const s = Object.assign(document.createElement('script'), { src: 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js',
+    integrity: 'sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT', crossOrigin: 'anonymous' });
+  s.onload = () => ok(window.XLSX);
+  s.onerror = () => { xlsx = null; s.remove(); no(new Error('The Excel reader could not load. Check the internet and try again.')); };
+  document.head.append(s);
+}));
+
 export async function upload(el) {                                           // 14.1 - 14.4
   const { html } = await pharmacyBanner();
   el.innerHTML = `<div class="page-head"><div><h1>Stock</h1>
@@ -173,16 +183,19 @@ export async function upload(el) {                                           // 
           ${filePick({ id: 'file', accept: '.xlsx,.xls,.csv', label: 'Choose the stock file' })}</div>
         <button id="go" style="margin-top:14px;width:100%">Upload and update stock</button></div></div>
     <div id="res" style="margin-top:16px"></div>`;
-  $('#tpl').onclick = async () => {
+  loadXlsx().catch(() => { /* tried again on the button */ });
+  $('#tpl').onclick = e => busy(e.currentTarget, async () => {
+    const XLSX = await loadXlsx();
     const list = await call('stock_list', { p_query: '' });
     const rows = list.map(s => ({ trade_name: s.trade_name, strength: s.strength, status: s.status === 'out' ? 'Out of stock' : s.status, quantity: s.quantity }));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows, { header: COLUMNS }), 'stock');
     XLSX.writeFile(wb, 'mawjood_stock_template.xlsx');
-  };
+  });
   $('#go').onclick = e => busy(e.target, async () => {
     const f = $('#file').files[0];
     if (!f) throw new Error('Choose a file first.');
+    const XLSX = await loadXlsx();
     const wb = XLSX.read(await f.arrayBuffer());
     const sheet = wb.Sheets[wb.SheetNames[0]];
     const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });

@@ -29,3 +29,14 @@ test('every import and link uses the same ?v= number', () => {
   }
   assert.equal(Object.keys(seen).length, 1, JSON.stringify(Object.fromEntries(Object.entries(seen).map(([k, s]) => [k, [...s]]))));
 });
+
+test('scripts from other sites are fixed versions with an integrity hash, and the Excel library is 0.20.2 or newer', () => {
+  const all = files('web', /\.(js|html)$/).map(f => fs.readFileSync(f, 'utf8')).join('\n');
+  const tags = [...all.matchAll(/<(?:script|link)[^>]*https:\/\/[^>]*>/g)].map(m => m[0]).filter(t => /<script|rel="stylesheet"/.test(t) && !t.includes('fonts.googleapis.com'));
+  assert.ok(tags.length >= 3);
+  for (const t of tags) { assert.match(t, /integrity="sha(256|384|512)-/, t); assert.match(t, /crossorigin/, t); }
+  const [, a, b, c] = /xlsx-(\d+)\.(\d+)\.(\d+)/.exec(all);
+  assert.ok(+a > 0 || +b > 20 || (+b === 20 && +c >= 2), 'xlsx version');
+  assert.match(all, /xlsx-[\d.]+\/package\/dist\/xlsx\.full\.min\.js',\s*integrity: 'sha384-/);
+  assert.ok(!all.includes('xlsx/0.18.5'));
+});

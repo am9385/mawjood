@@ -428,6 +428,7 @@ const D = {
   'Write the name of the pharmacy and its address.': 'اكتب اسم الصيدلية وعنوانها.',
   'You can send up to 10 reports a day.': 'تقدر تبعت لحد 10 بلاغات في اليوم.',
   'You already reported this. The admin is checking it.': 'إنت بلّغت عن ده قبل كده، والأدمن بيراجعه.',
+  'The Excel reader could not load. Check the internet and try again.': 'قارئ الإكسيل ماحملش. راجع النت وجرب تاني.',
   // new words go above this line
 };
 
