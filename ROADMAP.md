@@ -29,7 +29,7 @@ what is done, what is blocked, what he must do, the decisions he should check.
   rule, pickup / delivery / shipping, expiry, alternatives (same ingredient, strength and route). One command: `npm test`.
 
 ## Phase 1: security (before any real user)
-- [ ] **1.1 Anybody can take over an account.** *Proved.* `request_reset` + `demo_sms_inbox(phone)` give the reset code of any phone without login.
+- [x] **1.1 Anybody can take over an account.** *Proved.* `request_reset` + `demo_sms_inbox(phone)` give the reset code of any phone without login.
   Only 01000000000 to 01000000009 are protected. The inbox must never show a code of a non-demo phone.
   **Decision:** verify by **email code** (free): add an email to the accounts, send through one small replaceable module (an edge function; the key is a
   secret the owner adds later), a fake sender locally. An account without an email must add one after login. Without a key on the server, sign-up and

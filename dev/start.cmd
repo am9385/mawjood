@@ -19,4 +19,4 @@ if "%NEW%"=="1" node setup-db.mjs || exit /b 1
 if /i "%~1"=="reset" node setup-db.mjs || exit /b 1
 if /i "%~1"=="dbonly" exit /b 0
 if /i "%~2"=="dbonly" exit /b 0
-node server.mjs
+node --watch server.mjs

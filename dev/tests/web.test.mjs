@@ -1,0 +1,31 @@
+// Checks of the web files: every backend message has its Arabic, and every file uses the same ?v= number.
+import { test } from 'node:test';
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+import { assert, connect } from './helper.mjs';
+import { translate } from '../../web/js/i18n.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const files = (dir, ext) => fs.readdirSync(path.join(ROOT, dir), { recursive: true }).map(f => path.join(ROOT, dir, String(f))).filter(f => ext.test(f));
+
+test('every message of the backend has an Arabic text', async () => {
+  const c = await connect();
+  const { rows } = await c.query("select proname, prosrc from pg_proc where pronamespace = 'public'::regnamespace and prolang in (select oid from pg_language where lanname in ('sql', 'plpgsql'))");
+  await c.end();
+  const missing = new Set();
+  for (const { proname, prosrc } of rows) {
+    const found = [...prosrc.matchAll(/raise exception\s+'((?:[^']|'')+)'/g), ...prosrc.matchAll(/'error',\s*'((?:[^']|'')+)'/g)];
+    for (const [, m] of found) {
+      const text = m.replaceAll("''", "'").replace(/%/g, '5');
+      if (/[a-z]/i.test(text) && !translate(text)) missing.add(`${proname}: ${text}`);
+    }
+  }
+  assert.deepEqual([...missing], []);
+});
+
+test('every import and link uses the same ?v= number', () => {
+  const seen = {};
+  for (const f of files('web', /\.(js|html|css|webmanifest)$/)) {
+    for (const [, v] of fs.readFileSync(f, 'utf8').matchAll(/\?v=(\w+)/g)) if (v !== 'admin') (seen[v] ??= new Set()).add(path.basename(f));
+  }
+  assert.equal(Object.keys(seen).length, 1, JSON.stringify(Object.fromEntries(Object.entries(seen).map(([k, s]) => [k, [...s]]))));
+});

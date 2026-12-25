@@ -1,9 +1,9 @@
-// Pages for visitors: home, log in, create account, verify phone, forgot password, register a pharmacy.
-import { pub, session } from '../api.js?v=40';
-import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=40';
-import { icon } from '../icons.js?v=40';
-import { makeMap } from './common.js?v=40';
-import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=40';
+// Pages for visitors: home, log in, create account, the code from the email, forgot password, register a pharmacy.
+import { pub, call, session, account, mailReady, NO_MAIL } from '../api.js?v=41';
+import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=41';
+import { icon } from '../icons.js?v=41';
+import { makeMap } from './common.js?v=41';
+import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=41';
 
 const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
 const PENDING = 'mawjood.pendingQuery';
@@ -82,8 +82,9 @@ export function home(el) {
 }
 
 function afterLogin(r) {
-  session.set({ token: r.token, role: r.role, name: r.name });
+  session.set({ token: r.token, role: r.role, name: r.name, needs_email: !!r.needs_email });
   toast(`Welcome, ${r.name}.`);
+  if (r.needs_email) { location.hash = '#/email'; return; }                   // an old account adds its email first
   const q = takePending();
   location.hash = '#' + HOME[r.role] + (r.role === 'patient' && q ? `?q=${encodeURIComponent(q)}` : '');
 }
@@ -127,13 +128,27 @@ function loginForm(el, admin) {
 export const login = el => loginForm(el, false);
 export const adminLogin = el => loginForm(el, true);
 
+// The server has no mail key yet: say it at the top of the form, before the user fills it.
+async function mailNotice(form) {
+  if (await mailReady() || !document.body.contains(form)) return true;
+  form.insertAdjacentHTML('afterbegin', `<div class="note" role="status">${icon('warn', 17)} <span>${NO_MAIL}</span></div>`);
+  form.querySelectorAll('button[type=submit], [data-mail]').forEach(b => { b.disabled = true; });
+  return false;
+}
+let sentTo = '';                                                              // the address of this visit, so a typing mistake is easy to see
+const codeInput = (required = '') => `<label for="cd">Code from the email</label><input id="cd" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"
+        class="code-input" ${required}>`;
+const spamHint = '<p class="hint">Not there after a minute? Look in the spam folder too.</p>';
+
 export function register(el) {
   el.innerHTML = `<div class="auth">
-    <div class="side"><h1>Create a patient account</h1><p class="sub">We send a 6-digit code to your phone to check the number.
+    <div class="side"><h1>Create a patient account</h1><p class="sub">We send a 6-digit code to your email to open the account.
       Your district is where the search starts; you can change it at any time.</p></div>
     <form class="panel form" id="f">
       <label for="nm">Full name</label><input id="nm" name="name" autocomplete="name" required>
       <label for="ph">Phone number</label><input id="ph" name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" autocomplete="tel" required>
+      <label for="em">Email</label><input id="em" name="email" type="email" maxlength="120" placeholder="name@example.com" autocomplete="email" required>
+      <div class="hint">For the code now, and if you forget your password.</div>
       <label for="ar">Your district</label><select id="ar" name="area">${areaOptions(DEFAULT_PLACE)}</select>
       <label for="pw">Password</label><input id="pw" name="password" type="password" minlength="8" autocomplete="new-password" required>
       <div class="hint">At least 8 characters.</div>
@@ -145,58 +160,56 @@ export function register(el) {
     const v = values(e.target);
     if (!phoneOk(v.phone.trim())) return toast('The phone number must be 11 digits and start with 01.', true);
     busy(e.submitter, async () => {
-      await pub('register_patient', { p_name: v.name, p_phone: v.phone.trim(), p_area: v.area, p_password: v.password });
+      await account('register_patient', { p_name: v.name, p_phone: v.phone.trim(), p_area: v.area, p_password: v.password, p_email: v.email.trim() });
+      sentTo = v.email.trim();
       toast('Account created. Enter the code we sent.');
       location.hash = `#/verify?phone=${encodeURIComponent(v.phone.trim())}`;
     });
   };
+  mailNotice($('#f'));
 }
-
-const phoneNote = phone => `<p class="hint" style="margin-top:14px">${icon('phone', 15)} This demo has no paid SMS service, so the message goes to a
-  <a href="#/phone${phone ? '?n=' + encodeURIComponent(phone) : ''}" target="_blank" rel="noopener">demo phone</a> that opens in a new tab.</p>`;
 
 export function verify(el, params) {
   const phone = params.phone || '';
   el.innerHTML = `<div class="auth">
-    <div class="side"><h1>Check your phone</h1><p class="sub">We sent a 6-digit code by SMS to <b>${esc(phone)}</b>. It works for 5 minutes.</p></div>
+    <div class="side"><h1>Check your email</h1><p class="sub">We sent a 6-digit code to the email of this account. It works for 5 minutes.</p>
+      ${sentTo ? `<p><b data-noi18n dir="ltr">${esc(sentTo)}</b></p>` : ''}${spamHint}</div>
     <form class="panel form" id="f">
-      <label for="cd">Code from the SMS</label><input id="cd" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code"
-        style="font-size:24px;letter-spacing:.4em;text-align:center" required>
+      ${codeInput('required')}
       <button type="submit">Verify</button>
       <button type="button" class="ghost" id="resend" style="width:100%;margin-top:10px">Send a new code</button>
-      ${phoneNote(phone)}
+      <div class="auth-links"><span class="muted">Wrong email?</span><a href="#/register">Register again with the same phone</a></div>
     </form></div>`;
   $('#resend').onclick = e => busy(e.target, async () => {                     // 1.3
-    await pub('resend_code', { p_phone: phone }); toast('A new code was sent to your phone.');
+    await account('resend_code', { p_phone: phone }); toast('A new code was sent to your email.');
   });
   $('#f').onsubmit = e => {
     e.preventDefault();
-    busy(e.submitter, async () => afterLogin(await pub('verify_phone', { p_phone: phone, p_code: values(e.target).code.trim() })));
+    busy(e.submitter, async () => afterLogin(await pub('verify_account', { p_phone: phone, p_code: values(e.target).code.trim() })));
   };
 }
 
 export function forgot(el) {
   el.innerHTML = `<div class="auth">
-    <div class="side"><h1>Reset your password</h1><p class="sub">We send a 6-digit code by SMS to your registered phone.
-      Then you choose a new password.</p></div>
+    <div class="side"><h1>Reset your password</h1><p class="sub">We send a 6-digit code to the email of your account.
+      Then you choose a new password.</p>${spamHint}</div>
     <form class="panel form" id="f">
       <label for="phone">Phone number</label><input name="phone" id="phone" inputmode="numeric" placeholder="01xxxxxxxxx" required>
-      <button type="button" class="ghost" id="send" style="width:100%;margin-top:12px">Send code by SMS</button>
+      <button type="button" class="ghost" id="send" data-mail style="width:100%;margin-top:12px">Send the code</button>
       <div id="step2" hidden>
-        <label for="cd">Code from the SMS</label><input id="cd" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+        ${codeInput()}
         <label for="pw">New password</label><input id="pw" name="password" type="password" minlength="8" autocomplete="new-password">
         <div class="hint">At least 8 characters.</div>
         <button type="submit">Save new password</button>
       </div>
-      <div id="note"></div>
     </form></div>`;
+  mailNotice($('#f'));
   const phone = () => $('#phone').value.trim();
   $('#send').onclick = e => busy(e.target, async () => {
     if (!phoneOk(phone())) throw new Error('The phone number must be 11 digits and start with 01.');
-    await pub('request_reset', { p_phone: phone() });
-    toast('If the number is registered, a code was sent by SMS.');
+    await account('request_reset', { p_phone: phone() });
+    toast('If this number has an account with an email, the code was sent to it.');
     $('#step2').hidden = false; $('#send').textContent = 'Send a new code';
-    $('#note').innerHTML = phoneNote(phone());
     $('#cd').focus();
   });
   $('#f').onsubmit = e => {
@@ -209,7 +222,41 @@ export function forgot(el) {
   };
 }
 
-// The demo phone: stands in for the patient's real phone, because a real SMS service costs money.
+// An account without an email (made before the email codes) adds one after login. Without it a forgotten password can not be reset.
+export const LATER = 'mawjood.emailLater';
+export async function addEmail(el) {
+  const s = session.get();
+  if (!s) { location.hash = '#/login'; return; }
+  const go = () => { location.hash = '#' + HOME[s.role]; };
+  if (!s.needs_email) return go();
+  el.innerHTML = `<div class="auth">
+    <div class="side"><h1>Add your email</h1><p class="sub">Mawjood now sends its codes by email. With a confirmed email, only you can reset the password of this account.</p>${spamHint}</div>
+    <form class="panel form" id="f">
+      <label for="em">Email</label><input id="em" name="email" type="email" maxlength="120" placeholder="name@example.com" autocomplete="email" required>
+      <button type="button" class="ghost" id="send" data-mail style="width:100%;margin-top:12px">Send the code</button>
+      <div id="step2" hidden>${codeInput()}<button type="submit">Confirm email</button></div>
+    </form></div>`;
+  $('#send').onclick = e => busy(e.target, async () => {
+    if (!$('#em').reportValidity()) return;
+    await account('start_email', { p_token: s.token, p_email: $('#em').value.trim() });
+    toast('We sent a code to this email.');
+    $('#step2').hidden = false; $('#send').textContent = 'Send a new code'; $('#cd').focus();
+  });
+  $('#f').onsubmit = e => {
+    e.preventDefault();
+    if ($('#step2').hidden) return $('#send').click();
+    busy(e.submitter, async () => {
+      await call('confirm_email', { p_code: $('#cd').value.trim() });
+      session.set({ ...s, needs_email: false }); toast('Your email is confirmed.'); go();
+    });
+  };
+  if (!await mailNotice($('#f'))) {                                            // no mail on this server: do not lock the user out
+    $('#f').insertAdjacentHTML('beforeend', '<button type="button" id="later" style="margin-top:14px">Continue without email for now</button>');
+    $('#later').onclick = () => { try { sessionStorage.setItem(LATER, '1'); } catch { /* private mode */ } go(); };
+  }
+}
+
+// The demo phone: shows the messages of the shared demo numbers only.
 export function phone(el, params) {
   el.innerHTML = `<div class="phone-wrap"><div class="phone">
     <div class="phone-top"><span>Messages</span><b id="pn">${esc(params.n || '')}</b></div>
@@ -217,7 +264,7 @@ export function phone(el, params) {
       <button type="submit" class="small">Open</button></form>
     <div id="msgs" class="msgs"></div>
     <button type="button" class="ghost small" id="rf" style="margin:10px auto 0;display:flex">${icon('refresh', 15)} Check for new messages</button>
-  </div><p class="hint" style="text-align:center;max-width:360px;margin:14px auto 0">Demo only. In the real app these messages reach the phone by SMS.</p></div>`;
+  </div><p class="hint" style="text-align:center;max-width:360px;margin:14px auto 0">Only for the shared demo numbers. Real accounts get their codes by email.</p></div>`;
   const load = async () => {
     const n = $('#pf').n.value.trim();
     $('#pn').textContent = n;

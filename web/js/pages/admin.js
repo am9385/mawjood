@@ -1,13 +1,13 @@
 // Admin pages: verify pharmacies (5), medicine catalog (18), wrong-stock reports (19), shortage report (20).
-import { call } from '../api.js?v=40';
-import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=40';
-import { makeMap, pinIcon } from './common.js?v=40';
-import { icon } from '../icons.js?v=40';
-import { medPhoto } from '../photo.js?v=40';
+import { call } from '../api.js?v=41';
+import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=41';
+import { makeMap, pinIcon } from './common.js?v=41';
+import { icon } from '../icons.js?v=41';
+import { medPhoto } from '../photo.js?v=41';
 
 export async function pharmacies(el) {                                       // 5.1 - 5.3
   const list = await call('pending_pharmacies');
-  el.innerHTML = `<div class="page-head"><div><h1>Pharmacy registrations <span class="count">${list.length}</span></h1><p class="sub">Check the license, then approve or reject. A rejection reason is sent to the pharmacist by SMS.</p></div></div>
+  el.innerHTML = `<div class="page-head"><div><h1>Pharmacy registrations <span class="count">${list.length}</span></h1><p class="sub">Check the license, then approve or reject. The pharmacist sees the reason of a rejection after logging in.</p></div></div>
     ${list.length ? list.map((p, i) => `<div class="panel" style="margin-bottom:16px"><div class="grid">
       <div><h2 style="margin-top:0">${esc(p.name)}</h2>
         <div class="small">${esc(p.address)} · ${esc(p.area)}</div><div class="small">Phone ${esc(p.phone)} · ${esc(p.hours)}</div>
@@ -22,14 +22,14 @@ export async function pharmacies(el) {                                       // 
     toast('Pharmacy approved. It appears in search now.'); pharmacies(el);
   })));
   $$('[data-no]').forEach(b => (b.onclick = () => {
-    const box = modal(`<h2>Reject registration</h2><form id="rf"><label>Reason (sent by SMS)</label>
+    const box = modal(`<h2>Reject registration</h2><form id="rf"><label>Reason (the pharmacist sees it)</label>
       <input name="reason" required placeholder="e.g. the license copy is not clear"><div class="row" style="margin-top:12px">
       <button type="submit" class="danger">Reject</button><button type="button" class="ghost" data-close>Cancel</button></div></form>`);
     $('#rf', box).onsubmit = e => {
       e.preventDefault();
       busy(e.submitter, async () => {
         await call('verify_pharmacy', { p_id: b.dataset.no, p_approve: false, p_reason: e.target.reason.value });
-        closeModal(); toast('Registration rejected. The reason was sent by SMS.'); pharmacies(el);
+        closeModal(); toast('Registration rejected. The pharmacist sees the reason.'); pharmacies(el);
       });
     };
   }));

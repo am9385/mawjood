@@ -717,3 +717,6 @@ td .ar { text-align: left; }
 /* the admin's own log in page (#/admin, link .../web/admin/) */
 .admin-auth .side { border-inline-start: 4px solid var(--ink); padding-inline-start: 18px; }
 .admin-mark { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--ink); color: #fff; margin-bottom: 10px; }
+
+/* the 6-digit code from the email */
+.code-input{font-size:24px;letter-spacing:.4em;text-align:center;direction:ltr}

@@ -1,5 +1,5 @@
 // Client side of the backend. Every call goes to a Postgres function with supabase.rpc().
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=40';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=41';
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 const KEY = 'mawjood.session';
@@ -24,6 +24,21 @@ export async function call(name, args = {}, withToken = true) {
 }
 
 export const pub = (name, args) => call(name, args, false);
+
+// The edge function "account" sends the codes by email: status, register_patient, resend_code, request_reset, start_email.
+export async function account(action, args = {}) {
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/account`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ action, args }),
+  }).catch(() => null);
+  if (!r) throw new Error('No connection. Check the internet and try again.');
+  const data = await r.json().catch(() => null);
+  if (!data || (!r.ok && !data.error)) throw Object.assign(new Error(NO_MAIL), { data: { not_ready: true } });   // the function is not on this server
+  if (data.error) throw Object.assign(new Error(data.error), { data });
+  return data;
+}
+export const NO_MAIL = 'New accounts and password reset are not available yet, because Mawjood can not send emails at the moment.';
+export const mailReady = () => account('status').then(r => !!r.ready, e => !e.data?.not_ready);   // no connection is not "no mail"
 
 // The prescription photo goes to the edge function read-prescription, which reads it with AI.
 export async function readPrescription(image) {

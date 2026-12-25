@@ -1,14 +1,14 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js?v=40';
-import { $, esc, toast, passwordToggles, closeModal } from './ui.js?v=40';
-import { icon } from './icons.js?v=40';
-import * as publicPages from './pages/public.js?v=40';
-import * as patient from './pages/patient.js?v=40';
-import { prescription } from './pages/prescription.js?v=40';
-import * as pharmacist from './pages/pharmacist.js?v=40';
-import * as admin from './pages/admin.js?v=40';
-import { notifications } from './pages/common.js?v=40';  // pharmacist inbox
-import { getLang, setLang, startI18n } from './i18n.js?v=40';
+import { session, call } from './api.js?v=41';
+import { $, esc, toast, passwordToggles, closeModal } from './ui.js?v=41';
+import { icon } from './icons.js?v=41';
+import * as publicPages from './pages/public.js?v=41';
+import * as patient from './pages/patient.js?v=41';
+import { prescription } from './pages/prescription.js?v=41';
+import * as pharmacist from './pages/pharmacist.js?v=41';
+import * as admin from './pages/admin.js?v=41';
+import { notifications } from './pages/common.js?v=41';  // pharmacist inbox
+import { getLang, setLang, startI18n } from './i18n.js?v=41';
 
 const ROUTES = {
   '/': { page: publicPages.home },
@@ -18,7 +18,8 @@ const ROUTES = {
   '/verify': { page: publicPages.verify },
   '/forgot': { page: publicPages.forgot },
   '/register-pharmacy': { page: publicPages.registerPharmacy },
-  '/phone': { page: publicPages.phone },                                     // demo stand-in for the SMS Gateway
+  '/email': { page: publicPages.addEmail },                                  // an account without an email adds one
+  '/phone': { page: publicPages.phone },                                     // messages of the shared demo numbers
 
   '/patient/search': { role: 'patient', page: patient.search },
   '/patient/prescription': { role: 'patient', page: prescription },
@@ -106,6 +107,9 @@ function drawHeader(path) {
   };
 }
 
+// true when the user chose to go on without an email, because this server can not send emails yet
+const later = () => { try { return !!sessionStorage.getItem(publicPages.LATER); } catch { return true; } };
+
 async function render() {
   closeModal();                                                               // an open window does not stay over the next page
   const { path, params } = parse();
@@ -121,6 +125,7 @@ async function render() {
     session.clear(); render(); return;
   }
   if (!route.role && s && ['/login', '/admin', '/register', '/'].includes(path)) { location.hash = '#' + HOME[s.role]; return; }
+  if (route.role && s.needs_email && !later()) { location.hash = '#/email'; return; }
   drawHeader(path);
   const el = $('#app');
   el.innerHTML = '<div class="skel h1"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>';
