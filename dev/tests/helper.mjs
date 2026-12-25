@@ -39,7 +39,7 @@ function tools(c) {
       const [m] = await sql("select * from medicines where trade_name || ' ' || strength = $1 order by id limit 1", medicine);
       if (!m) throw new Error('no medicine ' + medicine);
       await sql(`insert into stock (pharmacy_id, medicine_id, status, quantity) values ($1, $2, $3, $4)
-        on conflict (pharmacy_id, medicine_id) do update set status = excluded.status, quantity = excluded.quantity, updated_at = now()`, p.id, m.id, status, quantity);
+        on conflict (pharmacy_id, medicine_id) do update set status = excluded.status, quantity = excluded.quantity, strips = 0, before_out = null, updated_at = now()`, p.id, m.id, status, quantity);
       return { pharmacy: p, medicine: m, order: { p_pharmacy: p.id, p_medicine: m.id, p_qty: 1, p_photo: null, ...HERE } };
     },
   };

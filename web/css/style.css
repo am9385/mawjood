@@ -720,3 +720,26 @@ td .ar { text-align: left; }
 
 /* the 6-digit code from the email */
 .code-input{font-size:24px;letter-spacing:.4em;text-align:center;direction:ltr}
+
+/* stock: whole packs and single strips side by side, and what open orders hold */
+.qty-cell{display:flex;gap:10px;flex-wrap:wrap}
+.qty-cell label{display:flex;align-items:center;gap:6px;margin:0;font-weight:500;font-size:13px}
+.qty-cell input{width:76px}
+.held{display:flex;align-items:center;gap:5px;margin-top:6px;font-size:13px;color:var(--ink)}
+.check{display:flex;align-items:flex-start;gap:9px;margin-top:12px;font-weight:500}
+.check input{width:20px;height:20px;flex:none;margin:1px 0 0}
+
+/* on a phone every medicine of the stock is a card: name, then status, then amounts and Save. No sideways scrolling */
+@media (max-width:640px){
+  .stock-table,.stock-table tbody{display:block;min-width:0;width:100%}
+  .stock-table tr{display:grid;grid-template-columns:1fr auto;gap:10px 12px;align-items:center;padding:14px;border-bottom:1px solid var(--line)}
+  .stock-table tr:first-child{display:none}
+  .stock-table tr:last-child{border-bottom:0}
+  .stock-table td{display:block;padding:0;border:0}
+  .stock-table td:nth-child(1){grid-column:1/-1}
+  .stock-table td:nth-child(2) select{width:100%}
+  .stock-table td:nth-child(3){grid-column:1/-1;grid-row:3}
+  .stock-table td:nth-child(4){font-size:13px;text-align:end}
+  .stock-table td:nth-child(5){grid-column:1/-1;grid-row:4}
+  .stock-table td:nth-child(5) button{width:100%;min-height:44px}
+}

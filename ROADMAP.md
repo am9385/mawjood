@@ -45,7 +45,7 @@ what is done, what is blocked, what he must do, the decisions he should check.
   version of `save_medicine` (9 arguments) is still there. Close the helpers, drop the old version, and test the rule for every function.
 
 ## Phase 2: correct orders
-- [ ] **2.1 Orders do not reduce the stock.** *Proved:* a pharmacy with 10 packs accepted 10 + 10 from two patients. Hold the amount in `place_order` with a row
+- [x] **2.1 Orders do not reduce the stock.** *Proved:* a pharmacy with 10 packs accepted 10 + 10 from two patients. Hold the amount in `place_order` with a row
   lock, give it back on cancel and expiry. Strips need a rule too (stock is saved in packs). **Decision:** for a medicine sold by the strip, count in strips
   (packs x strips in a pack + loose strips) and show the pharmacist both.
 - [ ] **2.2 The total of an old order changes when the price changes.** *Proved:* 200 became 400. Save the unit price on the order.

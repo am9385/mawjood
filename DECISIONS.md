@@ -24,3 +24,19 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 ## 1.5 Limits of reports
 - One open report per patient, pharmacy and medicine; it can be sent again after the admin closed the first one. Also at most 10 reports a day per patient.
 - The old rule stays: 3 reports confirmed by the admin in 30 days hide a pharmacy.
+
+## 2.1 Stock and orders
+- The stock numbers mean **free to sell**: the amount of open orders is already taken out. The pharmacist sees "Held for orders" next to it.
+- A strip order uses loose strips first, then opens a pack. When the order is cancelled, the pack counts as whole again.
+- "Available" and "Low" now need an amount above 0. Old rows that said available with 0 become "Out of stock" (there are none in the sample data).
+- When an order takes the last piece, the medicine becomes "Out of stock" by itself, and comes back if the order is cancelled. If the pharmacist wrote
+  "Out of stock" himself, a cancelled order does not open it again.
+- When the pharmacist cancels an order he can say that the medicine is not there; then nothing goes back to the stock.
+- An order does not refresh the "last update" date: only the pharmacist confirms the stock.
+- A patient can have at most 20 open orders, because every order now holds real packs.
+
+## 2.2 Price of an order
+- The order keeps the price of the medicine at the moment it was made. Old orders got the price of the day of the migration.
+
+## 2.7 Delivery without a place
+- Refused by the database. The site always sends the place, so patients do not see this message in normal use.

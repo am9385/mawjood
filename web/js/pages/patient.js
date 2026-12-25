@@ -1,11 +1,11 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call, learnMedicine } from '../api.js?v=44';
-import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=44';
-import { icon } from '../icons.js?v=44';
-import { makeMap, pinIcon, meIcon } from './common.js?v=44';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=44';
-import { RADII, ALL_CITY_KM } from '../config.js?v=44';
-import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=44';
+import { call, learnMedicine } from '../api.js?v=47';
+import { $, $$, esc, pill, ago, when, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=47';
+import { icon } from '../icons.js?v=47';
+import { makeMap, pinIcon, meIcon } from './common.js?v=47';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=47';
+import { RADII, ALL_CITY_KM } from '../config.js?v=47';
+import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=47';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
@@ -338,8 +338,10 @@ const keepAddress = a => { try { localStorage.setItem(ADDR, a); } catch { /* pri
 
 // 9.1, 9.2 order: the patient types the amount, picks pickup or delivery, and the order is confirmed at once
 export function orderDialog(med, ph, done) {
-  const most = u => { const cap = u === 'strip' ? 30 : 10; const q = Number(ph.quantity) || 0;
-    return q > 0 ? Math.min(cap, u === 'strip' ? q * med.strips_per_pack : q) : cap; };
+  // the prescription plan does not send the quantity: then the database checks the amount
+  const most = u => { const cap = u === 'strip' ? 30 : 10; if (ph.quantity == null) return cap;
+    return Math.min(cap, u === 'strip' ? ph.quantity * med.strips_per_pack + (ph.strips || 0) : ph.quantity); };
+  const onlyStrips = most('pack') === 0;                                        // no whole pack left, only strips of an opened one
   const canDeliver = ph.delivers !== false && (ph.delivery_km == null || Number(ph.distance_km) <= Number(ph.delivery_km));
   const box = modal(`<div class="row" style="gap:14px;flex-wrap:nowrap;align-items:center;margin-bottom:6px">${medPhoto(med, true)}
     <div><h2 style="margin:0">Reserve ${esc(med.trade_name)} ${esc(med.strength)}</h2>
@@ -347,9 +349,9 @@ export function orderDialog(med, ph, done) {
     <form id="rf" novalidate>
       ${med.strips_per_pack ? `<label>Buy a whole pack or strips?</label>
         <div class="seg unit-seg" role="group" aria-label="Pack or strip">
-          <button type="button" data-u="pack" class="on" aria-pressed="true">Whole pack</button>
-          <button type="button" data-u="strip" aria-pressed="false">Strips</button></div>
-        <div class="hint">One pack has ${med.strips_per_pack} strips.</div>` : ''}
+          <button type="button" data-u="pack" class="${onlyStrips ? '' : 'on'}" aria-pressed="${!onlyStrips}" ${onlyStrips ? 'disabled' : ''}>Whole pack</button>
+          <button type="button" data-u="strip" class="${onlyStrips ? 'on' : ''}" aria-pressed="${onlyStrips}">Strips</button></div>
+        <div class="hint">${onlyStrips ? 'Only single strips are left here.' : `One pack has ${med.strips_per_pack} strips.`}</div>` : ''}
       <label for="qty" id="qlabel">How many packs?</label>
       <div class="stepper"><button type="button" class="ghost" data-step="-1" aria-label="Less">${icon('minus', 18)}</button>
         <input id="qty" name="qty" type="number" inputmode="numeric" min="1" value="1" aria-describedby="qmax">
@@ -370,7 +372,7 @@ export function orderDialog(med, ph, done) {
       ${med.price != null ? `<div class="order-total" id="tot"></div>` : ''}
       <div class="row" style="margin-top:16px"><button type="submit" id="go">${icon('check', 18)} Confirm order</button><button type="button" class="ghost" data-close>Cancel</button></div>
       <p class="hint" style="margin-top:10px">Your order is confirmed at once and you get a code. No waiting for the pharmacist.</p></form>`);
-  let unit = 'pack';
+  let unit = onlyStrips ? 'strip' : 'pack';
   const q = $('#qty', box), form = $('#rf', box);
   const how = () => form.how.value;
   const fix = () => { const m = most(unit); let n = Math.round(Number(q.value)); if (!Number.isFinite(n) || n < 1) n = 1; if (n > m) n = m; return n; };

@@ -429,6 +429,24 @@ const D = {
   'You can send up to 10 reports a day.': 'تقدر تبعت لحد 10 بلاغات في اليوم.',
   'You already reported this. The admin is checking it.': 'إنت بلّغت عن ده قبل كده، والأدمن بيراجعه.',
   'The Excel reader could not load. Check the internet and try again.': 'قارئ الإكسيل ماحملش. راجع النت وجرب تاني.',
+  'Only single strips are left here.': 'فاضل هنا شرايط مفردة بس.',
+  'Choose your place first, so we can check the distance.': 'حدد مكانك الأول عشان نحسب المسافة.',
+  'You have 20 open orders. Finish or cancel one first.': 'عندك 20 طلب مفتوح. خلّص أو الغي واحد الأول.',
+  'This pharmacy has too many open orders now. Try again later.': 'الصيدلية دي عندها طلبات كتير دلوقتي. جرب تاني بعدين.',
+  'Write how many you have, or choose Out of stock.': 'اكتب عندك كام، أو اختار «خلص».',
+  'Cash to take': 'هتاخد كاش',
+  'The medicine is still here: put it back in the stock': 'الدواء لسه موجود: رجّعه للمخزن',
+  'Write what is free to sell, then press Save on that row. Medicines held for open orders are already taken out: do not count them again.': 'اكتب المتاح للبيع واضغط «احفظ» في السطر. المحجوز للطلبات المفتوحة متشال لوحده، ماتعدّوش تاني.',
+  'Free to sell': 'المتاح للبيع',
+  'packs': 'علبة',
+  'strips': 'شريط',
+  'Held for orders': 'محجوز لطلبات',
+  'Quantity is whole packs. Strips is the single strips of opened packs, and can stay empty. Do not count what is held for open orders.': 'quantity هي العلب الكاملة، و strips هي الشرايط المفردة من علب مفتوحة وممكن تسيبها فاضية. ماتعدّش المحجوز للطلبات المفتوحة.',
+  'These rows were not saved. Write Available or Low with a quantity above 0, or Out of stock:': 'السطور دي ماتحفظتش. اكتب Available أو Low مع كمية أكبر من صفر، أو Out of stock:',
+  'New order code': 'كود جديد لطلبك',
+  'It already has your medicines and their current status.': 'فيه أدويتك وحالتها دلوقتي.',
+  'Columns:': 'الأعمدة:',
+  'Status is Available, Low or Out of stock.': 'status تكون Available أو Low أو Out of stock.',
   // new words go above this line
 };
 
@@ -591,6 +609,8 @@ const P = [
   [/^(.+) cancelled your order of (.+)\. Reason: (.*)$/, m => `${m[1]} لغت طلبك من ${m[2]}. السبب: ${m[3]}`],
   [/^(\d+) (packs?|strips?) of (.+), (pickup|delivery to (.+))\.$/, m => `${unit(m[1], m[2])} من ${m[3]}، ${m[4] === 'pickup' ? 'استلام من الصيدلية' : 'توصيل لـ ' + m[5]}.`],
   [/^Location saved: (.+)$/, m => `المكان اتحفظ: ${m[1]}`],
+  [/^The code of your order of (.+) changed\. The new code is (\d+)\.$/, m => `كود طلبك من ${m[1]} اتغيّر. الكود الجديد ${m[2]}.`],
+  [/^Packs of (.+)$/, m => `علب ${m[1]}`], [/^Single strips of (.+)$/, m => `شرايط ${m[1]}`],
   // new patterns go above this line
 ];
 
