@@ -49,7 +49,7 @@ what is done, what is blocked, what he must do, the decisions he should check.
   lock, give it back on cancel and expiry. Strips need a rule too (stock is saved in packs). **Decision:** for a medicine sold by the strip, count in strips
   (packs x strips in a pack + loose strips) and show the pharmacist both.
 - [x] **2.2 The total of an old order changes when the price changes.** *Proved:* 200 became 400. Save the unit price on the order.
-- [ ] **2.3 Two open orders can have the same 4-digit code.** *Proved:* the pharmacist gets a database error and can not close either order.
+- [x] **2.3 Two open orders can have the same 4-digit code.** *Proved:* the pharmacist gets a database error and can not close either order.
   Make the code unique among the open orders of the pharmacy.
 - [ ] **2.4 Deliveries and shipments never end by themselves.** *Read.* If the pharmacy ignores one, it stays open for ever. **Decision:** not sent out in
   24 hours (delivery) or 48 hours (shipping): cancel, give the stock back, tell the patient. Already sent out: never close it alone; after 3 days (delivery)
