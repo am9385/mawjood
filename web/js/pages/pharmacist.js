@@ -1,12 +1,12 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call, sendPhoto, photoUrl } from '../api.js?v=68';
-import { $, $$, esc, pill, when, ago, clock, readImage, values, toast, busy, modal, closeModal, filePick } from '../ui.js?v=68';
-import { pushCard } from '../push.js?v=68';
-import { icon } from '../icons.js?v=68';
-import { hoursField, wireHours, readHours, pharmacyFields, licenseField, pinField, pinMap } from './common.js?v=68';
-import { egp } from './patient.js?v=68';
-import { medPhoto } from '../photo.js?v=68';
-import { findColumns, readStockFile, rowsToSave } from '../stockfile.js?v=68';
+import { call, sendPhoto, photoUrl } from '../api.js?v=69';
+import { $, $$, esc, pill, when, ago, clock, readImage, values, toast, busy, modal, closeModal, filePick } from '../ui.js?v=69';
+import { pushCard } from '../push.js?v=69';
+import { icon } from '../icons.js?v=69';
+import { hoursField, wireHours, readHours, pharmacyFields, licenseField, pinField, pinMap } from './common.js?v=69';
+import { egp } from './patient.js?v=69';
+import { medPhoto } from '../photo.js?v=69';
+import { findColumns, readStockFile, rowsToSave } from '../stockfile.js?v=69';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');

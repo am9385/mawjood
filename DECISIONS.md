@@ -145,3 +145,8 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 - 20 people without a pause through 10 connections is far more than the first months. The local computer is faster than the free plan, so read the numbers as before / after and not as a promise.
 - The clean-up of old names takes at most 5,000 searches and 5,000 messages an hour. After a very long history the names go a few hours later than day 90, and no user waits for it.
 - Left as it is: the list of all medicines goes to the browser in one piece (1.2 MB with 3,000 medicines, about 0.1 MB with the 225 of today). Pages or a search on the server are worth it only above about 1,000 medicines.
+
+## 4B.6 The switch for photos of other sites
+- Hidden means that the links leave `medicines.images` and wait in the private table `hidden_photos`. So no function can send them by mistake, also a function written later. Hiding them only in the browser would still send the links.
+- It is on (photos shown) after the migration, because the permission question is still open. The owner turns it off.
+- A photo that the admin uploaded (`data:`) is ours and always shows. Every web link counts as another site.

@@ -1,10 +1,10 @@
 // Admin pages: verify pharmacies (5), medicine catalog (18), wrong-stock reports (19), shortage report (20).
-import { call, photoUrl } from '../api.js?v=68';
-import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=68';
-import { makeMap, pinIcon } from './common.js?v=68';
-import { unitText } from './patient.js?v=68';
-import { icon } from '../icons.js?v=68';
-import { medPhoto } from '../photo.js?v=68';
+import { call, photoUrl } from '../api.js?v=69';
+import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=69';
+import { makeMap, pinIcon } from './common.js?v=69';
+import { unitText } from './patient.js?v=69';
+import { icon } from '../icons.js?v=69';
+import { medPhoto } from '../photo.js?v=69';
 
 export async function pharmacies(el) {                                       // 5.1 - 5.3
   const list = await call('pending_pharmacies');
@@ -167,9 +167,9 @@ export async function shortage(el, params) {                                 // 
 }
 
 export async function system(el) {                                             // usage, errors and the demo switch
-  const { demo, usage, errors } = await call('system_info');
+  const [{ demo, usage, errors }, photos] = await Promise.all([call('system_info'), call('site_photos')]);
   const pct = u => (u.searches ? Math.round(u.found / u.searches * 100) + '%' : '-');
-  el.innerHTML = `<div class="page-head"><div><h1>System</h1><p class="sub">How much Mawjood is used, what broke, and the demo switch.</p></div></div>
+  el.innerHTML = `<div class="page-head"><div><h1>System</h1><p class="sub">How much Mawjood is used, what broke, and the switches of the demo and the photos.</p></div></div>
     <section class="panel"><h2 style="margin-top:0">Usage</h2><p class="muted small">Demo accounts and sample pharmacies are not counted.</p>
       <div class="table-wrap"><table class="fit"><tr><th></th><th>Day</th><th>Week</th><th>Month</th></tr>
         ${[['Searches', u => u.searches], ['Found', pct], ['Orders', u => u.orders], ['Received', u => u.done], ['New patients', u => u.patients]]
@@ -181,7 +181,15 @@ export async function system(el) {                                             /
       <div class="stats"><div class="stat"><b>${demo.pharmacies}</b><span>Sample pharmacies</span></div><div class="stat"><b>${demo.real}</b><span>Real pharmacies</span></div></div>
       <p class="muted">${demo.on ? 'Patients see the sample pharmacies next to the real ones, and the shared demo accounts work. Turn it off before the first real patient.'
         : 'Patients see only real pharmacies. The sample ones are hidden and the shared demo accounts can not log in.'}</p>
-      <button class="${demo.on ? 'danger' : ''}" id="demo-switch">${demo.on ? 'Turn the demo off' : 'Turn the demo on'}</button></section>`;
+      <button class="${demo.on ? 'danger' : ''}" id="demo-switch">${demo.on ? 'Turn the demo off' : 'Turn the demo on'}</button></section>
+    <section class="panel"><h2 style="margin-top:0">${photos.on ? 'Photos of other sites are shown' : 'Photos of other sites are hidden'}</h2>
+      <div class="stats"><div class="stat"><b>${photos.others}</b><span>Medicines with photos of other sites</span></div></div>
+      <p class="muted">${photos.on ? 'Hide them if a site does not allow us to use its photos. No photo is deleted, and the photos you uploaded stay.'
+        : 'These medicines show "No photo yet" or only the photos you uploaded. A new photo link is saved but stays hidden.'}</p>
+      <button class="${photos.on ? 'ghost' : ''}" id="photo-switch">${photos.on ? 'Hide the photos of other sites' : 'Show the photos of other sites'}</button></section>`;
+  $('#photo-switch').onclick = e => busy(e.currentTarget, async () => {
+    await call('set_site_photos', { p_on: !photos.on }); toast(photos.on ? 'The photos of other sites are hidden.' : 'The photos of other sites are shown.'); system(el);
+  });
   const flip = b => busy(b, async () => { await call('set_demo', { p_on: !demo.on }); closeModal(); toast(demo.on ? 'The demo is off.' : 'The demo is on.'); system(el); });
   $('#demo-switch').onclick = e => {
     if (!demo.on) return flip(e.currentTarget);
