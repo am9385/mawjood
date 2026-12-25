@@ -1,9 +1,9 @@
 // Pages for visitors: home, log in, create account, the code from the email, forgot password, register a pharmacy.
-import { pub, call, session, account, mailReady, NO_MAIL } from '../api.js?v=42';
-import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=42';
-import { icon } from '../icons.js?v=42';
-import { makeMap } from './common.js?v=42';
-import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=42';
+import { pub, call, session, account, mailReady, NO_MAIL } from '../api.js?v=43';
+import { $, esc, when, toast, busy, values, readImage, phoneOk, filePick } from '../ui.js?v=43';
+import { icon } from '../icons.js?v=43';
+import { makeMap } from './common.js?v=43';
+import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=43';
 
 const HOME = { patient: '/patient/search', pharmacist: '/pharmacist/requests', admin: '/admin/pharmacies' };
 const PENDING = 'mawjood.pendingQuery';
@@ -178,7 +178,7 @@ export function verify(el, params) {
       ${codeInput('required')}
       <button type="submit">Verify</button>
       <button type="button" class="ghost" id="resend" style="width:100%;margin-top:10px">Send a new code</button>
-      <div class="auth-links"><span class="muted">Wrong email?</span><a href="#/register">Register again with the same phone</a></div>
+      <div class="auth-links"><span class="muted">Wrong email?</span><a href="#/register${params.pharmacy ? '-pharmacy' : ''}">Register again with the same phone</a></div>
     </form></div>`;
   $('#resend').onclick = e => busy(e.target, async () => {                     // 1.3
     await account('resend_code', { p_phone: phone }); toast('A new code was sent to your email.');
@@ -281,7 +281,7 @@ export function phone(el, params) {
 
 export function registerPharmacy(el) {
   el.innerHTML = `<div class="page-head"><div><h1>Register your pharmacy</h1>
-    <p class="sub">The admin checks the license first. After that, your pharmacy appears in the search of your city.</p></div></div>
+    <p class="sub">We send a code to your email, then the admin checks the license. After that, your pharmacy appears in the search of your city.</p></div></div>
   <form class="panel" id="f"><div class="grid">
     <div><h3>The pharmacy</h3>
       <label for="n">Pharmacy name</label><input id="n" name="name" required>
@@ -292,6 +292,8 @@ export function registerPharmacy(el) {
     <div><h3>The pharmacist</h3>
       <label for="o">Your name</label><input id="o" name="owner" required>
       <label for="ph">Your mobile (used to log in)</label><input id="ph" name="phone" inputmode="numeric" placeholder="01xxxxxxxxx" required>
+      <label for="em">Email</label><input id="em" name="email" type="email" maxlength="120" placeholder="name@example.com" autocomplete="email" required>
+      <div class="hint">For the code now, and if you forget your password.</div>
       <label for="pw">Password</label><input id="pw" name="password" type="password" minlength="8" autocomplete="new-password" required>
       <div class="hint">At least 8 characters.</div>
       <label for="lc">Copy of the pharmacy license (image)</label>${filePick({ id: 'lc', name: 'license', label: 'Choose the license photo', required: true })}</div>
@@ -314,12 +316,13 @@ export function registerPharmacy(el) {
     if (!phoneOk(v.phone.trim())) return toast('The mobile number must be 11 digits and start with 01.', true);
     busy(e.submitter, async () => {
       const license = await readImage(e.target.license.files[0], 1200);         // 4.3
-      await pub('register_pharmacy', { p_owner_name: v.owner, p_phone: v.phone.trim(), p_password: v.password, p_name: v.name,
+      await account('register_pharmacy', { p_email: v.email.trim(), p_owner_name: v.owner, p_phone: v.phone.trim(), p_password: v.password, p_name: v.name,
         p_address: v.address, p_pharmacy_phone: v.pphone, p_hours: v.hours, p_area: v.area,
         p_lat: pos?.lat ?? null, p_lng: pos?.lng ?? null, p_license: license });
-      el.innerHTML = `<div class="panel" style="max-width:560px;margin:20px auto;text-align:center">${icon('check', 40)}
-        <h1>Registration sent</h1><p class="sub" style="margin-inline:auto">Your pharmacy is waiting for the admin to check the license.
-        You can log in now with your mobile number to see the status.</p><a class="btn" href="#/login">Log in</a></div>`;
+      sentTo = v.email.trim();
+      toast('One more step: enter the code we sent. Then the admin checks the license.');
+      location.hash = `#/verify?phone=${encodeURIComponent(v.phone.trim())}&pharmacy=1`;
     });
   };
+  mailNotice($('#f'));
 }

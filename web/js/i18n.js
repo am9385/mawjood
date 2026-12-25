@@ -423,6 +423,11 @@ const D = {
   'Unknown lookup.': 'بحث مش معروف.',
   'Too many codes for this account today. Try again later.': 'طلبت أكواد كتير النهارده. جرب تاني بعدين.',
   'Wrong code 5 times. Ask for a new code.': 'الكود غلط 5 مرات. اطلب كود جديد.',
+  'We send a code to your email, then the admin checks the license. After that, your pharmacy appears in the search of your city.': 'هنبعتلك كود على الإيميل، وبعدها الأدمن يراجع الرخصة. بعد كده صيدليتك بتظهر في البحث في مدينتك.',
+  'One more step: enter the code we sent. Then the admin checks the license.': 'فاضل خطوة: اكتب الكود اللي بعتناه، وبعدها الأدمن يراجع الرخصة.',
+  'Write the name of the pharmacy and its address.': 'اكتب اسم الصيدلية وعنوانها.',
+  'You can send up to 10 reports a day.': 'تقدر تبعت لحد 10 بلاغات في اليوم.',
+  'You already reported this. The admin is checking it.': 'إنت بلّغت عن ده قبل كده، والأدمن بيراجعه.',
   // new words go above this line
 };
 

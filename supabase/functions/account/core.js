@@ -3,6 +3,7 @@
 // index.ts runs it on Supabase, dev/server.mjs runs the same file locally with a fake mailbox.
 const ACTIONS = {
   register_patient: ['p_name', 'p_phone', 'p_area', 'p_password', 'p_email'],
+  register_pharmacy: ['p_owner_name', 'p_phone', 'p_password', 'p_name', 'p_address', 'p_pharmacy_phone', 'p_hours', 'p_area', 'p_lat', 'p_lng', 'p_license', 'p_email'],
   resend_code: ['p_phone'],
   request_reset: ['p_phone'],
   start_email: ['p_token', 'p_email'],

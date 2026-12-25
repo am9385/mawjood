@@ -16,3 +16,11 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 ## 1.2 Limits of the codes
 - 5 wrong tries per code, one new code a minute, 5 an hour and 10 a day, counted per phone **and** per email address.
 - An unknown phone in "forgot password" is counted in the same way, so its answers are the same as those of a real account.
+
+## 1.4 The code of a pharmacist
+- A free service can check an **email**, not a phone. So the phone of a pharmacist is not proved by a code. The admin should call the phone of the
+  pharmacy before pressing Approve. The admin does not see a registration before its email is confirmed.
+
+## 1.5 Limits of reports
+- One open report per patient, pharmacy and medicine; it can be sent again after the admin closed the first one. Also at most 10 reports a day per patient.
+- The old rule stays: 3 reports confirmed by the admin in 30 days hide a pharmacy.
