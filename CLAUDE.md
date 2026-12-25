@@ -8,9 +8,11 @@ Read `README.md` for the features, the order rules and the fees. This file is wh
 - Egyptian Arabic, technical terms in English. Short and clear. Code, comments and commit messages in simple English.
 - Never type his passwords or ask for keys in the chat. Never enable anything that costs money (Supabase and Gemini are on free plans).
 
-## State on 24 December 2026
+## State on 25 December 2026
 - The course version was submitted at commit `a792abf` (main = anas-mohamed). PM1, PM2, the bonus report and the video are done.
 - The live database has migrations 001 to 033. Edge functions live: `read-prescription`, `learn-medicine`.
+- Phases 0 to 4 of `ROADMAP.md` are done on `dev` only: migrations 034 to 047 and the functions `account`, `photos`, `push` are **not live**.
+  Read the end of `PROGRESS.md` for what the owner must do first. Choices already made are in `DECISIONS.md`.
 - **The teacher may still be grading the live site.** Until the owner says the grade is out:
   - work on the branch `dev`; do not push to `main` or `anas-mohamed` (GitHub Pages publishes `main`);
   - do not apply migrations, deploy functions or change data on the live Supabase project. Use the local copy below.
@@ -25,6 +27,8 @@ dev\stop.cmd            stops Postgres
 ```
 - Run `start.cmd` in the background, because it keeps running. To only rebuild the database: `dev\start.cmd reset dbonly`.
 - On another computer: Node 20+, Postgres 16 or 17, set `PGPORT` / `PGUSER` / `PGPASSWORD`, then in `dev`: `npm install`, `npm run db`, `npm start`.
+- Tests: `cd dev` then `npm test` (the database must run). Every test is rolled back. Emails with codes: http://localhost:8787/dev/inbox
+- Photos and the notification keys of the local copy are in `dev/storage` (not in git).
 - pg_cron does nothing locally: run `select public.expire_old()` by hand. The AI functions answer with an error message locally.
 - Local accounts: patient 01000000001, pharmacist 01000000002, admin 01000000003, password `Mawjood2026` (seed data).
   The live admin password is different and only the owner knows it.
@@ -33,20 +37,21 @@ dev\stop.cmd            stops Postgres
 - `web/`: plain HTML, CSS and JavaScript modules, no build step. `js/app.js` is the router (hash routes, `ROUTES`, `MENUS`),
   `js/pages/*.js` one file per user type, `js/api.js` is the only file that calls the backend, `js/i18n.js` has the Arabic text.
 - Backend = Postgres functions called with `rpc()`. The tables have row level security and **no policies**, so the browser
-  can only call functions. There is no Supabase Auth: `login()` makes a token in `sessions` (7 days), and every function
+  can only call functions. `supabase/functions/*/core.js` has the logic of an edge function, and the local server and the tests run the same file.
+  There is no Supabase Auth: `login()` makes a token in `sessions` (7 days), and every function
   gets it as `p_token`.
 - A function is redefined by later migrations. The newest definition wins, so search all files before you edit:
   `grep -n "function public.NAME(" supabase/migrations/*.sql`. For example `place_order` and `search_medicine` are not in 002.
 
 ## Rules for changes
-1. **Database**: never edit an old migration. Add the next number (`034_short_name.sql`). Test it with `dev\start.cmd reset dbonly`.
+1. **Database**: never edit an old migration. Add the next number (`048_short_name.sql`). Test it with `dev\start.cmd reset dbonly`.
 2. **New function**: `security definer set search_path = public, extensions`; start with `uid uuid := public._need(p_token, 'patient')` in declare
    (returns the user id; `_me` gives the whole user, any role); then `revoke all ... from public, anon, authenticated` and `grant execute ... to anon, authenticated`.
    Private helpers start with `_` and get no grant. If the arguments change, drop the old signature first.
-3. **Frontend**: every import and link has `?v=40`. When any web file changes, raise the number everywhere in `web/`
-   (`git grep -n "v=40" web`), or browsers mix old and new files. `esc()` every value put in HTML.
-4. **Two languages**: every new visible text also needs its Arabic in `js/i18n.js`. Check the page in Arabic (right to left) and on a phone width.
-5. **Medicine safety**: an alternative must have the same active ingredient, strength and route (031). Another strength is shown
+3. **Frontend**: every import and link has the same `?v=N` (find it with `git grep -n "app.js?v=" web`). When any web file changes, raise the number
+   everywhere in `web/`, or browsers mix old and new files (a test checks it). `esc()` every value put in HTML.
+4. **Two languages**: every new visible text also needs its Arabic in `js/i18n.js` (tests check the fixed texts and the messages of the database). Check the page in Arabic (right to left) and on a phone width.
+5. **Medicine safety**: an alternative must have the same active ingredient, strength, route (031) and kind of release (044). Another strength is shown
    only with the "ask your doctor" warning. Never let the AI invent a medicine, a dose or an active ingredient.
 6. Try the change in the browser as every user type it touches before you say it is done. Say what you did not test.
 7. Local commits on `dev` are allowed. Push, merge, live migrations and deletes need the owner's yes each time.

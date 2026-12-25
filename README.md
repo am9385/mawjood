@@ -34,16 +34,17 @@ Only the project owner has the admin account, and he can change its password fro
 Patients and pharmacists log in from the normal page, and an admin account is refused there.
 
 You can also create a new patient account or register a new pharmacy from the home page.
-There is no paid SMS service, so the verification and reset codes go to a demo phone page (`#/phone`), not to the form page.
+The codes for a new account and for a forgotten password go to the user's email. The shared demo accounts can not be reset or deleted.
+The admin can turn the whole demo off (sample pharmacies, shared accounts, automatic answers) on the page "System".
 
 ## What each user type can do
 
 | User type | Pages | Requirements (PM1 numbering) |
 |---|---|---|
-| Visitor | Home, Log in, Create account + phone code, Forgot password, Register a pharmacy | 1, 2, 4 |
-| Patient | Search (list and map, outdated label, alternatives, notify me, report wrong stock, exact current location), Order a prescription (photo read by AI, nearest pharmacy with everything, alternatives), order packs or single strips (pickup, delivery or shipping), My reservations, Notifications. Every page in English or Arabic | 6, 7, 8, 9, 10, 15, 17, 19.1 |
+| Visitor | Home, Log in, Create account + email code, Forgot password, Register a pharmacy | 1, 2, 4 |
+| Patient | Search (list and map, outdated label, alternatives, notify me, report wrong stock, exact current location), Order a prescription (photo read by AI, nearest pharmacy with everything, alternatives), order packs or single strips (pickup, delivery or shipping), My reservations, Notifications (also on the phone), My account (privacy, delete the account). Every page in English or Arabic | 6, 7, 8, 9, 10, 15, 17, 19.1 |
 | Pharmacist | Registration status, Orders (send out, cancel with reason, confirm the code), Stock, Upload file (Excel / CSV), Local demand, Notifications | 11, 12, 13, 14, 15, 16 |
-| Admin | Pharmacies (license check), Catalog, Wrong-stock reports, Shortage report (PDF), Password. Own log in link | 5, 18, 19, 20 |
+| Admin | Pharmacies (license check), Catalog, Wrong-stock reports, Shortage report (PDF), System (usage, errors, demo switch), Password. Own log in link | 5, 18, 19, 20 |
 
 Each page checks the role: a patient can not open the pharmacist or admin pages, and the backend refuses
 any call from the wrong role (requirement 2.2).
@@ -61,12 +62,14 @@ web/  HTML + CSS + JavaScript   --rpc-->  Postgres functions (backend)  -->  Pos
   OpenStreetMap, the stock file is read with SheetJS.
 * **Backend** (`supabase/migrations/002_backend.sql`): the business logic is written as Postgres functions
   (PL/pgSQL) and called with `supabase.rpc()`. Every function checks the session token and the role first.
+  What needs a secret or a file runs in edge functions (`supabase/functions/`): `account` (codes by email), `photos` (private photos),
+  `push` (phone notifications), `read-prescription` and `learn-medicine` (Google Gemini).
   The functions follow the managers of the Level 2 architecture and the class diagram:
   `place_order` = BookingManager with the PrescriptionManager rules (up to 10 packs or 30 strips, photo for prescription
   medicines) and Fulfilment (pickup, delivery or shipping fee), `prescription_plan` = PrescriptionManager,
   `send_out`, `cancel_order` and `confirm_pickup` = ReservationManager,
-  `expire_old` = ExpiryManager (runs every 5 minutes with pg_cron, expires pickup orders after 2 hours).
-  The later migrations (003 to 033) add features on top and replace the older versions of these functions.
+  `expire_old` = ExpiryManager (runs every 5 minutes with pg_cron, expires pickup orders after 2 opening hours).
+  The later migrations (003 to 047) add features on top and replace the older versions of these functions.
 * **Database** (`supabase/migrations/001_schema.sql`): 17 tables. Row level security is on and there are no
   policies, so the browser can not read or change any table directly. Only the backend functions can.
   Passwords are hashed with bcrypt (pgcrypto).
@@ -75,7 +78,7 @@ web/  HTML + CSS + JavaScript   --rpc-->  Postgres functions (backend)  -->  Pos
 
 `place_order` (migration 019) confirms an order at once and gives the patient a 4-digit code; nobody waits for the pharmacist.
 The patient types the amount (up to 10 packs or 30 strips, and never more than the pharmacy has) and chooses:
-* **Pick up**: show the code at the pharmacy within 2 hours.
+* **Pick up**: show the code at the pharmacy within 2 hours, counted only while the pharmacy is open.
 * **Delivery**: the pharmacy's fee is added (each pharmacy delivers within its own distance, 7 km by default), the patient pays
   cash at the door and gives the code to the delivery person.
 
@@ -101,7 +104,7 @@ Demo data: Mixtard 30 and Marevan are out in all of Alexandria but found in Dama
 ### Prescription reading
 
 The edge function `supabase/functions/read-prescription` sends the prescription photo to Google Gemini with our
-catalog and gets back the medicines and their catalog ids. The photo is not stored. The patient checks the list,
+catalog and gets back the medicines and their catalog ids. The patient agrees first, and Mawjood does not store this photo. The patient checks the list,
 then `prescription_plan` (migration `017_prescription.sql`) finds the nearest pharmacy that has everything, or the
 fewest pharmacies that together have it (and, when that pharmacy is far, the nearest pharmacy for each medicine),
 and for missing medicines the same active ingredient and strength.
@@ -112,35 +115,48 @@ The Gemini key is an Edge Function secret (`GEMINI_API_KEY`), never in the brows
 500 searches sent at the same time to the live backend: 0 failed, p95 about 1 second (100% under 2 s) when the
 server is warm; the first burst after the free server sleeps had p95 2.5 s. In the database a search takes about 5 ms.
 
-### Things that are simulated in this student version
+### Medicine safety
 
-* **SMS Gateway**: the codes and the rejection reason are saved in the `sms_outbox` table and shown in a
-  "Demo SMS inbox" box on the verify and forgot-password pages, because a real SMS provider costs money.
-* **Notification Service**: push notifications are saved in the `notifications` table and shown on the
-  Notifications page of each user.
-* Stock, past searches and one report in `supabase/seed/demo_data.sql` are sample data for the demo.
-* Because the SMS is shown in the demo inbox, the passwords of the shared demo accounts (01000000001 to 01000000009)
-  can not be reset. Password reset works for any account you create yourself.
+* An alternative has the same active ingredient, strength, way of use and kind of release (slow-release only with slow-release).
+  Another strength is shown only with "ask your doctor".
+* A medicine that came from the web can not be ordered or offered as an alternative until the admin has checked it.
+* The rules for a pharmacist to check: `docs/pharmacist-check.md`. Where prices and photos come from: `docs/sources.md`.
+
+### Privacy
+
+Prescription and license photos are private files. A photo is deleted 30 days after the order closes, addresses after 30 days, and names are removed
+from old searches after 90 days. The page `#/privacy` says it to the user in both languages, and every user can delete the account.
+
+### What is still sample data
+
+The 43 sample pharmacies (phones 010000000xx), their stock, the past searches and one report. The sample pharmacies answer by themselves.
+There is no SMS: codes go by email.
 
 ## Run it yourself
 
 1. Create a free Supabase project. In the SQL editor run `001_schema.sql`, `002_backend.sql` and `003_cron.sql`, then
    `supabase/seed/demo_data.sql`, then all the other files of `supabase/migrations/` in the order of their numbers
-   (`004` to `033`). The seed must come before `004`, because the later files move and extend the demo data.
-   Deploy the two edge functions `read-prescription` and `learn-medicine`, and add the secret `GEMINI_API_KEY`
-   (without the key everything works except reading a prescription photo and learning new medicines).
+   (`004` to `047`). The seed must come before `004`, because the later files move and extend the demo data.
+   Deploy the edge functions with JWT verification off, and add their secrets. Each part works only with its secret, the rest works without it:
+   `account` (`MAIL_KEY` and `MAIL_FROM` from a free Brevo account: new accounts and password reset), `photos` (no secret),
+   `push` (`VAPID_PUBLIC` and `VAPID_PRIVATE`, made by `node dev/push-keys.mjs`), `read-prescription` and `learn-medicine` (`GEMINI_API_KEY`).
 2. Put your project URL and publishable key in `web/js/config.js`.
 3. Serve the folder with any static server, for example `npx serve .`, and open `/web/`.
+
+Without Supabase: `dev\start.cmd` starts a local database and the site (Windows, Node 20+, Postgres 16 or 17), emails are shown on
+`http://localhost:8787/dev/inbox`, and `cd dev` then `npm test` runs all the tests on that database.
 
 ## Repository structure
 
 ```
 web/                 the website (frontend)
-  js/pages/          public.js, patient.js, prescription.js, pharmacist.js, admin.js, common.js
+  js/pages/          public.js, patient.js, prescription.js, pharmacist.js, admin.js, account.js, common.js
   js/i18n.js         Arabic version (right to left)
-supabase/functions/  read-prescription, learn-medicine (edge functions)
+  sw.js, manifest.webmanifest, offline.html   installable app and phone notifications
+supabase/functions/  account, photos, push, read-prescription, learn-medicine (edge functions)
 supabase/migrations/ database schema, backend functions, cron job
 supabase/seed/       demo data
+dev/                 local server, local database, tests
 prototype/           clickable prototype: 32 linked screens, one for every page
 docs/diagrams/       architecture, class, DFD and sequence diagrams from the PM2 report
 ```
