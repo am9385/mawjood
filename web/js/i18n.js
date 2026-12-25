@@ -421,6 +421,8 @@ const D = {
   'Strips in a pack must be from 2 to 20, or empty.': 'عدد الشرايط في العلبة لازم من 2 لـ 20، أو سيبه فاضي.',
   'Write your name.': 'اكتب اسمك.',
   'Unknown lookup.': 'بحث مش معروف.',
+  'Too many codes for this account today. Try again later.': 'طلبت أكواد كتير النهارده. جرب تاني بعدين.',
+  'Wrong code 5 times. Ask for a new code.': 'الكود غلط 5 مرات. اطلب كود جديد.',
   // new words go above this line
 };
 

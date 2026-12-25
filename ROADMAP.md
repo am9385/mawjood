@@ -34,7 +34,7 @@ what is done, what is blocked, what he must do, the decisions he should check.
   **Decision:** verify by **email code** (free): add an email to the accounts, send through one small replaceable module (an edge function; the key is a
   secret the owner adds later), a fake sender locally. An account without an email must add one after login. Without a key on the server, sign-up and
   reset for real accounts say clearly that they are not available yet; they never show the code. The demo accounts keep working.
-- [ ] **1.2 Codes can be guessed.** *Proved:* 50 wrong codes in a row were accepted without a lock. Limit wrong tries per code (5), limit requests per phone
+- [x] **1.2 Codes can be guessed.** *Proved:* 50 wrong codes in a row were accepted without a lock. Limit wrong tries per code (5), limit requests per phone
   (`request_reset` has no wait time), use `gen_random_bytes` and not `random()`, store a hash of the code.
 - [ ] **1.3 Old sessions survive a password reset.** *Proved.* `reset_password` must end all sessions of the user, as `change_password` ends the others.
 - [ ] **1.4 A pharmacist's phone is never verified.** *Read.* `register_pharmacy` saves `phone_verified = true` without a code.

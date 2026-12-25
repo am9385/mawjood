@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import { conn, rpc } from '../conn.mjs';
+import { handle } from '../../supabase/functions/account/core.js';
 
 export { assert };
 export const PATIENT = '01000000001', PHARMACIST = '01000000002', ADMIN = '01000000003', PASSWORD = 'Mawjood2026';
@@ -53,6 +54,14 @@ export function dbTest(name, fn) {
       await fn(tools(c));
     } finally { await c.query('rollback').catch(() => {}); await c.end(); }
   });
+}
+
+// the edge function "account" with a mailbox that is only a list; code() is the code of the last mail
+export function accountTools(t, ready = true) {
+  const mails = [];
+  const mailer = { ready, send: async m => { mails.push(m); } };
+  return { mails, act: (action, args) => handle({ action, args }, { rpc: t.service, mailer }),
+    code: () => mails.at(-1)?.text.match(/\d{6}/)[0] };
 }
 
 // the call must fail with this message

@@ -1,14 +1,8 @@
 // Codes by email: the edge function "account" (its core.js) with the real database and a mailbox that is only a list.
-import { dbTest, assert, fails, PATIENT, ADMIN, PASSWORD } from './helper.mjs';
+import { dbTest, assert, fails, accountTools, PATIENT, ADMIN, PASSWORD } from './helper.mjs';
 import { handle } from '../../supabase/functions/account/core.js';
 
 const PHONE = '01234567890', EMAIL = 'sara@example.com';
-export function accountTools(t, ready = true) {
-  const mails = [];
-  const mailer = { ready, send: async m => { mails.push(m); } };
-  return { mails, act: (action, args) => handle({ action, args }, { rpc: t.service, mailer }),
-    code: () => mails.at(-1)?.text.match(/\d{6}/)[0] };
-}
 const sara = { p_name: 'Sara', p_phone: PHONE, p_area: 'Smouha', p_password: 'long-password', p_email: ' Sara@Example.com ' };
 
 dbTest('sign-up sends the code by email, and only that code opens the account', async t => {
