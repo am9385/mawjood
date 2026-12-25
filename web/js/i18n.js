@@ -605,6 +605,9 @@ const D = {
   'Something went wrong on our side. Try again in a minute.': 'حصلت مشكلة عندنا. جرّب تاني بعد دقيقة.',
   'Errors': 'الأعطال',
   'When something breaks, the site sends us the kind of error and the page, without your name, phone or what you wrote. We delete it after 30 days.': 'لما حاجة تعطل، الموقع بيبعت لنا نوع العطل والصفحة، من غير اسمك أو رقمك أو اللي كتبته. وبنمسحه بعد 30 يوم.',
+  'Pharmacies can only stock medicines from this list. When a patient searches for a medicine that is not here, Mawjood finds it on the web and adds it.': 'الصيدليات بتضيف في مخزنها من القايمة دي بس. ولما مريض يدوّر على دواء مش هنا، موجود بيدوّر عليه على النت ويضيفه.',
+  'Check': 'راجعه',
+  'No shortages in this month.': 'مفيش نواقص في الشهر ده.',
   // new words go above this line
 };
 
@@ -783,6 +786,8 @@ const P = [
   [/^(.+) (is keeping|accepted your reservation of) (.+?)(?: for you)?\. Pickup code: (\d+)\. Please pick it up before (.+)\.$/, m => `${m[1]} ${m[2] === 'is keeping' ? `حاجزة ${m[3]} ليك` : `قبلت حجزك لـ ${m[3]}`}. كود الاستلام: ${m[4]}. استلمه قبل ${clockAr(m[5])}.`],
   [/^Your order of (.+) ended, because (.+) was a sample pharmacy\. You paid nothing\. Please order from another pharmacy\.$/, m => `طلبك من ${m[1]} انتهى، لأن ${m[2]} كانت صيدلية تجريبية. مادفعتش حاجة. اطلب من صيدلية تانية.`],
   [/^The order of (.+) ended, because it came from a demo account\. The amount is back in your stock\.$/, m => `طلب ${m[1]} انتهى، لأنه جاي من حساب ديمو. الكمية رجعت لمخزنك.`],
+  [/^Medicines that patients searched for and did not find, per district of Alexandria and Cairo, from the saved searches\. Made by Mawjood on (.+)\.$/, m => `أدوية المرضى دوّروا عليها ومالقوهاش، في كل حي في إسكندرية والقاهرة، من عمليات البحث المحفوظة. موجود عمله يوم ${m[1]}.`],
+  [/^(.+) pack$/, m => `علبة ${m[1]}`], [/^License copy of (.+)$/, m => `صورة ترخيص ${m[1]}`],
   // new patterns go above this line
 ];
 
@@ -820,7 +825,7 @@ function doText(n) {
   done.set(n, n.nodeValue);
 }
 function doEl(el) {
-  for (const a of ['placeholder', 'aria-label', 'title', 'label']) {
+  for (const a of ['placeholder', 'aria-label', 'title', 'label', 'alt']) {
     const v = el.getAttribute && el.getAttribute(a);
     if (v && !el.dataset['i18n' + a.replace('-', '')]) {
       const r = translate(v);
@@ -852,5 +857,5 @@ export function startI18n() {
       else if (r.type === 'attributes') { if (r.target.dataset) delete r.target.dataset['i18n' + r.attributeName.replace('-', '')]; doEl(r.target); }
       else r.addedNodes.forEach(walk);
     }
-  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title', 'label'] });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'aria-label', 'title', 'label', 'alt'] });
 }

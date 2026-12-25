@@ -22,6 +22,22 @@ test('every message of the backend has an Arabic text', async () => {
   assert.deepEqual([...missing], []);
 });
 
+// Fixed texts of the pages: between two tags, in toasts, errors, placeholders and labels. Texts with a value inside are tried in the browser.
+test('every fixed text of the pages has its Arabic', () => {
+  const missing = new Set();
+  for (const f of files('web/js', /\.js$/).filter(f => !/(i18n|config|icons)\.js$/.test(f))) {
+    const src = fs.readFileSync(f, 'utf8').replace(/^\s*\/\/.*$/gm, ''), at = path.basename(f);
+    const found = [...src.matchAll(/>([^<>${}`=;]*[A-Za-z]{2}[^<>${}`=;]*)<\//g), ...src.matchAll(/(?:toast|Error)\('((?:[^'\\]|\\.)+)'/g),
+      ...src.matchAll(/(?:placeholder|aria-label|title|alt)="([^"${}]*[A-Za-z]{2}[^"${}]*)"/g)];
+    for (const [, x] of found) {
+      const text = x.replace(/\\'/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+      if (/^(500 mg|30 tablets|Mawjood2026|01x+|name@example\.com)$/.test(text)) continue;             // examples and the demo password stay as they are
+      if (!translate(text)) missing.add(at + ': ' + text);
+    }
+  }
+  assert.deepEqual([...missing], []);
+});
+
 test('every import and link uses the same ?v= number', () => {
   const seen = {};
   for (const f of files('web', /\.(js|html|css|webmanifest)$/)) {

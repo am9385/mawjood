@@ -783,3 +783,6 @@ section.panel p { max-width: 70ch; }
 .errs > div > bdi { font-size: 14px; text-align: left; }
 table.fit { min-width: 0; }
 .panel + .panel { margin-top: 16px; }
+
+/* logged in on a phone, the English header has no room for the second name */
+@media (max-width: 460px) { .logged .brand-ar { display: none; } }
