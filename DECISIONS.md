@@ -134,3 +134,8 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 - Orders that were open before the update take their amount out of the stock (050), the oldest first. If a pharmacist had already lowered the number by hand, the site shows a little less than the shelf has; that is safer than selling a pack twice.
 - An old order that needs more than the stock has holds nothing. It can still be finished or cancelled.
 - A delivery that was not sent for more than 24 hours (shipping 48) ends at the first clean-up after the update, with a message to both sides.
+
+## 4B.4 The launch
+- The functions go first (the old pages do not call them), then all migrations in one transaction, then the pages at once. The old pages with the new database can not register, reset a password or send a prescription, so the gap must be a few minutes.
+- The backup is `pg_dump` of the schema `public`, because the free plan has no automatic backup. Going back to it loses every order made after it, so a small problem is fixed with a new migration.
+- The migrations 042 and 045 have the address of the live project inside. On a test project they are copied with the other address first, or the test would call the live functions.
