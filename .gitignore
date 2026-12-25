@@ -2,3 +2,5 @@ node_modules/
 .DS_Store
 *.log
 .env
+dev/outbox.json
+dev/storage/

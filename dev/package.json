@@ -1,0 +1,7 @@
+{
+  "name": "mawjood-dev",
+  "private": true,
+  "type": "module",
+  "scripts": { "db": "node setup-db.mjs", "start": "node server.mjs" },
+  "dependencies": { "pg": "^8.13.0" }
+}
