@@ -496,6 +496,14 @@ const D = {
   'You can call the pharmacy, and we suggest other medicines only after the check.': 'تقدر تكلّم الصيدلية، والبدايل بنقترحها بعد المراجعة بس.',
   'We tell you when a pharmacy has it and our team has checked it.': 'هنقولك لما صيدلية يبقى عندها الدواء وفريقنا يكون راجعه.',
   'New in Mawjood, not checked yet': 'جديد على موجود ولسه ماتراجعش',
+  'You can not see this photo, or it was deleted.': 'مش مسموح لك تشوف الصورة دي، أو اتمسحت.',
+  'You can send up to 30 photos a day.': 'تقدر تبعت 30 صورة في اليوم بس.',
+  'Choose a clear photo (JPG, PNG or WebP, up to 3 MB).': 'اختار صورة واضحة (JPG أو PNG أو WebP، لحد 3 ميجا).',
+  'The photo could not be saved. Try again in a minute.': 'الصورة ماتحفظتش. جرّب تاني بعد دقيقة.',
+  'Photos do not work at the moment. Try again in a minute.': 'الصور مش شغالة دلوقتي. جرّب تاني بعد دقيقة.',
+  'Loading the photo…': 'بنفتح الصورة…',
+  'There is no license photo.': 'مفيش صورة ترخيص.',
+  'Unknown action.': 'طلب مش معروف.',
   // new words go above this line
 };
 

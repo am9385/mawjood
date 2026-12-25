@@ -3,6 +3,7 @@
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { fileURLToPath } from 'url'; import pg from 'pg';
 import { conn, rpc } from './conn.mjs';
 import { handle as account } from '../supabase/functions/account/core.js';
+import { handle as photos } from '../supabase/functions/photos/core.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), PORT = +(process.env.PORT || 8787);
 const poolFor = role => {
   const p = new pg.Pool({ ...conn, database: 'mawjood', options: `-c role=${role}` });
@@ -19,10 +20,19 @@ const outbox = () => { try { return JSON.parse(fs.readFileSync(OUTBOX, 'utf8'));
 const mailer = { ready: process.env.NO_MAIL !== '1',
   send: async m => fs.writeFileSync(OUTBOX, JSON.stringify([{ at: new Date().toISOString(), ...m }, ...outbox()].slice(0, 30), null, 1)) };
 
-const FUNCTIONS = {
-  account: body => account(body, { rpc: serviceRpc, mailer }),
+// The private photos go to the folder dev/storage (never committed). A photo comes back as a data URL, because there is no signed link here.
+const STORAGE = path.join(ROOT, 'dev', 'storage'), place = p => { const f = path.join(STORAGE, p); if (!f.startsWith(STORAGE + path.sep)) throw new Error('bad path'); return f; };
+const store = {
+  put: async (p, bytes) => { fs.mkdirSync(path.dirname(place(p)), { recursive: true }); fs.writeFileSync(place(p), bytes); },
+  url: async p => `data:${TYPES[path.extname(p)]};base64,${fs.readFileSync(place(p)).toString('base64')}`,
+  remove: async list => { for (const p of list) fs.rmSync(place(p), { force: true }); },
 };
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.webmanifest': 'application/manifest+json' };
+
+const FUNCTIONS = {
+  account: body => account(body, { rpc: serviceRpc, mailer, store }),
+  photos: body => photos(body, { rpc: serviceRpc, store }),
+};
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webmanifest': 'application/manifest+json' };
 const html = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 http.createServer(async (req, res) => {

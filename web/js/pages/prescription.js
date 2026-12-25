@@ -1,11 +1,11 @@
 // Prescription page: photo -> list of medicines (read by AI, checked by the patient) -> the nearest pharmacy that has
 // everything, or the fewest pharmacies, -> reserve all. Missing medicines get the same ingredient and strength.
-import { call, session, readPrescription, learnMedicine } from '../api.js?v=54';
-import { openTag, $, $$, esc, toast, busy, readImage } from '../ui.js?v=54';
-import { icon } from '../icons.js?v=54';
-import { medPhoto } from '../photo.js?v=54';
-import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=54';
-import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=54';
+import { call, session, readPrescription, learnMedicine, sendPhoto } from '../api.js?v=55';
+import { openTag, $, $$, esc, toast, busy, readImage } from '../ui.js?v=55';
+import { icon } from '../icons.js?v=55';
+import { medPhoto } from '../photo.js?v=55';
+import { loc, whereField, whereLineBox, wireWhere, myCity } from '../where.js?v=55';
+import { egp, unitText, routeDialog, deliveryFee, govText, daysText } from './patient.js?v=55';
 
 let CATALOG = null;
 const rx = { photo: '', items: [], plan: null, how: 'pickup', address: '' };
@@ -296,12 +296,12 @@ async function reserveAll(btn) {
   if (how !== 'pickup' && !rx.address.trim()) { toast('Write your address first.', true); $('#rx-addr')?.focus(); return; }
   await busy(btn, async () => {
     if (how !== 'pickup') { try { localStorage.setItem('mawjood.address', rx.address.trim()); } catch { /* private mode */ } }
-    const photo = rx.photo ? await shrink(rx.photo) : '';
+    const photo = meds.some(m => m.rx_only) ? await sendPhoto(await shrink(rx.photo)) : null;   // one photo for all the orders
     const done = [], failed = [];
     for (const m of meds) {
       const it = itemOf(m.medicine_id);
       try {
-        await call('place_order', { p_pharmacy: btn.dataset.resv, p_medicine: m.medicine_id, p_qty: it.qty, p_photo: m.rx_only ? photo : '',
+        await call('place_order', { p_pharmacy: btn.dataset.resv, p_medicine: m.medicine_id, p_qty: it.qty, p_photo: m.rx_only ? photo : null,
           p_unit: it.unit, p_fulfil: how, p_address: how !== 'pickup' ? rx.address.trim() : null, p_lat: loc.lat, p_lng: loc.lng });
         done.push(m);
       } catch (e) { failed.push(`${m.trade_name}: ${e.message}`); }

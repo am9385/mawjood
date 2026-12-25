@@ -1,4 +1,4 @@
-import { dbTest, assert, fails, PATIENT, PHARMACIST, PHOTO, HERE } from './helper.mjs';
+import { dbTest, assert, fails, PATIENT, PHARMACIST, HERE } from './helper.mjs';
 
 dbTest('pickup: order, code, the pharmacist closes it', async ({ call, token, shelf }) => {
   const { order } = await shelf('Abimol 500 mg', 20), pat = await token(PATIENT), pha = await token(PHARMACIST);
@@ -31,17 +31,18 @@ dbTest('amount limits: 10 packs, 30 strips, and never more than the pharmacy has
 dbTest('a medicine without strips is sold as a pack only, and an empty shelf sells nothing', async ({ call, token, shelf }) => {
   const p_token = await token(PATIENT);
   let { order } = await shelf('Avamys 27.5 mcg', 5);
-  await fails(call('place_order', { p_token, ...order, p_unit: 'strip', p_photo: PHOTO }), /whole pack only/);
+  await fails(call('place_order', { p_token, ...order, p_unit: 'strip', p_photo: null }), /whole pack only/);
   ({ order } = await shelf('Abimol 500 mg', 0, 'out'));
   await fails(call('place_order', { p_token, ...order }), /not available/);
 });
 
-dbTest('a prescription medicine needs the photo, and the pharmacist sees it', async ({ call, token, shelf }) => {
+dbTest('a prescription medicine needs the photo, and the pharmacist sees it', async ({ call, token, shelf, photo }) => {
   const p_token = await token(PATIENT), { order } = await shelf('Ator 20 mg', 10);
   await fails(call('place_order', { p_token, ...order }), /needs a prescription photo/);
-  await call('place_order', { p_token, ...order, p_photo: PHOTO });
+  const p_photo = await photo(p_token);
+  await call('place_order', { p_token, ...order, p_photo });
   const [r] = await call('pending_requests', { p_token: await token(PHARMACIST) });
-  assert.equal(r.rx_only, true); assert.equal(r.photo, PHOTO);
+  assert.equal(r.rx_only, true); assert.equal(r.photo_id, p_photo);
 });
 
 dbTest('delivery: address, distance, fee, sent out, closed with the code', async ({ call, token, shelf }) => {

@@ -4,6 +4,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 import { handle } from "./core.js";
 import { brevo } from "./mailer.js";
+import { bucket } from "../_shared/store.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -21,6 +22,6 @@ const rpc = async (name: string, args: Record<string, unknown>) => {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  try { return out(await handle(await req.json(), { rpc, mailer })); }
+  try { return out(await handle(await req.json(), { rpc, mailer, store: bucket(db) })); }
   catch { return out({ error: "This did not work. Try again in a minute." }); }
 });

@@ -1,10 +1,10 @@
 // Admin pages: verify pharmacies (5), medicine catalog (18), wrong-stock reports (19), shortage report (20).
-import { call } from '../api.js?v=54';
-import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=54';
-import { makeMap, pinIcon } from './common.js?v=54';
-import { unitText } from './patient.js?v=54';
-import { icon } from '../icons.js?v=54';
-import { medPhoto } from '../photo.js?v=54';
+import { call, photoUrl } from '../api.js?v=55';
+import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=55';
+import { makeMap, pinIcon } from './common.js?v=55';
+import { unitText } from './patient.js?v=55';
+import { icon } from '../icons.js?v=55';
+import { medPhoto } from '../photo.js?v=55';
 
 export async function pharmacies(el) {                                       // 5.1 - 5.3
   const list = await call('pending_pharmacies');
@@ -15,10 +15,17 @@ export async function pharmacies(el) {                                       // 
         <div class="small">Pharmacist: ${esc(p.owner)} (${esc(p.owner_phone)})</div><div class="muted small">Sent ${when(p.created_at)}</div>
         ${p.last_reason ? `<div class="note small" style="margin-top:8px">${icon('refresh', 14)} <span>Sent again after a rejection. The reason was:</span> <bdi data-noi18n>${esc(p.last_reason)}</bdi></div>` : ''}
         <div id="m${i}" class="map small-map" style="margin-top:10px"></div></div>
-      <div><strong>License copy</strong><br><img class="photo" src="${esc(p.license)}" alt="License copy of ${esc(p.name)}">
+      <div><strong>License copy</strong><br><div data-license="${esc(p.license_id || '')}" data-of="${esc(p.name)}"><p class="muted small">Loading the photo…</p></div>
         <div class="row" style="margin-top:14px"><button data-ok="${p.id}">${icon('check', 17)} Approve</button><button class="ghost" data-no="${p.id}">Reject</button></div></div>
     </div></div>`).join('') : `<div class="empty">${icon('store', 30)}<strong>No registration is waiting</strong>New pharmacy registrations appear here for the license check.</div>`}`;
   list.forEach((p, i) => { const m = makeMap('m' + i, p.lat, p.lng, 15); L.marker([p.lat, p.lng], { icon: pinIcon('none') }).addTo(m); });
+  $$('[data-license]').forEach(async box => {
+    try {
+      if (!box.dataset.license) throw new Error('There is no license photo.');
+      const url = await photoUrl(box.dataset.license);
+      box.innerHTML = `<img class="photo" src="${esc(url)}" alt="License copy of ${esc(box.dataset.of)}">`;
+    } catch (e) { box.innerHTML = `<p class="note small">${esc(e.message)}</p>`; }
+  });
   $$('[data-ok]').forEach(b => (b.onclick = () => busy(b, async () => {
     await call('verify_pharmacy', { p_id: b.dataset.ok, p_approve: true, p_reason: null });
     toast('Pharmacy approved. It appears in search now.'); pharmacies(el);

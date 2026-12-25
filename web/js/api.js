@@ -1,5 +1,5 @@
 // Client side of the backend. Every call goes to a Postgres function with supabase.rpc().
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=54';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=55';
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 const KEY = 'mawjood.session';
@@ -54,6 +54,28 @@ export async function readPrescription(image) {
   }
   return data;
 }
+
+// Private photos are files, not rows: the edge function "photos" saves one and gives its number, and shows it only to who may see it.
+async function photos(action, args) {
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/photos`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}` },
+    body: JSON.stringify({ action, token: session.get()?.token || '', ...args }),
+  }).catch(() => null);
+  if (!r) throw new Error('No connection. Check the internet and try again.');
+  const data = await r.json().catch(() => null);
+  if (!data || (!r.ok && !data.error)) throw new Error('Photos do not work at the moment. Try again in a minute.');
+  if (data.error) {
+    if (/log in again/i.test(data.error)) { session.clear(); location.hash = '#/login'; }
+    throw new Error(data.error);
+  }
+  return data;
+}
+export async function sendPhoto(image, kind = 'rx') {
+  const { id } = await photos('upload', { image, kind });
+  photos('tidy').catch(() => {});                                                // deletes old photos; the server does it at most once in 10 minutes
+  return id;
+}
+export const photoUrl = id => photos('view', { id }).then(r => r.url);
 
 // A medicine that is not in our catalog: the edge function learn-medicine looks it up on the web and adds it.
 export async function learnMedicine(query) {

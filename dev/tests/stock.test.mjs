@@ -64,7 +64,7 @@ dbTest('strips: loose strips first, then a pack is opened; a cancel closes the p
   const x = await t.shelf('Concor 5 mg', 2); await t.user(P2);                    // 3 strips in a pack
   const spp = x.medicine.strips_per_pack; assert.equal(spp, 3);
   const a = await t.token(PATIENT), b = await t.token(P2), pha = await t.token(PHARMACIST);
-  const go = (p_token, p_qty, p_unit = 'strip') => t.call('place_order', { p_token, ...x.order, p_qty, p_unit, p_photo: 'data:image/jpeg;base64,AAAA' });
+  const go = async (p_token, p_qty, p_unit = 'strip') => t.call('place_order', { p_token, ...x.order, p_qty, p_unit, p_photo: await t.photo(p_token) });
   const r1 = await go(a, 1);
   assert.deepEqual(await row(t, x), { status: 'available', quantity: 1, strips: 2 });
   const r2 = await go(b, 3);                                                     // the 2 loose ones and 1 from a new pack
@@ -106,7 +106,7 @@ dbTest('the stock file: strips are optional, and a row without an amount is repo
 dbTest('the total of an order stays when the price changes', async t => {
   const x = await t.shelf('Concor 5 mg', 10), a = await t.token(PATIENT);
   await t.sql('update medicines set price = 72 where id = $1', x.medicine.id);
-  await t.call('place_order', { p_token: a, ...x.order, p_qty: 2, p_unit: 'strip', p_photo: 'data:image/jpeg;base64,AAAA', p_fulfil: 'delivery', p_address: '1 Test St' });
+  await t.call('place_order', { p_token: a, ...x.order, p_qty: 2, p_unit: 'strip', p_photo: await t.photo(a), p_fulfil: 'delivery', p_address: '1 Test St' });
   const totals = async () => [(await t.call('my_reservations', { p_token: a }))[0].total, (await t.call('pending_requests', { p_token: await t.token(PHARMACIST) }))[0].total];
   assert.deepEqual(await totals(), [63, 63]);                                     // 2 x 24 + 15 delivery
   await t.sql('update medicines set price = 144 where id = $1', x.medicine.id);

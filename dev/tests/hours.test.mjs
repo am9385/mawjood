@@ -87,11 +87,11 @@ dbTest('a rejected pharmacist corrects the registration and sends it again', asy
   await fails(again({ p_name: ' ' }), /name of the pharmacy/);
   await fails(again({ p_license: 'data:text/html;base64,AAAA' }), /license/);
   await fails(again({ p_lat: null }), /pin the pharmacy/);
-  const NEW = PHOTO + 'AAAA';
+  const NEW = await t.photo(p_token, 'license');
   await again({ p_name: 'Nile Pharmacy 2', p_license: NEW });
   assert.equal((await mine()).status, 'pending');
   const p = await find();
-  assert.equal(p.name, 'Nile Pharmacy 2'); assert.equal(p.license, NEW); assert.equal(p.last_reason, 'The photo is not clear');
+  assert.equal(p.name, 'Nile Pharmacy 2'); assert.equal(p.license_id, NEW); assert.equal(p.last_reason, 'The photo is not clear');
   await t.call('verify_pharmacy', { p_token: admin, p_id: p.id, p_approve: true, p_reason: null });
   assert.equal((await mine()).status, 'approved');
   await fails(again({}), /not rejected/);

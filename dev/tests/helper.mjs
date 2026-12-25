@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import pg from 'pg';
 import { conn, rpc } from '../conn.mjs';
 import { handle } from '../../supabase/functions/account/core.js';
+import { handle as photosHandle } from '../../supabase/functions/photos/core.js';
 
 export { assert };
 export const PATIENT = '01000000001', PHARMACIST = '01000000002', ADMIN = '01000000003', PASSWORD = 'Mawjood2026';
@@ -26,8 +27,13 @@ function tools(c) {
     catch (e) { await c.query('rollback to savepoint one_call; reset role'); throw e; }
   };
   const call = as('anon'), service = as('service_role');
+  // the private photos: a Map in place of the bucket
+  const files = new Map(), store = { put: async (p, bytes, type) => { files.set(p, `data:${type};base64,${Buffer.from(bytes).toString('base64')}`); },
+    url: async p => { if (!files.has(p)) throw new Error('no file ' + p); return files.get(p); }, remove: async list => { list.forEach(p => files.delete(p)); } };
+  const photos = (action, o) => photosHandle({ action, ...o }, { rpc: service, store });
   return {
-    sql, call, service,
+    sql, call, service, photos, store: files, bucket: store,
+    photo: async (token, kind = 'rx', image = PHOTO) => { const r = await photos('upload', { token, kind, image }); if (r.error) throw new Error(r.error); return r.id; },
     one: async (q, ...v) => (await sql(q, ...v))[0],
     token: async (phone, password = PASSWORD) => (await call('login', { p_phone: phone, p_password: password })).token,
     // a new account that can log in, made straight in the table
@@ -62,7 +68,7 @@ export function dbTest(name, fn) {
 export function accountTools(t, ready = true) {
   const mails = [];
   const mailer = { ready, send: async m => { mails.push(m); } };
-  return { mails, act: (action, args) => handle({ action, args }, { rpc: t.service, mailer }),
+  return { mails, act: (action, args) => handle({ action, args }, { rpc: t.service, mailer, store: t.bucket }),
     code: () => mails.at(-1)?.text.match(/\d{6}/)[0] };
 }
 

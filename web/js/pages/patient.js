@@ -1,11 +1,11 @@
 // Patient pages: search (6, 7, 8, 15), reserve (9), my reservations (10), restock alerts (17), wrong-stock report (19).
-import { call, learnMedicine } from '../api.js?v=54';
-import { $, $$, esc, pill, ago, when, clock, openTag, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=54';
-import { icon } from '../icons.js?v=54';
-import { makeMap, pinIcon, meIcon } from './common.js?v=54';
-import { medPhoto, gallery, wireGallery } from '../photo.js?v=54';
-import { RADII, ALL_CITY_KM } from '../config.js?v=54';
-import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=54';
+import { call, learnMedicine, sendPhoto } from '../api.js?v=55';
+import { $, $$, esc, pill, ago, when, clock, openTag, toast, busy, modal, closeModal, readImage, filePick } from '../ui.js?v=55';
+import { icon } from '../icons.js?v=55';
+import { makeMap, pinIcon, meIcon } from './common.js?v=55';
+import { medPhoto, gallery, wireGallery } from '../photo.js?v=55';
+import { RADII, ALL_CITY_KM } from '../config.js?v=55';
+import { loc, whereField, whereLineBox, wireWhere, whereName, myCity } from '../where.js?v=55';
 
 const state = { radius: ALL_CITY_KM, last: null, view: 'list', query: '',
   get where() { return loc.where; }, get lat() { return loc.lat; }, get lng() { return loc.lng; } };
@@ -413,7 +413,7 @@ export function orderDialog(med, ph, done) {
       const address = how() !== 'pickup' ? form.addr.value.trim() : '';
       if (how() !== 'pickup' && !address) throw new Error('Write the delivery address.');
       if (med.rx_only && !form.photo.files[0]) throw new Error('This medicine needs a prescription photo.');
-      const photo = med.rx_only ? await readImage(form.photo.files[0]) : '';
+      const photo = med.rx_only ? await sendPhoto(await readImage(form.photo.files[0], 1200)) : null;
       const r = await call('place_order', { p_pharmacy: ph.pharmacy_id, p_medicine: med.id, p_qty: n, p_photo: photo, p_unit: unit,
         p_fulfil: how(), p_address: address || null, p_lat: loc.lat, p_lng: loc.lng });
       if (address) keepAddress(address);

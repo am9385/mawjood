@@ -65,7 +65,7 @@ what is done, what is blocked, what he must do, the decisions he should check.
 - [x] **3.1 Medicines learned from the web are visible before the admin checks them.** *Read.* The patient sees a small note
   ("Our team has not checked it yet"). **Decision:** patients can see it with the note, but nobody can
   order it and it is never suggested as an alternative before the admin checks it.
-- [ ] **3.2 Prescription photos of orders are kept for ever** inside the database. *Read.* Move them to private storage and delete them some time after the order
+- [x] **3.2 Prescription photos of orders are kept for ever** inside the database. *Read.* Move them to private storage and delete them some time after the order
   closes. The same question for license images. **Decision:** delete order photos 30 days after the order closes and license images of rejected
   pharmacies after 90 days. Private Supabase Storage bucket, a local folder as its copy in `dev`.
 - [ ] **3.3 Privacy page and consent**: what is saved (phone, location, searches, prescription), why, how long, how to delete an account.

@@ -62,3 +62,11 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 - The patient sees the medicine, the pharmacies that have it and their phone, but no order button. The database refuses the order too.
 - Nothing is suggested instead of it either, because its active ingredient is not checked. "Tell me when it is back" waits until the admin checked it.
 - "Save" in the admin's medicine window means checked (as before).
+
+## 3.2 Private photos
+- The files go to a private bucket ("private", no policies). The browser gets only the number of a photo; the edge function "photos" gives a link of 5 minutes after the database said yes.
+- Who sees a prescription: the patient who sent it and the pharmacy of the order. The admin does not. Who sees a license: the admin and its owner.
+- Deleted: 30 days after the order closed (when one photo is used for several orders, after the last one), a license 90 days after the rejection, a photo that was never used after 1 day.
+- Only JPG, PNG and WebP up to 3 MB, and the first bytes must match the type. 30 photos a day for one user.
+- Old photos in the database move to the bucket by themselves, a few at a time. The sample licenses are drawings (SVG) and stay in the database.
+- On the live server the clean-up runs every hour with pg_cron and pg_net (both free). The local copy has no pg_net, so that part was never run.

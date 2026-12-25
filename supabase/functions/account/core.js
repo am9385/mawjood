@@ -1,6 +1,8 @@
 // The logic of the edge function "account": everything that sends a code by email.
 // The database makes the code and gives it only to this function (service role). The browser never sees it.
 // index.ts runs it on Supabase, dev/server.mjs runs the same file locally with a fake mailbox.
+import { parseImage } from '../_shared/image.js';
+
 const ACTIONS = {
   register_patient: ['p_name', 'p_phone', 'p_area', 'p_password', 'p_email'],
   register_pharmacy: ['p_owner_name', 'p_phone', 'p_password', 'p_name', 'p_address', 'p_pharmacy_phone', 'p_opens', 'p_closes', 'p_closed_days', 'p_area', 'p_lat', 'p_lng', 'p_license', 'p_email'],
@@ -22,16 +24,28 @@ export function message({ email, code, purpose }) {
       + `${ar} ${code}. صالح لمدة 5 دقايق. لو ماطلبتوش، تجاهل الرسالة وماتديش الكود لحد.\n` };
 }
 
-export async function handle(body, { rpc, mailer }) {
+export async function handle(body, { rpc, mailer, store }) {
   const action = String(body?.action ?? '');
   if (action === 'status') return { ready: mailer.ready };
   const names = Object.hasOwn(ACTIONS, action) ? ACTIONS[action] : null;
   if (!names) return { error: 'Unknown action.' };
   if (!mailer.ready) return { error: NOT_READY, not_ready: true };
+  const args = Object.fromEntries(names.map(k => [k, body.args?.[k] ?? null]));
+  let file = null;                                                               // a license photo is saved first; the database gets its place
+  if (action === 'register_pharmacy') {
+    const img = parseImage(args.p_license);
+    args.p_license = img && `license/${crypto.randomUUID()}.${img.ext}`;
+    if (img) {
+      file = args.p_license;
+      try { await store.put(file, img.bytes, img.type); }
+      catch (e) { console.error('photo', e.message); return { error: 'The photo could not be saved. Try again in a minute.' }; }
+    }
+  }
+  const undo = async () => { if (file) await store.remove([file]).catch(e => console.error('photo', e.message)); };
   let r;
-  try { r = await rpc(action, Object.fromEntries(names.map(k => [k, body.args?.[k] ?? null]))); }
-  catch (e) { return { error: e.message }; }
-  if (r?.error) return { error: r.error };
+  try { r = await rpc(action, args); }
+  catch (e) { await undo(); return { error: e.message }; }
+  if (r?.error) { await undo(); return { error: r.error }; }
   if (r?.code) {
     try { await mailer.send(message(r)); }
     catch (e) { console.error('mail', String(e.message).replace(/\d{6}/g, '******')); return { error: 'The email could not be sent. Check the address and try again in a minute.' }; }

@@ -1,10 +1,10 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call } from '../api.js?v=54';
-import { $, $$, esc, pill, when, ago, clock, readImage, values, toast, busy, modal, closeModal, filePick } from '../ui.js?v=54';
-import { icon } from '../icons.js?v=54';
-import { hoursField, wireHours, readHours, pharmacyFields, licenseField, pinField, pinMap } from './common.js?v=54';
-import { egp } from './patient.js?v=54';
-import { medPhoto } from '../photo.js?v=54';
+import { call, sendPhoto, photoUrl } from '../api.js?v=55';
+import { $, $$, esc, pill, when, ago, clock, readImage, values, toast, busy, modal, closeModal, filePick } from '../ui.js?v=55';
+import { icon } from '../icons.js?v=55';
+import { hoursField, wireHours, readHours, pharmacyFields, licenseField, pinField, pinMap } from './common.js?v=55';
+import { egp } from './patient.js?v=55';
+import { medPhoto } from '../photo.js?v=55';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
@@ -63,7 +63,7 @@ export async function myPharmacy(el) {
       busy(e.submitter, async () => {
         const file = form.license.files[0];
         await call('resubmit_pharmacy', { p_name: v.name, p_address: v.address, p_pharmacy_phone: v.pphone, p_area: v.area, p_lat: place()?.lat ?? null, p_lng: place()?.lng ?? null,
-          ...readHours(form), p_license: file ? await readImage(file, 1200) : null });
+          ...readHours(form), p_license: file ? await sendPhoto(await readImage(file, 1200), 'license') : null });
         toast('Sent again. The admin checks it now.'); location.hash = '#/pharmacist/requests';
       });
     };
@@ -103,7 +103,7 @@ export async function requests(el) {                                         // 
     ${r.fulfil === 'pickup' && r.status === 'accepted' ? `<div class="barcell" style="margin-top:8px"><div class="bar"><i style="width:${Math.max(3, Math.min(100, r.minutes_left / 120 * 100))}%"></i></div><span class="small">${r.minutes_left > 120 ? `Pickup until ${clock(r.pickup_by)}` : `${r.minutes_left} minutes left to pick it up`}</span></div>` : ''}
     ${r.hours_left != null ? `<div class="small muted" style="margin-top:6px">${icon('clock', 14)} <span>${r.hours_left === 1 ? 'Send it within 1 hour, or the order ends.' : `Send it within ${r.hours_left} hours, or the order ends.`}</span></div>` : ''}
     ${r.late ? `<div class="warn-text" style="margin-top:6px">${icon('warn', 14)}<span>This order is late. Call the patient, then enter the code or cancel the order.</span></div>` : ''}
-    <div class="row" style="margin-top:12px">${r.photo ? `<button class="small ghost" data-photo="${r.id}">View prescription</button>` : ''}
+    <div class="row" style="margin-top:12px">${r.photo_id ? `<button class="small ghost" data-photo="${esc(r.photo_id)}">View prescription</button>` : ''}
       ${r.fulfil !== 'pickup' && r.status === 'accepted' ? `<button class="small" data-out="${r.id}">${icon('truck', 16)} ${r.fulfil === 'shipping' ? 'Hand to the courier' : 'Send out for delivery'}</button>` : ''}
       ${r.status === 'waiting' ? `<button class="small" data-acc="${r.id}">${icon('check', 16)} Confirm</button>` : ''}
       <button class="small ghost" data-rej="${r.id}">Cancel order</button></div></div>`;
@@ -124,8 +124,11 @@ export async function requests(el) {                                         // 
       : `<div class="empty">${icon('ticket', 30)}<strong>Nothing waiting for pickup</strong>Pickup orders stay here until the patient comes or 2 opening hours pass.</div>`}`;
   $('#ref').onclick = () => requests(el);
   const byId = id => list.find(r => r.id === id);
-  $$('[data-photo]').forEach(b => (b.onclick = () => modal(`<h2>Prescription photo</h2>
-    <img class="photo" src="${esc(byId(b.dataset.photo).photo)}" alt="Prescription photo"><div style="margin-top:12px"><button data-close>Close</button></div>`)));
+  $$('[data-photo]').forEach(b => (b.onclick = () => busy(b, async () => {
+    const url = await photoUrl(b.dataset.photo);
+    modal(`<h2>Prescription photo</h2>
+      <img class="photo" src="${esc(url)}" alt="Prescription photo"><div style="margin-top:12px"><button data-close>Close</button></div>`);
+  })));
   $$('[data-acc]').forEach(b => (b.onclick = () => busy(b, async () => {
     await call('decide', { p_id: b.dataset.acc, p_accept: true, p_reason: null });
     toast('Confirmed. The patient got a code.'); requests(el);
