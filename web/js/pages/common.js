@@ -1,9 +1,9 @@
 // Pieces shared by more than one user type.
-import { call, pub } from '../api.js?v=69';
-import { esc, when, ago, $, $$, filePick } from '../ui.js?v=69';
-import { pushCard } from '../push.js?v=69';
-import { icon } from '../icons.js?v=69';
-import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=69';
+import { call, pub } from '../api.js?v=70';
+import { esc, when, ago, $, $$, filePick } from '../ui.js?v=70';
+import { pushCard } from '../push.js?v=70';
+import { icon } from '../icons.js?v=70';
+import { PLACES, CITIES, DEFAULT_PLACE } from '../config.js?v=70';
 
 // in-app notifications = what the Notification Service pushes to the phone
 export async function notifications(el) {

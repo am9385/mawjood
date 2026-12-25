@@ -102,7 +102,7 @@ Asked by the owner on 25 December 2026. For this phase he allowed commits on `de
 - [x] **4B.4 `docs/launch.md`**: the steps of the launch in order, how to check each one, and how to go back.
 - [x] **4B.5 Local load test** of search and orders, with written numbers. Fix what is slow.
 - [x] **4B.6 A switch for the admin that hides the medicine photos of other sites**, in case the permission (3.5) does not come. No photo is deleted.
-- [ ] **4B.7 Ten different shapes of stock reports** through the upload. Fix every wrong match; a strength must never match another strength.
+- [x] **4B.7 Ten different shapes of stock reports** through the upload. Fix every wrong match; a strength must never match another strength.
 - [ ] **4B.8 A full walk** as patient, pharmacist and admin, Arabic and English, at 360 px, with a report of what was tried and what was not.
 
 ### Ideas that wait for the pharmacists (do not build before the visits, see `docs/pharmacy-plan.md`)

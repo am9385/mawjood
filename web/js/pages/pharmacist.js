@@ -1,12 +1,12 @@
 // Pharmacist pages: reservations (11, 12), stock (13, 15), upload file (14), local demand (16).
-import { call, sendPhoto, photoUrl } from '../api.js?v=69';
-import { $, $$, esc, pill, when, ago, clock, readImage, values, toast, busy, modal, closeModal, filePick } from '../ui.js?v=69';
-import { pushCard } from '../push.js?v=69';
-import { icon } from '../icons.js?v=69';
-import { hoursField, wireHours, readHours, pharmacyFields, licenseField, pinField, pinMap } from './common.js?v=69';
-import { egp } from './patient.js?v=69';
-import { medPhoto } from '../photo.js?v=69';
-import { findColumns, readStockFile, rowsToSave } from '../stockfile.js?v=69';
+import { call, sendPhoto, photoUrl } from '../api.js?v=70';
+import { $, $$, esc, pill, when, ago, clock, readImage, values, toast, busy, modal, closeModal, filePick } from '../ui.js?v=70';
+import { pushCard } from '../push.js?v=70';
+import { icon } from '../icons.js?v=70';
+import { hoursField, wireHours, readHours, pharmacyFields, licenseField, pinField, pinMap } from './common.js?v=70';
+import { egp } from './patient.js?v=70';
+import { medPhoto } from '../photo.js?v=70';
+import { findColumns, pickSheet, readStockFile, rowsToSave } from '../stockfile.js?v=70';
 
 async function pharmacyBanner() {
   const p = await call('my_pharmacy');
@@ -248,8 +248,9 @@ export async function upload(el) {                                           // 
     const f = $('#file').files[0];
     if (!f) throw new Error('Choose a file first.');
     const XLSX = await loadXlsx();
-    const wb = await readBook(XLSX, f), sheet = wb.Sheets[wb.SheetNames[0]];
-    const cells = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' }), header = (cells[0] || []).map(h => String(h).trim().toLowerCase());
+    const wb = await readBook(XLSX, f), sheets = wb.SheetNames.map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, defval: '' }));
+    const at = pickSheet(sheets), sheet = wb.Sheets[wb.SheetNames[at]];          // the first sheet can be a cover page
+    const cells = sheets[at], header = (cells[0] || []).map(h => String(h).trim().toLowerCase());
     if (!COLUMNS.slice(0, 4).every(c => header.includes(c))) return checkFile($('#res'), cells, await call('stock_list', { p_query: '' }));
     const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
     const r = await call('upload_stock', { p_columns: header, p_rows: rows.map(x => Object.fromEntries(Object.entries(x).map(([k, v]) => [k.trim().toLowerCase(), v]))) });

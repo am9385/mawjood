@@ -150,3 +150,10 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 - Hidden means that the links leave `medicines.images` and wait in the private table `hidden_photos`. So no function can send them by mistake, also a function written later. Hiding them only in the browser would still send the links.
 - It is on (photos shown) after the migration, because the permission question is still open. The owner turns it off.
 - A photo that the admin uploaded (`data:`) is ours and always shows. Every web link counts as another site.
+
+## 4B.7 Matching of stock files
+- A number that can be another strength is not even shown as a question. A missed row costs the pharmacist one line of typing; a wrong strength can hurt a patient.
+- One exception stays a question without a tick: the number is right but the liquid is not written ("Cetal 250 mg" can be the syrup of 250 mg/5 ml).
+- "10 tab" alone is never read as 10 mg. Effervescent is never matched with a normal tablet.
+- When a report has the amount of the books and the counted amount, the counted one is used.
+- A row without a name belongs to the medicine above it only when the file has a column for the batch or the expiry date and that cell is filled. Subtotals have none, so they are not added.
