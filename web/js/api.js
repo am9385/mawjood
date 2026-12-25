@@ -1,5 +1,5 @@
 // Client side of the backend. Every call goes to a Postgres function with supabase.rpc().
-import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=63';
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js?v=65';
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 const KEY = 'mawjood.session';
@@ -10,6 +10,16 @@ export const session = {
   clear() { try { localStorage.removeItem(KEY); } catch { /* private mode */ } },
 };
 
+// Something broke that is not the user's mistake: count it for the admin (page "System"). No names, no phones; the server cleans the text again.
+const VERSION = new URL(import.meta.url).searchParams.get('v') || '', told = new Set();
+export const BROKEN = 'Something went wrong on our side. Try again in a minute.';
+export function report(place, message) {
+  const key = place + message;
+  if (told.has(key) || told.size >= 10 || !navigator.onLine) return;
+  told.add(key);
+  db.rpc('report_error', { p_place: place, p_message: String(message), p_version: VERSION }).then(() => {}, () => {});
+}
+
 // call(name, args) -> data, or throws an Error with the message written by the backend
 export async function call(name, args = {}, withToken = true) {
   const params = { ...args };
@@ -18,6 +28,7 @@ export async function call(name, args = {}, withToken = true) {
   if (error) {
     if (/fetch|network|load failed/i.test(error.message) && !error.code) throw new Error('No connection. Check the internet and try again.');
     if (/log in again/i.test(error.message)) { const a = session.get()?.role === 'admin'; session.clear(); location.hash = a ? '#/admin' : '#/login'; }
+    if (error.code !== 'P0001') { report('rpc ' + name, `${error.code || ''} ${error.message}`); throw new Error(BROKEN); }   // P0001 = a sentence written for the user
     throw new Error(error.message);
   }
   if (data && data.error) { const e = new Error(data.error); e.data = data; throw e; }
@@ -34,6 +45,7 @@ export async function account(action, args = {}) {
   }).catch(() => null);
   if (!r) throw new Error('No connection. Check the internet and try again.');
   const data = await r.json().catch(() => null);
+  if (r.status >= 500) report('function account', 'status ' + r.status);
   if (!data || (!r.ok && !data.error)) throw Object.assign(new Error(NO_MAIL), { data: { not_ready: true } });   // the function is not on this server
   if (data.error) throw Object.assign(new Error(data.error), { data });
   return data;
@@ -53,6 +65,7 @@ export async function readPrescription(image) {
     body: JSON.stringify({ token: session.get()?.token || '', image }),
   }).catch(() => null);
   if (!r) throw new Error('No connection. Check the internet and try again.');
+  if (r.status >= 500) report('function read-prescription', 'status ' + r.status);
   const data = await r.json().catch(() => ({ error: 'The prescription reader is busy right now. Try again in a minute, or add the medicines by hand.' }));
   if (data.error) {
     if (/log in again/i.test(data.error)) { session.clear(); location.hash = '#/login'; }
@@ -69,6 +82,7 @@ async function photos(action, args) {
   }).catch(() => null);
   if (!r) throw new Error('No connection. Check the internet and try again.');
   const data = await r.json().catch(() => null);
+  if (!data || r.status >= 500) report('function photos ' + action, 'status ' + r.status);
   if (!data || (!r.ok && !data.error)) throw new Error('Photos do not work at the moment. Try again in a minute.');
   if (data.error) {
     if (/log in again/i.test(data.error)) { session.clear(); location.hash = '#/login'; }
@@ -91,6 +105,7 @@ export async function learnMedicine(query) {
     body: JSON.stringify({ token: session.get()?.token || '', query }),
   }).catch(() => null);
   if (!r) throw new Error('No connection. Check the internet and try again.');
+  if (r.status >= 500) report('function learn-medicine', 'status ' + r.status);
   const data = await r.json().catch(() => ({ error: 'The web search is busy right now. Try again in a minute.' }));
   if (data.error) {
     if (/log in again/i.test(data.error)) { session.clear(); location.hash = '#/login'; }

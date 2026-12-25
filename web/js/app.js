@@ -1,16 +1,16 @@
 // Router: one page per hash (#/patient/search ...). Each user type has its own pages and menu.
-import { session, call } from './api.js?v=63';
-import { $, esc, toast, passwordToggles, closeModal } from './ui.js?v=63';
-import { icon } from './icons.js?v=63';
-import * as publicPages from './pages/public.js?v=63';
-import * as patient from './pages/patient.js?v=63';
-import { prescription } from './pages/prescription.js?v=63';
-import * as pharmacist from './pages/pharmacist.js?v=63';
-import * as admin from './pages/admin.js?v=63';
-import { privacy, myAccount, leave } from './pages/account.js?v=63';
-import { pushOff, worker } from './push.js?v=63';
-import { notifications } from './pages/common.js?v=63';  // pharmacist inbox
-import { getLang, setLang, startI18n } from './i18n.js?v=63';
+import { session, call, report } from './api.js?v=65';
+import { $, esc, toast, plain, passwordToggles, closeModal, pagePlace, Left } from './ui.js?v=65';
+import { icon } from './icons.js?v=65';
+import * as publicPages from './pages/public.js?v=65';
+import * as patient from './pages/patient.js?v=65';
+import { prescription } from './pages/prescription.js?v=65';
+import * as pharmacist from './pages/pharmacist.js?v=65';
+import * as admin from './pages/admin.js?v=65';
+import { privacy, myAccount, leave } from './pages/account.js?v=65';
+import { pushOff, worker } from './push.js?v=65';
+import { notifications } from './pages/common.js?v=65';  // pharmacist inbox
+import { getLang, setLang, startI18n } from './i18n.js?v=65';
 
 const ROUTES = {
   '/': { page: publicPages.home },
@@ -135,12 +135,15 @@ async function render() {
   if (!route.role && s && ['/login', '/admin', '/register', '/'].includes(path)) { location.hash = '#' + HOME[s.role]; return; }
   if (route.role && s.needs_email && !later()) { location.hash = '#/email'; return; }
   drawHeader(path);
-  const el = $('#app');
+  const el = pagePlace($('#app'));
   el.innerHTML = '<div class="skel h1"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>';
-  try { await route.page(el, params); passwordToggles(el); drawBadges(s?.role); } catch (e) { el.innerHTML = `<div class="empty">${icon('warn', 30)}<strong>This page could not load</strong>${esc(e.message)}</div>`; }
-  window.scrollTo(0, 0);
+  try { await route.page(el, params); passwordToggles(el); drawBadges(s?.role); } catch (e) { if (!el.isConnected) return; el.innerHTML = `<div class="empty">${icon('warn', 30)}<strong>This page could not load</strong>${esc(plain(e))}</div>`; }
+  if (el.isConnected) window.scrollTo(0, 0);
 }
 
+for (const [kind, of] of [['error', e => e.error ?? e.message], ['unhandledrejection', e => e.reason]]) {
+  window.addEventListener(kind, e => { const x = of(e); if (x && x.constructor !== Error && !(x instanceof Left)) report('code ' + parse().path, `${x.name ?? ''}: ${x.message ?? x}`); });
+}
 startI18n();
 worker();                                                                     // the offline page and the notifications
 window.addEventListener('hashchange', render);

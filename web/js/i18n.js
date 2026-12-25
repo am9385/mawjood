@@ -590,6 +590,21 @@ const D = {
   'The sample pharmacies disappear from the search, their open orders end, and the shared demo accounts are logged out. Nothing is deleted, and you can turn it on again.': 'الصيدليات التجريبية هتختفي من البحث، وطلباتها المفتوحة هتنتهي، وحسابات الديمو هتخرج. مفيش حاجة هتتمسح، وتقدر تشغّله تاني.',
   'The demo is off. Create your own account.': 'الديمو مقفول. اعمل حساب خاص بيك.',
   'This is a sample pharmacy. Turn the demo on first.': 'دي صيدلية تجريبية. شغّل الديمو الأول.',
+  'How much Mawjood is used, what broke, and the demo switch.': 'موجود بيتستخدم قد إيه، وإيه اللي عطل، ومفتاح الديمو.',
+  'Usage': 'الاستخدام',
+  'Demo accounts and sample pharmacies are not counted.': 'حسابات الديمو والصيدليات التجريبية مش محسوبة.',
+  'Day': 'يوم',
+  'Week': 'أسبوع',
+  'Month': 'شهر',
+  'Found': 'لقى الدواء',
+  'Received': 'اتسلّمت',
+  'New patients': 'مرضى جداد',
+  'What broke': 'إيه اللي عطل',
+  'The last 30 days, without names or phone numbers. Send these lines to the developer.': 'آخر 30 يوم، من غير أسماء ولا أرقام موبايل. ابعت السطور دي للمبرمج.',
+  'Nothing broke.': 'مفيش حاجة عطلت.',
+  'Something went wrong on our side. Try again in a minute.': 'حصلت مشكلة عندنا. جرّب تاني بعد دقيقة.',
+  'Errors': 'الأعطال',
+  'When something breaks, the site sends us the kind of error and the page, without your name, phone or what you wrote. We delete it after 30 days.': 'لما حاجة تعطل، الموقع بيبعت لنا نوع العطل والصفحة، من غير اسمك أو رقمك أو اللي كتبته. وبنمسحه بعد 30 يوم.',
   // new words go above this line
 };
 

@@ -1,10 +1,10 @@
 // Admin pages: verify pharmacies (5), medicine catalog (18), wrong-stock reports (19), shortage report (20).
-import { call, photoUrl } from '../api.js?v=63';
-import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=63';
-import { makeMap, pinIcon } from './common.js?v=63';
-import { unitText } from './patient.js?v=63';
-import { icon } from '../icons.js?v=63';
-import { medPhoto } from '../photo.js?v=63';
+import { call, photoUrl } from '../api.js?v=65';
+import { $, $$, esc, when, toast, busy, modal, closeModal, readImage, filePick, values } from '../ui.js?v=65';
+import { makeMap, pinIcon } from './common.js?v=65';
+import { unitText } from './patient.js?v=65';
+import { icon } from '../icons.js?v=65';
+import { medPhoto } from '../photo.js?v=65';
 
 export async function pharmacies(el) {                                       // 5.1 - 5.3
   const list = await call('pending_pharmacies');
@@ -166,9 +166,17 @@ export async function shortage(el, params) {                                 // 
   $('#pdf').onclick = () => window.print();                                  // 20.2: the browser saves the page as PDF
 }
 
-export async function system(el) {                                             // the demo switch
-  const { demo } = await call('system_info');
-  el.innerHTML = `<div class="page-head"><div><h1>System</h1><p class="sub">The demo switch.</p></div></div>
+export async function system(el) {                                             // usage, errors and the demo switch
+  const { demo, usage, errors } = await call('system_info');
+  const pct = u => (u.searches ? Math.round(u.found / u.searches * 100) + '%' : '-');
+  el.innerHTML = `<div class="page-head"><div><h1>System</h1><p class="sub">How much Mawjood is used, what broke, and the demo switch.</p></div></div>
+    <section class="panel"><h2 style="margin-top:0">Usage</h2><p class="muted small">Demo accounts and sample pharmacies are not counted.</p>
+      <div class="table-wrap"><table class="fit"><tr><th></th><th>Day</th><th>Week</th><th>Month</th></tr>
+        ${[['Searches', u => u.searches], ['Found', pct], ['Orders', u => u.orders], ['Received', u => u.done], ['New patients', u => u.patients]]
+    .map(([t, f]) => `<tr><td>${t}</td>${usage.map(u => `<td><strong>${f(u)}</strong></td>`).join('')}</tr>`).join('')}</table></div></section>
+    <section class="panel"><h2 style="margin-top:0">What broke</h2><p class="muted small">The last 30 days, without names or phone numbers. Send these lines to the developer.</p>
+      ${errors.length ? `<div class="errs">${errors.map(e => `<div><bdi dir="ltr" data-noi18n><b>${esc(e.place)}</b> ${esc(e.message)}</bdi>
+        <span class="muted small">${when(e.last_at)} · <bdi data-noi18n>×${e.n} · v${esc(e.version)}</bdi></span></div>`).join('')}</div>` : '<div class="empty">Nothing broke.</div>'}</section>
     <section class="panel"><h2 style="margin-top:0">${demo.on ? 'The demo is on' : 'The demo is off'}</h2>
       <div class="stats"><div class="stat"><b>${demo.pharmacies}</b><span>Sample pharmacies</span></div><div class="stat"><b>${demo.real}</b><span>Real pharmacies</span></div></div>
       <p class="muted">${demo.on ? 'Patients see the sample pharmacies next to the real ones, and the shared demo accounts work. Turn it off before the first real patient.'

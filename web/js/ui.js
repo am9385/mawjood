@@ -1,4 +1,5 @@
 // Small helpers used by all pages.
+import { report, BROKEN } from './api.js?v=65';
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -71,9 +72,22 @@ document.addEventListener('change', e => {
 });
 
 // runs an async action on a button: disables it, shows backend errors as a red message
+// The place of one page. When the user has gone to another page, a slow answer stops here: it neither draws over the new page nor touches its buttons.
+export class Left extends Error {}
+export function pagePlace(app) {
+  const el = document.createElement('div'), html = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+  Object.defineProperty(el, 'innerHTML', { get: () => html.get.call(el), set: v => { if (!el.isConnected) throw new Left('left the page'); html.set.call(el, v); } });
+  app.replaceChildren(el);
+  return el;
+}
+export function plain(e) {
+  if (e?.constructor === Error) return e.message;
+  report('code ' + location.hash.split('?')[0].slice(1), `${e?.name}: ${e?.message}`); console.error(e);
+  return BROKEN;
+}
 export async function busy(btn, fn) {
   if (btn) btn.disabled = true;
-  try { return await fn(); } catch (e) { toast(e.message, true); return undefined; } finally { if (btn) btn.disabled = false; }
+  try { return await fn(); } catch (e) { if (!(e instanceof Left)) toast(plain(e), true); return undefined; } finally { if (btn) btn.disabled = false; }
 }
 
 // form values as an object

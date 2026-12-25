@@ -30,6 +30,12 @@ test('every import and link uses the same ?v= number', () => {
   assert.equal(Object.keys(seen).length, 1, JSON.stringify(Object.fromEntries(Object.entries(seen).map(([k, s]) => [k, [...s]]))));
 });
 
+// A slow page used to draw over the page the user went to after it. Each page now has its own place, and a closed one can not draw.
+test('every page draws in its own place, and only while it is open', () => {
+  const app = fs.readFileSync(files('web', /app\.js$/)[0], 'utf8'), ui = fs.readFileSync(files('web', /ui\.js$/)[0], 'utf8');
+  assert.match(app, /const el = pagePlace\(\$\('#app'\)\);/); assert.match(ui, /if \(!el\.isConnected\) throw new Left/);
+});
+
 test('scripts from other sites are fixed versions with an integrity hash, and the Excel library is 0.20.2 or newer', () => {
   const all = files('web', /\.(js|html)$/).map(f => fs.readFileSync(f, 'utf8')).join('\n');
   const tags = [...all.matchAll(/<(?:script|link)[^>]*https:\/\/[^>]*>/g)].map(m => m[0]).filter(t => /<script|rel="stylesheet"/.test(t) && !t.includes('fonts.googleapis.com'));

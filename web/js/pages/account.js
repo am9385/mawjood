@@ -1,10 +1,10 @@
 // Privacy page (open for everybody) and "My account" of a patient or pharmacist: AI permission and deleting the account.
 // The times on the privacy page are done by the database (043_privacy.sql, 042_private_photos.sql): change both together.
-import { call, session } from '../api.js?v=63';
-import { $, esc, when, toast, busy, modal, closeModal } from '../ui.js?v=63';
-import { icon } from '../icons.js?v=63';
-import { pushOff, installCard } from '../push.js?v=63';
-import { CONTACT } from '../config.js?v=63';
+import { call, session } from '../api.js?v=65';
+import { $, esc, when, toast, busy, modal, closeModal } from '../ui.js?v=65';
+import { icon } from '../icons.js?v=65';
+import { pushOff, installCard } from '../push.js?v=65';
+import { CONTACT } from '../config.js?v=65';
 
 const rows = list => `<dl class="privacy-list">${list.map(([t, d]) => `<div><dt>${t}</dt><dd>${d}</dd></div>`).join('')}</dl>`;
 
@@ -17,6 +17,7 @@ export function privacy(el) {
     ['Searches', 'To show pharmacies which medicines are missing in a district, without names. After 90 days we remove your name and exact place from them.'],
     ['Orders', 'The pharmacy of the order sees your name, phone and address, so it can prepare and deliver the medicine. We delete the address 30 days after the order closes.'],
     ['Prescription photo', 'Only you and the pharmacy of the order can open it. We delete it 30 days after the order closes.'],
+    ['Errors', 'When something breaks, the site sends us the kind of error and the page, without your name, phone or what you wrote. We delete it after 30 days.'],
     ['Pharmacy license', 'Only the Mawjood admin and the pharmacist who sent it can open it. We delete it 90 days after a rejection.']])}</section>
     <section class="panel" id="ai"><h2>When artificial intelligence reads your prescription</h2>
       <p>If you choose "Read the prescription", the photo goes to Google Gemini, which reads the medicine names. We ask for your permission first, and you can always add the medicines by hand instead.</p>

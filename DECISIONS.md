@@ -104,3 +104,10 @@ Choices made while working through `ROADMAP.md` without asking. The owner can ch
 - Turning it off ends the open orders between a real person and the demo, with a message. It deletes nothing, and turning it on brings back only what the switch hid.
 - While it is on, sample and real pharmacies show together. So it must be off before the first real patient (roadmap 5).
 - Searches of the demo days stay in the shortage report of their month.
+
+## 4.5 Errors and usage
+- Logged: database errors that are not our own sentences, functions that answer 500, and mistakes in our JavaScript. Not logged: a wrong password, "not enough stock", no internet.
+- The user sees "Something went wrong on our side" in place of the raw English database text.
+- One row for one kind of error on one day, with a counter: no user, phones and ids are removed, 200 kinds a day at most, 30 days. No outside service.
+- Usage: day, week, month. The demo accounts and orders at sample pharmacies are not counted, so on the local copy the numbers stay 0 until a new account searches.
+- A page that answers late is stopped and never draws over the next page (a problem this log found in its first minute).
